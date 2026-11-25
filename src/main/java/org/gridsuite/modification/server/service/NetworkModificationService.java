@@ -451,6 +451,11 @@ public class NetworkModificationService {
             networkModificationRepository.getModificationsCount(groupUuid, false));
     }
 
+    @Transactional
+    public UUID createRawNetworkModification(@NonNull ModificationInfos modificationInfo) {
+        return modificationRepository.save(ModificationEntity.fromDTO(modificationInfo)).getId();
+    }
+
     public CompletableFuture<NetworkModificationsResult> createNetworkModification(@NonNull UUID groupUuid, @NonNull ModificationInfos modificationInfo,
             @NonNull List<ModificationApplicationContext> applicationContexts) {
         List<ModificationInfos> modifications = networkModificationRepository.saveModificationInfos(groupUuid, List.of(modificationInfo),
