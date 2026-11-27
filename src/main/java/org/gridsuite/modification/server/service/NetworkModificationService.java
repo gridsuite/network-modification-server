@@ -167,8 +167,9 @@ public class NetworkModificationService {
         return networkModificationRepository.getAllChildrenUuids(compositeModificationUuids);
     }
 
-    public ModificationInfos getNetworkModification(UUID networkModificationUuid) {
-        ModificationInfos modification = networkModificationRepository.getModificationInfo(networkModificationUuid);
+    public ModificationInfos getNetworkModification(UUID networkModificationUuid, boolean onlyMetadata) {
+        ModificationInfos modification = onlyMetadata ?
+            networkModificationRepository.getModificationMetadataInfo(networkModificationUuid) : networkModificationRepository.getModificationInfo(networkModificationUuid);
         modificationFilterNameService.addFilterNames(modification);
         return modification;
     }

@@ -899,6 +899,11 @@ public class NetworkModificationRepository {
         return getModificationInfoNonTransactional(modificationUuid);
     }
 
+    @Transactional(readOnly = true)
+    public ModificationInfos getModificationMetadataInfo(UUID modificationUuid) {
+        return getModificationEntity(modificationUuid).toModificationMetadataInfos();
+    }
+
     private ModificationInfos getModificationInfoNonTransactional(UUID modificationUuid) {
         return toModificationsInfosWithApplicabilities(getModificationEntity(modificationUuid));
     }

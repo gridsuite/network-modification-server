@@ -220,12 +220,13 @@ public class NetworkModificationController {
     }
 
     @GetMapping(value = "/network-modifications/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Get a network modification")
+    @Operation(summary = "Get a full network modification, or only its metadata if requested")
     @ApiResponse(responseCode = "200", description = "The network modifications were returned")
     public ResponseEntity<ModificationInfos> getNetworkModification(
             @Parameter(description = "Network modification UUID") @PathVariable("uuid") UUID networkModificationUuid,
+            @Parameter(description = "Only metadata") @RequestParam(name = "onlyMetadata", required = false, defaultValue = "false") Boolean onlyMetadata,
             @RequestHeader(name = HEADER_USER_ID, required = false) String userId) {
-        ModificationInfos modification = networkModificationService.getNetworkModification(networkModificationUuid);
+        ModificationInfos modification = networkModificationService.getNetworkModification(networkModificationUuid, onlyMetadata);
         if (userId != null) {
             modificationPermissionService.addPermissions(modification, userId);
         }
