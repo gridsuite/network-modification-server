@@ -9,9 +9,6 @@ package org.gridsuite.modification.server.modifications;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.*;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
-import com.powsybl.iidm.network.extensions.Measurement;
-import com.powsybl.iidm.network.extensions.Measurements;
-import org.assertj.core.api.Assertions;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationExceptionType;
 import org.gridsuite.modification.server.utils.NetworkCreation;
@@ -491,15 +488,4 @@ class GeneratorModificationTest extends AbstractInjectionModificationTest {
         assertChangeConnectionState(getNetwork().getGenerator("idGenerator"), true);
     }
 
-    private void assertMeasurements(Generator generator) {
-        Measurements<?> measurements = (Measurements<?>) generator.getExtension(Measurements.class);
-        assertNotNull(measurements);
-        Collection<Measurement> activePowerMeasurements = measurements.getMeasurements(Measurement.Type.ACTIVE_POWER).stream().toList();
-        assertNotNull(activePowerMeasurements);
-        assertFalse(org.apache.commons.collections4.CollectionUtils.isEmpty(activePowerMeasurements));
-        Assertions.assertThat(activePowerMeasurements).allMatch(m -> m.getValue() == MEASUREMENT_P_VALUE && m.isValid() == MEASUREMENT_P_VALID);
-        Collection<Measurement> reactivePowerMeasurements = measurements.getMeasurements(Measurement.Type.REACTIVE_POWER).stream().toList();
-        assertFalse(org.apache.commons.collections4.CollectionUtils.isEmpty(reactivePowerMeasurements));
-        Assertions.assertThat(reactivePowerMeasurements).allMatch(m -> m.getValue() == MEASUREMENT_Q_VALUE && m.isValid() == MEASUREMENT_Q_VALID);
-    }
 }
