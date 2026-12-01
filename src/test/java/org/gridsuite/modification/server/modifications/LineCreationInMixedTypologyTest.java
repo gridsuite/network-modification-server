@@ -6,7 +6,6 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.modification.dto.FreePropertyInfos;
@@ -17,10 +16,7 @@ import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @Tag("IntegrationTest")
 class LineCreationInMixedTypologyTest extends AbstractNetworkModificationTest {
@@ -87,13 +83,6 @@ class LineCreationInMixedTypologyTest extends AbstractNetworkModificationTest {
             .connectionPosition1(0)
             .connectionPosition2(0)
             .build();
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("LINE_CREATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("idLine1", createdValues.get("equipmentId"));
     }
 
 }

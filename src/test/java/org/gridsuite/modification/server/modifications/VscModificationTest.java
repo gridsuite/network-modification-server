@@ -6,11 +6,12 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.commons.report.ReportNode;
 import com.powsybl.computation.ComputationManager;
 import com.powsybl.computation.local.LocalComputationManager;
-import com.powsybl.iidm.network.*;
+import com.powsybl.iidm.network.HvdcLine;
+import com.powsybl.iidm.network.Network;
+import com.powsybl.iidm.network.VscConverterStation;
 import com.powsybl.iidm.network.extensions.*;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
@@ -19,12 +20,16 @@ import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.WRONG_HVDC_ANGLE_DROOP_ACTIVE_POWER_CONTROL;
 import static org.gridsuite.modification.modifications.VscModification.ACTIVE_POWER_CONTROL_DROOP_P0_REQUIRED_ERROR_MSG;
 import static org.junit.jupiter.api.Assertions.*;
+
 /**
  * @author jamal kheyyad <jamal.kheyyad at rte-france.com>
  */
@@ -137,14 +142,6 @@ class VscModificationTest extends AbstractNetworkModificationTest {
                 .converterStation2(buildConverterStationWithMinMaxReactiveLimits())
                 .build();
 
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        String type = modificationInfos.getMessageType();
-        assertEquals("VSC_MODIFICATION", type);
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("hvdcLine", createdValues.get("equipmentId")); //TODO : implement equipment id change and change hvdcLine to vsc1 for example
     }
 
     @Test

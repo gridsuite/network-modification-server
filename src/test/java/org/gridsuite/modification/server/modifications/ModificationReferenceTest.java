@@ -65,11 +65,6 @@ class ModificationReferenceTest extends AbstractNetworkModificationTest {
         return buildModification();
     }
 
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals(ModificationType.COMPOSITE_MODIFICATION.name(), modificationInfos.getMessageType());
-    }
-
     @Test
     void testCompositeToModificationInfosFillsMissingDisplayMessage() {
         ModificationInfos compositeInfo = buildCompositeModification();

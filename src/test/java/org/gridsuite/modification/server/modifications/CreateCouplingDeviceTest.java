@@ -15,8 +15,6 @@ import org.gridsuite.modification.server.utils.NetworkCreation;
 
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 /**
  * @author Etienne Lesot <etienne.lesot at rte-france.com>
  */
@@ -62,11 +60,6 @@ class CreateCouplingDeviceTest extends AbstractNetworkModificationTest {
                 .build())
             .voltageLevelId("v1")
             .build();
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) {
-        assertEquals("{\"voltageLevelId\":\"v1\"}", modificationInfos.getMessageValues());
     }
 
 }

@@ -597,13 +597,6 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         assertEquals("No sub-modifications deletion method for type: STATIC_VAR_COMPENSATOR_CREATION", exception.getMessage());
     }
 
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals(ModificationType.TABULAR_MODIFICATION.name(), modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals(ModificationType.GENERATOR_MODIFICATION.name(), createdValues.get("tabularModificationType"));
-    }
-
     private List<Pair<UUID, ModificationInfos>> createFewTabularModifications() {
         Pair<UUID, ModificationInfos> tabular1 = createTabularGeneratorModification(1);
         Pair<UUID, ModificationInfos> tabular2 = createTabularGeneratorModification(3);

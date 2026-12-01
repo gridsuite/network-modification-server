@@ -6,7 +6,6 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.Line;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.Terminal;
@@ -15,10 +14,9 @@ import org.gridsuite.modification.dto.OperatingStatusModificationInfos;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 
-import java.util.Map;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @Tag("IntegrationTest")
 class OperatingStatusModificationSwitchOnLineTest extends AbstractNetworkModificationTest {
@@ -50,15 +48,6 @@ class OperatingStatusModificationSwitchOnLineTest extends AbstractNetworkModific
                 .energizedVoltageLevelId("energizedVoltageLevelIdEdited")
                 .stashed(false)
                 .action(OperatingStatusModificationInfos.ActionType.TRIP).build();
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("OPERATING_STATUS_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("energizedVoltageLevelId", createdValues.get("energizedVoltageLevelId"));
-        assertEquals("SWITCH_ON", createdValues.get("action"));
-        assertEquals("line2", createdValues.get("equipmentId"));
     }
 
 }

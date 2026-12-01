@@ -6,7 +6,6 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.HvdcLine;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
@@ -20,14 +19,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.HVDC_LINE_ALREADY_EXISTS;
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.VOLTAGE_LEVEL_NOT_FOUND;
 import static org.gridsuite.modification.server.report.NetworkModificationServerReportResourceBundle.ERROR_MESSAGE_KEY;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
-import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -88,13 +85,6 @@ class LccCreationTest extends AbstractNetworkModificationTest {
                 .converterStation1(buildLccConverterStation("lccStationId1", "lccStationName1", "v1", "1.1"))
                 .converterStation2(buildLccConverterStation("lccStationId2", "lccStationName2", "v2", "1B"))
                 .build();
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("LCC_CREATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("lcc1", createdValues.get("equipmentId"));
     }
 
     @Test

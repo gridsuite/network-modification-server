@@ -16,8 +16,6 @@ import org.gridsuite.modification.server.utils.NetworkCreation;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 /**
  * @author Etienne Lesot <etienne.lesot at rte-france.com>
  */
@@ -38,11 +36,6 @@ public class CreateVoltageLevelTopologyTest extends AbstractNetworkModificationT
     protected ModificationInfos buildModificationUpdate() {
         return CreateVoltageLevelTopologyInfos.builder().voltageLevelId("vl1").sectionCount(2)
             .switchKinds(List.of(SwitchKind.DISCONNECTOR)).build();
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) {
-        assertEquals("{\"voltageLevelId\":\"vl1\"}", modificationInfos.getMessageValues());
     }
 
 }

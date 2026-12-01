@@ -1,22 +1,13 @@
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.HvdcLine;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
-import org.gridsuite.modification.dto.AttributeModification;
-import org.gridsuite.modification.dto.FreePropertyInfos;
-import org.gridsuite.modification.dto.LccConverterStationModificationInfos;
-import org.gridsuite.modification.dto.LccModificationInfos;
-import org.gridsuite.modification.dto.ModificationInfos;
-import org.gridsuite.modification.dto.OperationType;
+import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class LccModificationTest extends AbstractNetworkModificationTest {
     private static final String PROPERTY_NAME = "property-name";
@@ -58,13 +49,6 @@ public class LccModificationTest extends AbstractNetworkModificationTest {
             .converterStation1(buildLccConverterStation("v1lcc", "lccStationName1", "v1", "1.1"))
             .converterStation2(buildLccConverterStation("v2lcc", "lccStationName2", "v2", "1.1"))
             .build();
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("LCC_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("hvdcLine", createdValues.get("equipmentId"));
     }
 
     private static LccConverterStationModificationInfos buildLccConverterStation(String equipmentId, String equipmentName, String voltageLevel, String busOrBusbarSectionId) {

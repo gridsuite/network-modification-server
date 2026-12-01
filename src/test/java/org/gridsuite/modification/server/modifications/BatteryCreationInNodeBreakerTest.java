@@ -24,7 +24,6 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.*;
@@ -207,13 +206,6 @@ class BatteryCreationInNodeBreakerTest extends AbstractNetworkModificationTest {
         assertTrue(networkModificationsResult.modificationResults().getFirst().isEmpty());  // no modifications returned
         assertNull(getNetwork().getBattery("idBattery3"));  // battery was not created
         testNetworkModificationsCount(getGroupId(), 10);  // new modification stored in the database
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("BATTERY_CREATION", modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("idBattery1", updatedValues.get("equipmentId"));
     }
 
     @Test

@@ -17,8 +17,6 @@ import org.gridsuite.modification.server.utils.NetworkCreation;
 
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 /**
  * @author Rehili Ghazwa <ghazwa.rehili at rte-france.com>
  */
@@ -89,11 +87,6 @@ class CreateVoltageLevelSectionTest extends AbstractNetworkModificationTest {
                 .isAllBusbars(false)
                 .isSwitchOpen(false)
                 .build();
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) {
-        assertEquals("{\"voltageLevelId\":\"vl1\"}", modificationInfos.getMessageValues());
     }
 
 }

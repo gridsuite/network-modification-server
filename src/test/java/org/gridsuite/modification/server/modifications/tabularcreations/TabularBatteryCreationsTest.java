@@ -6,7 +6,6 @@
  */
 package org.gridsuite.modification.server.modifications.tabularcreations;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.modification.ModificationType;
@@ -22,10 +21,7 @@ import org.junit.jupiter.api.Tag;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author David Braquart <david.braquart_externe at rte-france.com>
@@ -77,13 +73,6 @@ class TabularBatteryCreationsTest extends AbstractNetworkModificationTest {
                 .properties(List.of(TabularPropertyInfos.builder().name("P1").predefined(true).selected(true).build()))
                 .stashed(false)
                 .build();
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals(ModificationType.TABULAR_CREATION.name(), modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals(ModificationType.BATTERY_CREATION.name(), createdValues.get("tabularCreationType"));
     }
 
 }

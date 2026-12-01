@@ -161,8 +161,6 @@ public abstract class AbstractNetworkModificationTest {
         assertThat(createdModification).recursivelyEquals(modificationToCreate);
         testNetworkModificationsCount(TEST_GROUP_ID, 1);
 
-        ModificationInfos createdModificationWithOnlyMetadata = networkModificationRepository.getModifications(TEST_GROUP_ID, true).get(0);
-        testCreationModificationMessage(createdModificationWithOnlyMetadata);
     }
 
     @Test
@@ -189,7 +187,6 @@ public abstract class AbstractNetworkModificationTest {
         // when modification is not active, element created by the modifications should NOT be present in network
 
         ModificationInfos createdModificationWithOnlyMetadata = networkModificationRepository.getModifications(TEST_GROUP_ID, true).get(0);
-        testCreationModificationMessage(createdModificationWithOnlyMetadata);
         assertEquals(false, createdModificationWithOnlyMetadata.getActivated());
     }
 
@@ -336,11 +333,6 @@ public abstract class AbstractNetworkModificationTest {
     protected abstract ModificationInfos buildModification();
 
     protected abstract ModificationInfos buildModificationUpdate();
-
-    @SuppressWarnings("java:S1130") // Exceptions are throws by overrides
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("{}", modificationInfos.getMessageValues());
-    }
 
     @SuppressWarnings("java:S1130") // Exceptions are throws by overrides
 

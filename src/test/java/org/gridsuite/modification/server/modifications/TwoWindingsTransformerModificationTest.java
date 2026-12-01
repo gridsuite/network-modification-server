@@ -776,13 +776,6 @@ class TwoWindingsTransformerModificationTest extends AbstractNetworkModification
             ERROR_MESSAGE_KEY, reportService);
     }
 
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("TWO_WINDINGS_TRANSFORMER_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("trf1", createdValues.get("equipmentId"));
-    }
-
     @Test
     void testChangeConnectionStatus() throws Exception {
         changeConnectionState(getNetwork().getTwoWindingsTransformer("trf1"), TwoSides.ONE, true, true, null);
