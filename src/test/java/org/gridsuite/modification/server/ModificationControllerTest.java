@@ -94,6 +94,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -564,7 +565,7 @@ class ModificationControllerTest {
 
         String uuidString = modifications.getFirst().getUuid().toString();
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/activation")
-                .content("[\"" + uuidString + "\"]")
+                .content(mapper.writeValueAsString(List.of(uuidString)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .queryParam("active", "false")
                 .header(HEADER_USER_ID, TEST_USER_ID)
@@ -580,7 +581,7 @@ class ModificationControllerTest {
 
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/root-network-applicability")
                 .header(HEADER_USER_ID, TEST_USER_ID)
-                .content("[\"" + deactivatedUuid + "\"]")
+                .content(mapper.writeValueAsString(List.of(deactivatedUuid)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .queryParam("rootNetworkTag", ROOT_NETWORK_TAG)
                 .queryParam("applicable", "false")
@@ -608,7 +609,7 @@ class ModificationControllerTest {
         UUID modificationUuid = modifications.getFirst().getUuid();
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/root-network-applicability")
                 .header(HEADER_USER_ID, TEST_USER_ID)
-                .content("[\"" + modificationUuid + "\"]")
+                .content(mapper.writeValueAsString(List.of(modificationUuid)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .queryParam("rootNetworkTag", ROOT_NETWORK_TAG)
                 .queryParam("applicable", "false")
@@ -667,11 +668,13 @@ class ModificationControllerTest {
 
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/root-network-applicability")
                 .header(HEADER_USER_ID, TEST_USER_ID)
-                .content("[\"" + modifications.getFirst().getUuid() + "\"]")
+                .content(mapper.writeValueAsString(List.of(modifications.getFirst().getUuid())))
                 .contentType(MediaType.APPLICATION_JSON)
                 .queryParam("rootNetworkTag", "TOO_LONG")
                 .queryParam("applicable", "false")
-        ).andExpect(status().isBadRequest());
+        ).andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.businessErrorCode").value(ROOT_NETWORK_TAG_TOO_LONG.value()))
+            .andExpect(jsonPath("$.businessErrorValues.maxLength").value(ModificationEntity.ROOT_NETWORK_TAG_MAX_LENGTH));
     }
 
     @Test
