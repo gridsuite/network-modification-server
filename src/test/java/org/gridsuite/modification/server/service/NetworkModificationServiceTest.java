@@ -552,7 +552,7 @@ class NetworkModificationServiceTest {
                 UUID.randomUUID(),
                 List.of(ModificationEntity.fromDTO(referenceTo(sharedCompositeUuid))));
 
-        networkModificationService.createCompositeModificationByAssembling(childModUuids, "userId");
+        networkModificationService.createCompositeModificationByAssembling(childModUuids, "name", "userId");
 
         List<UUID> elementUuids = List.of(sharedCompositeUuid);
         verify(directoryService).checkPermission(elementUuids, "userId", PermissionType.WRITE);
@@ -580,7 +580,7 @@ class NetworkModificationServiceTest {
 
         NetworkModificationServerException ex = assertThrows(
                 NetworkModificationServerException.class,
-                () -> networkModificationService.createCompositeModificationByAssembling(childModUuids, "userId")
+                () -> networkModificationService.createCompositeModificationByAssembling(childModUuids, "name", "userId")
         );
         assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, ex.getBusinessErrorCode());
     }

@@ -460,6 +460,20 @@ public class NetworkModificationService {
             new NetworkModificationsResult(ids, results));
     }
 
+    public CompletableFuture<NetworkModificationsResult> createNetworksModificationsIntoNewComposite(
+            @NonNull UUID groupUuid,
+            @NonNull List<ModificationInfos> modificationInfos,
+            @NonNull List<ModificationApplicationContext> applicationContexts,
+            String name,
+            String userId) {
+        List<ModificationInfos> modifications = networkModificationRepository.saveModificationInfos(groupUuid, modificationInfos,
+            rootNetworkTagsOf(applicationContexts));
+        List<UUID> ids = modifications.stream().map(ModificationInfos::getUuid).toList();
+        createCompositeModificationByAssembling(ids, name, userId);
+        return applyModifications(groupUuid, modifications, applicationContexts).thenApply(results ->
+            new NetworkModificationsResult(ids, results));
+    }
+
     public void checkNetworkModification(@NonNull ModificationInfos modificationInfo) {
         try {
             modificationInfo.check();
@@ -713,11 +727,11 @@ public class NetworkModificationService {
     }
 
     @Transactional
-    public UUID createCompositeModificationByAssembling(@NonNull List<UUID> assembledModificationsUuids, @NonNull String userId) {
+    public UUID createCompositeModificationByAssembling(@NonNull List<UUID> assembledModificationsUuids, String name, @NonNull String userId) {
 
         List<UUID> parentComposites = getParentCompositeModificationsNonTransactional(assembledModificationsUuids).values().stream().toList();
         checkModificationsPermission(parentComposites, userId);
-        UUID newCompositeUuid = networkModificationRepository.createCompositeModificationByAssembling(assembledModificationsUuids);
+        UUID newCompositeUuid = networkModificationRepository.createCompositeModificationByAssembling(assembledModificationsUuids, name);
 
         // the references among the assembled modifications are now located in the new composite
         UUID groupUuid = modificationRepository.findGroupIdByModificationId(newCompositeUuid);
