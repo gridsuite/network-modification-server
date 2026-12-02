@@ -94,6 +94,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -563,8 +564,9 @@ class ModificationControllerTest {
         assertEquals(true, modifications.getFirst().getActivated());
 
         String uuidString = modifications.getFirst().getUuid().toString();
-        mockMvc.perform(put(URI_NETWORK_MODIF_BASE)
-                .queryParam("uuids", uuidString)
+        mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/activation")
+                .content(mapper.writeValueAsString(List.of(uuidString)))
+                .contentType(MediaType.APPLICATION_JSON)
                 .queryParam("active", "false")
                 .header(HEADER_USER_ID, TEST_USER_ID)
         ).andExpect(status().isOk());
@@ -579,7 +581,8 @@ class ModificationControllerTest {
 
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/root-network-applicability")
                 .header(HEADER_USER_ID, TEST_USER_ID)
-                .queryParam("uuids", deactivatedUuid.toString())
+                .content(mapper.writeValueAsString(List.of(deactivatedUuid)))
+                .contentType(MediaType.APPLICATION_JSON)
                 .queryParam("rootNetworkTag", ROOT_NETWORK_TAG)
                 .queryParam("applicable", "false")
         ).andExpect(status().isOk());
@@ -606,7 +609,8 @@ class ModificationControllerTest {
         UUID modificationUuid = modifications.getFirst().getUuid();
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/root-network-applicability")
                 .header(HEADER_USER_ID, TEST_USER_ID)
-                .queryParam("uuids", modificationUuid.toString())
+                .content(mapper.writeValueAsString(List.of(modificationUuid)))
+                .contentType(MediaType.APPLICATION_JSON)
                 .queryParam("rootNetworkTag", ROOT_NETWORK_TAG)
                 .queryParam("applicable", "false")
         ).andExpect(status().isOk());
@@ -664,10 +668,13 @@ class ModificationControllerTest {
 
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/root-network-applicability")
                 .header(HEADER_USER_ID, TEST_USER_ID)
-                .queryParam("uuids", modifications.getFirst().getUuid().toString())
+                .content(mapper.writeValueAsString(List.of(modifications.getFirst().getUuid())))
+                .contentType(MediaType.APPLICATION_JSON)
                 .queryParam("rootNetworkTag", "TOO_LONG")
                 .queryParam("applicable", "false")
-        ).andExpect(status().isBadRequest());
+        ).andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.businessErrorCode").value(ROOT_NETWORK_TAG_TOO_LONG.value()))
+            .andExpect(jsonPath("$.businessErrorValues.maxLength").value(ModificationEntity.ROOT_NETWORK_TAG_MAX_LENGTH));
     }
 
     @Test
@@ -703,7 +710,7 @@ class ModificationControllerTest {
     @Test
     void testUpdateModificationActivation() {
         // create a composite modification and set all its metadata fields
-        UUID compositeUuid = modificationRepository.createNetworkCompositeModification(List.of(), "", List.of());
+        UUID compositeUuid = modificationRepository.createCompositeModificationByCopying("", List.of(), List.of());
         assertEquals(true, modificationRepository.getModificationInfo(compositeUuid).getActivated());
 
         // update activation

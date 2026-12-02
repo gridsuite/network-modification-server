@@ -6,11 +6,9 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.IdentifiableType;
 import com.powsybl.iidm.network.Network;
 import org.gridsuite.modification.dto.EquipmentAttributeModificationInfos;
-import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.error.NetworkModificationException;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -20,17 +18,16 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.Instant;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import static org.gridsuite.modification.error.NetworkModificationExceptionType.*;
+import static org.gridsuite.modification.error.NetworkModificationExceptionType.EQUIPMENT_NOT_FOUND;
 import static org.gridsuite.modification.server.error.ModificationBusinessErrorCode.MODIFICATION_INFOS_ERROR;
 import static org.gridsuite.modification.server.impacts.TestImpactUtils.testElementModificationImpact;
 import static org.gridsuite.modification.server.impacts.TestImpactUtils.testEmptyImpacts;
 import static org.gridsuite.modification.server.report.NetworkModificationServerReportResourceBundle.ERROR_MESSAGE_KEY;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -53,7 +50,7 @@ class EquipmentAttributeModificationTest extends AbstractNetworkModificationTest
             .equipmentAttributeValue("equipmentAttributeValue")
             .equipmentType(IdentifiableType.VOLTAGE_LEVEL)
             .build();
-        assertEquals(String.format("EquipmentAttributeModificationInfos(super=EquipmentModificationInfos(super=ModificationInfos(uuid=%s, type=EQUIPMENT_ATTRIBUTE_MODIFICATION, " +
+        assertEquals(String.format("EquipmentAttributeModificationInfos(super=EquipmentModificationInfos(super=ModificationInfos(uuid=%s, name=null, type=EQUIPMENT_ATTRIBUTE_MODIFICATION, " +
                 "date=2021-02-19T00:00:00Z, stashed=false, messageType=null, messageValues=null, activated=null, " +
                 "applicabilityByRootNetworkTag=null, description=null), equipmentId=equipmentId, properties=null), " +
                 "equipmentAttributeName=equipmentAttributeName, equipmentAttributeValue=equipmentAttributeValue, equipmentType=VOLTAGE_LEVEL)", modificationUuid), modificationInfos.toString());
@@ -206,31 +203,4 @@ class EquipmentAttributeModificationTest extends AbstractNetworkModificationTest
             .build();
     }
 
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        assertTrue(getNetwork().getSwitch("v1b1").isOpen());
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        assertFalse(getNetwork().getSwitch("v1b1").isOpen());
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("EQUIPMENT_ATTRIBUTE_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("open", createdValues.get("equipmentAttributeName"));
-        assertEquals("v1b1", createdValues.get("equipmentId"));
-        assertEquals("true", createdValues.get("equipmentAttributeValue"));
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("EQUIPMENT_ATTRIBUTE_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("open", createdValues.get("equipmentAttributeName"));
-        assertEquals("v1b1Edited", createdValues.get("equipmentId"));
-        assertEquals("false", createdValues.get("equipmentAttributeValue"));
-    }
 }
