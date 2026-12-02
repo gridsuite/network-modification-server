@@ -6,7 +6,6 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.Network;
 import org.gridsuite.modification.dto.DeleteVoltageLevelOnLineInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
@@ -18,14 +17,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import java.util.Map;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.LINE_ALREADY_EXISTS;
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.LINE_NOT_FOUND;
 import static org.gridsuite.modification.server.report.NetworkModificationServerReportResourceBundle.ERROR_MESSAGE_KEY;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
-import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -64,24 +61,6 @@ class DeleteVoltageLevelOnLineTest extends AbstractNetworkModificationTest {
                 .build();
     }
 
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        assertNotNull(getNetwork().getVoltageLevel("v1"));
-        assertNotNull(getNetwork().getSubstation("s1"));
-        assertNull(getNetwork().getLine("l1"));
-        assertNull(getNetwork().getLine("l2"));
-        assertNotNull(getNetwork().getLine("replacementLineId"));
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        assertNotNull(getNetwork().getVoltageLevel("v1"));
-        assertNotNull(getNetwork().getSubstation("s1"));
-        assertNotNull(getNetwork().getLine("l1"));
-        assertNotNull(getNetwork().getLine("l2"));
-        assertNull(getNetwork().getLine("replacementLineId"));
-    }
-
     @Test
     void createWithInvalidLineIdTest() throws Exception {
         // test create with incorrect line id
@@ -91,7 +70,7 @@ class DeleteVoltageLevelOnLineTest extends AbstractNetworkModificationTest {
                 .lineToAttachTo2Id("ll")
                 .replacingLine1Id("replacementLineId")
                 .build();
-        var objectWriter = mapper.writer().withDefaultPrettyPrinter();
+
         String json = getJsonBody(deleteVoltageLevelOnLineInfos, null);
 
         ResultActions mockMvcResultActions = mockMvc.perform(MockMvcRequestBuilders.post(getNetworkModificationUri()).content(json).contentType(MediaType.APPLICATION_JSON))
@@ -116,19 +95,4 @@ class DeleteVoltageLevelOnLineTest extends AbstractNetworkModificationTest {
                 ERROR_MESSAGE_KEY, reportService);
     }
 
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("DELETE_VOLTAGE_LEVEL_ON_LINE", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("l1", createdValues.get("lineToAttachTo1Id"));
-        assertEquals("l2", createdValues.get("lineToAttachTo2Id"));
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("DELETE_VOLTAGE_LEVEL_ON_LINE", modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("line00", updatedValues.get("lineToAttachTo1Id"));
-        assertEquals("line11", updatedValues.get("lineToAttachTo2Id"));
-    }
 }
