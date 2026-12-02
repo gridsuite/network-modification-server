@@ -447,7 +447,7 @@ public class NetworkModificationController {
     @ApiResponse(responseCode = "200", description = "The root network tags have been successfully deleted")
     public ResponseEntity<Void> deleteRootNetworkTags(
             @Parameter(description = "Modification groups UUIDs") @RequestParam(name = "groupUuids", required = false) Optional<List<UUID>> groupUuids,
-            @Parameter(description = "Network modifications UUIDs, the content of the composites included") @RequestParam(name = "uuids", required = false) Optional<List<UUID>> modificationUuids,
+            @Parameter(description = "Network modifications UUIDs, including the composites content") @RequestParam(name = "uuids", required = false) Optional<List<UUID>> modificationUuids,
             @Parameter(description = "Root network tags") @RequestParam("rootNetworkTags") List<String> rootNetworkTags) {
         networkModificationService.deleteRootNetworkTags(groupUuids.orElse(List.of()), modificationUuids.orElse(List.of()), rootNetworkTags);
         return ResponseEntity.ok().build();
