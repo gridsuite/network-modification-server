@@ -140,7 +140,7 @@ public class ModificationEntity extends AbstractManuallyAssignedIdentifierEntity
         return toModificationMetadataInfos();
     }
 
-    public final ModificationInfos toModificationMetadataInfos() {
+    public ModificationInfos toModificationMetadataInfos() {
         ModificationInfos modificationInfos = ModificationInfos.builder()
             .uuid(this.id)
             .name(this.name)
