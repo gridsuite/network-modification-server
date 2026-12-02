@@ -310,7 +310,7 @@ class ModificationRepositoryTest {
 
         SQLStatementCountValidator.reset();
         networkModificationRepository.deleteModifications(List.of(createLoadEntity2.getId(), createLoadEntity3.getId()));
-        assertRequestsCount(5, 0, 0, 2);
+        assertRequestsCount(4, 0, 0, 2);
 
         SQLStatementCountValidator.reset();
         assertEquals(1, networkModificationRepository.getModifications(TEST_GROUP_ID, true).size());
@@ -390,7 +390,7 @@ class ModificationRepositoryTest {
 
         SQLStatementCountValidator.reset();
         networkModificationRepository.deleteModifications(List.of(createGeneratorEntity2.getId(), createGeneratorEntity3.getId()));
-        assertRequestsCount(5, 0, 0, 3);
+        assertRequestsCount(4, 0, 0, 3);
 
         SQLStatementCountValidator.reset();
         assertEquals(1, networkModificationRepository.getModifications(TEST_GROUP_ID, true).size());
@@ -528,17 +528,17 @@ class ModificationRepositoryTest {
         networkModificationRepository.deleteModifications(List.of(createLineEntity2.getId(), createLineEntity3.getId()));
         // TODO : Due to an issue the deletion counter is not deterministic
         // https://github.com/jdbc-observations/datasource-proxy/issues/123
-        assertRequestsCount(13, 0, 0);
+        assertRequestsCount(8, 0, 0);
 
         SQLStatementCountValidator.reset();
         assertEquals(2, networkModificationRepository.getModifications(TEST_GROUP_ID, false).size());
-        assertRequestsCount(12, 0, 0, 0);
+        assertRequestsCount(9, 0, 0, 0);
 
         SQLStatementCountValidator.reset();
         networkModificationRepository.deleteModificationGroups(List.of(TEST_GROUP_ID));
         // TODO : Due to an issue the deletion counter is not deterministic
         // https://github.com/jdbc-observations/datasource-proxy/issues/123
-        assertRequestsCount(13, 0, 0);
+        assertRequestsCount(10, 0, 0);
 
         assertTrue(networkModificationRepository.getModifications(TEST_GROUP_ID, true).isEmpty());
     }
@@ -627,7 +627,7 @@ class ModificationRepositoryTest {
             new ModificationContainerInfos(TEST_GROUP_ID_2, ModificationContainerType.GROUP),
             uuidsToMove, null);
         assertEquals(uuidsToMove.size(), movedModifications.size());
-        assertRequestsCount(6, 0, 1, 0);
+        assertRequestsCount(5, 0, 1, 0);
 
         var modification1 = networkModificationRepository.getModifications(TEST_GROUP_ID, true);
         var modification2 = networkModificationRepository.getModifications(TEST_GROUP_ID_2, true);
@@ -685,7 +685,7 @@ class ModificationRepositoryTest {
             new ModificationContainerInfos(TEST_GROUP_ID_2, ModificationContainerType.GROUP),
             uuidsToMove, groovyScriptEntity6.getId());
         assertEquals(uuidsToMove.size(), movedModifications.size());
-        assertRequestsCount(6, 0, 1, 0);
+        assertRequestsCount(5, 0, 1, 0);
 
         var modification1 = networkModificationRepository.getModifications(TEST_GROUP_ID, true);
         var modification2 = networkModificationRepository.getModifications(TEST_GROUP_ID_2, true);
@@ -728,7 +728,7 @@ class ModificationRepositoryTest {
                 new ModificationContainerInfos(TEST_GROUP_ID, ModificationContainerType.GROUP),
                 new ModificationContainerInfos(TEST_GROUP_ID_3, ModificationContainerType.GROUP),
                 modificationsToMoveUuid, null);
-        assertRequestsCount(6, 0, 1, 0);
+        assertRequestsCount(5, 0, 1, 0);
         // only the valid modification is moved
         assertEquals(1, movedModifications.size());
         assertEquals(groovyScriptEntity1.getId(), movedModifications.get(0).getUuid());
@@ -752,7 +752,7 @@ class ModificationRepositoryTest {
                 source, target,
                 modificationsToMoveUuid2, referenceNodeUuid),
                 new NetworkModificationServerException(MOVE_COMPOSITE_MODIFICATION_CYCLE_ERROR).getMessage());
-        assertRequestsCount(4, 0, 0, 0);
+        assertRequestsCount(3, 0, 0, 0);
 
         var modification1 = networkModificationRepository.getModifications(TEST_GROUP_ID, true);
         var modification2 = networkModificationRepository.getModifications(TEST_GROUP_ID_2, true);
@@ -846,7 +846,7 @@ class ModificationRepositoryTest {
 
         SQLStatementCountValidator.reset();
         networkModificationRepository.deleteModifications(List.of(createSubstationEntity2.getId(), createSubstationEntity3.getId()));
-        assertRequestsCount(5, 0, 0, 2);
+        assertRequestsCount(4, 0, 0, 2);
 
         SQLStatementCountValidator.reset();
         assertEquals(1, networkModificationRepository.getModifications(TEST_GROUP_ID, false).size());
@@ -942,7 +942,7 @@ class ModificationRepositoryTest {
         SQLStatementCountValidator.reset();
         networkModificationRepository.deleteModificationGroups(List.of(TEST_GROUP_ID));
         // n+1 query because we are deleting modifications 1 by 1, it's for now accepted according to a comment in "deleteModificationGroup"
-        assertRequestsCount(10, 0, 0, 3);
+        assertRequestsCount(6, 0, 0, 3);
     }
 
     @Test
@@ -986,7 +986,7 @@ class ModificationRepositoryTest {
         networkModificationRepository.deleteModifications(List.of(lineSplitEntity1.getId(),
                 voltageLevelCreationEntity.getId(),
                 lineSplitEntity2.getId()));
-        assertRequestsCount(7, 0, 0);
+        assertRequestsCount(6, 0, 0);
 
         modificationInfos = networkModificationRepository.getModifications(TEST_GROUP_ID, false);
         assertEquals(0, modificationInfos.size());
@@ -1050,7 +1050,7 @@ class ModificationRepositoryTest {
         SQLStatementCountValidator.reset();
         networkModificationRepository.deleteModifications(List.of(lineAttachToEntity1.getId(),
                 lineAttachToEntity2.getId()));
-        assertRequestsCount(13, 0, 0, 12);
+        assertRequestsCount(9, 0, 0, 12);
 
         SQLStatementCountValidator.reset();
         networkModificationRepository.deleteModificationGroups(List.of(TEST_GROUP_ID));
@@ -1478,7 +1478,7 @@ class ModificationRepositoryTest {
 
         SQLStatementCountValidator.reset();
         networkModificationRepository.deleteModifications(List.of(createStaticVarCompensator2.getId(), createStaticVarCompensator3.getId()));
-        assertRequestsCount(5, 0, 0, 2);
+        assertRequestsCount(4, 0, 0, 2);
 
         SQLStatementCountValidator.reset();
         assertEquals(1, networkModificationRepository.getModifications(TEST_GROUP_ID, true).size());

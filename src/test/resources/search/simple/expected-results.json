@@ -1,0 +1,9 @@
+[
+  { "modification": 0, "modificationType": "LINE_MODIFICATION", "matchType": "DIRECT", "equipmentIds": [ "LINE_1" ], "criteriaBasedFilterIds": [], "equipmentTypes": [] },
+  { "modification": 2, "modificationType": "TABULAR_MODIFICATION", "matchType": "DIRECT", "equipmentIds": [ "LINE_1" ], "criteriaBasedFilterIds": [], "equipmentTypes": [] },
+  { "modification": 3, "modificationType": "COMPOSITE_MODIFICATION", "matchType": "DIRECT", "equipmentIds": [ "GEN_1" ], "criteriaBasedFilterIds": [], "equipmentTypes": [] },
+  { "modification": 5, "modificationType": "MODIFICATION_BY_ASSIGNMENT", "matchType": "DIRECT", "equipmentIds": [ "GEN_1" ], "criteriaBasedFilterIds": [], "equipmentTypes": [] },
+  { "modification": 6, "modificationType": "MODIFICATION_BY_ASSIGNMENT", "matchType": "POTENTIAL", "equipmentIds": [], "criteriaBasedFilterIds": [ "aaaaaaaa-0000-0000-0000-000000000002" ], "equipmentTypes": [ "GENERATOR" ] },
+  { "modification": 7, "modificationType": "GENERATION_DISPATCH", "matchType": "POTENTIAL", "equipmentIds": [], "criteriaBasedFilterIds": [], "equipmentTypes": [ "GENERATOR" ] },
+  { "modification": 9, "modificationType": "GROOVY_SCRIPT", "matchType": "NOT_EVALUABLE", "equipmentIds": [], "criteriaBasedFilterIds": [], "equipmentTypes": [] }
+]

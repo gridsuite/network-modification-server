@@ -1,0 +1,4 @@
+[
+  { "equipmentType": "LINE", "equipmentIds": [ "LINE_1" ], "attributes": [ "x" ] },
+  { "equipmentType": "GENERATOR", "equipmentIds": [ "GEN_1" ], "attributes": [ "targetP" ] }
+]
