@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.UUID;
+
 @RestController
 @RequestMapping(value = "/" + NetworkModificationApi.API_VERSION + "/raw")
 @Tag(name = "network-modification-server - Raw modifications")
@@ -31,10 +33,10 @@ public class RawModificationController {
         this.networkModificationService = networkModificationService;
     }
 
-    @PostMapping(value = "/network-modifications", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.TEXT_PLAIN_VALUE)
+    @PostMapping(value = "/network-modifications", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Create a network modification")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The network modification was created")})
-    public ResponseEntity<String> createNetworkModification(@RequestBody ModificationInfos modificationInfo) {
-        return ResponseEntity.ok(networkModificationService.createRawNetworkModification(modificationInfo).toString());
+    public ResponseEntity<UUID> createNetworkModification(@RequestBody ModificationInfos modificationInfo) {
+        return ResponseEntity.ok(networkModificationService.createRawNetworkModification(modificationInfo));
     }
 }
