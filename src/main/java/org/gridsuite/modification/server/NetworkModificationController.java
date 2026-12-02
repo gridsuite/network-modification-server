@@ -207,20 +207,21 @@ public class NetworkModificationController {
         return networkModificationService.createNetworkModification(groupUuid, modificationContextInfos.getFirst(), modificationContextInfos.getSecond()).thenApply(ResponseEntity.ok()::body);
     }
 
-    @PostMapping(value = "/network-modifications/composite-modification", params = "groupUuid", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = "/network-modifications/multiple", params = "groupUuid", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Create several network modifications into a new composite")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "The network modifications were created"),
         @ApiResponse(responseCode = "404", description = "The network or equipment was not found")})
-    public CompletableFuture<ResponseEntity<NetworkModificationsResult>> createNetworkModificationsIntoNewComposite(
+    public CompletableFuture<ResponseEntity<NetworkModificationsResult>> createNetworkModifications(
         @Parameter(description = "Group UUID") @RequestParam(name = "groupUuid") UUID groupUuid,
         @RequestBody Pair<List<ModificationInfos>, List<ModificationApplicationContext>> modificationContextInfos,
         @Parameter(description = "name of the new composite") String name,
+        @Parameter(description = "should the network modification be put inside a composite", required = true) boolean asComposite,
         @RequestHeader(HEADER_USER_ID) String userId) {
         List<ModificationInfos> modifications = modificationContextInfos.getFirst();
         modifications.forEach(networkModificationService::checkNetworkModification);
-        return networkModificationService.createNetworksModificationsIntoNewComposite(
-                groupUuid, modifications, modificationContextInfos.getSecond(), name, userId
+        return networkModificationService.createNetworksModifications(
+                groupUuid, modifications, modificationContextInfos.getSecond(), name, asComposite, userId
         ).thenApply(ResponseEntity.ok()::body);
     }
 

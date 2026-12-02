@@ -460,16 +460,19 @@ public class NetworkModificationService {
             new NetworkModificationsResult(ids, results));
     }
 
-    public CompletableFuture<NetworkModificationsResult> createNetworksModificationsIntoNewComposite(
+    public CompletableFuture<NetworkModificationsResult> createNetworksModifications(
             @NonNull UUID groupUuid,
             @NonNull List<ModificationInfos> modificationInfos,
             @NonNull List<ModificationApplicationContext> applicationContexts,
             String name,
+            boolean asComposite,
             String userId) {
         List<ModificationInfos> modifications = networkModificationRepository.saveModificationInfos(groupUuid, modificationInfos,
             rootNetworkTagsOf(applicationContexts));
         List<UUID> ids = modifications.stream().map(ModificationInfos::getUuid).toList();
-        createCompositeModificationByAssembling(ids, name, userId);
+        if (asComposite) {
+            createCompositeModificationByAssembling(ids, name, userId);
+        }
         return applyModifications(groupUuid, modifications, applicationContexts).thenApply(results ->
             new NetworkModificationsResult(ids, results));
     }
