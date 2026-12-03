@@ -11,6 +11,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.gridsuite.modification.dto.CompositeModificationInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
+import org.gridsuite.modification.server.dto.ModificationMetadata;
 
 import java.util.List;
 
@@ -32,6 +33,15 @@ public class CompositeModificationEntity extends ModificationEntity {
     public CompositeModificationEntity(@NonNull CompositeModificationInfos compositeModificationInfos) {
         super(compositeModificationInfos);
         assignAttributes(compositeModificationInfos);
+    }
+
+    @SneakyThrows
+    @Override
+    public void updateNameAndDescription(ModificationMetadata modificationMetadata) {
+        super.updateNameAndDescription(modificationMetadata);
+        if (modificationMetadata.getName() != null) {
+            setMessageValues(new ObjectMapper().writeValueAsString(toModificationInfos().getMapMessageValues()));
+        }
     }
 
     @Override
