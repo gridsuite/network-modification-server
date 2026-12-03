@@ -724,7 +724,6 @@ public class NetworkModificationService {
             new NetworkModificationsResult(ids, result));
     }
 
-    @Transactional
     public UUID createCompositeModificationByAssembling(@NonNull List<UUID> assembledModificationsUuids, @NonNull String userId) {
 
         List<UUID> parentComposites = getParentCompositeModificationsNonTransactional(assembledModificationsUuids).values().stream().toList();
