@@ -14,7 +14,7 @@ import org.gridsuite.modification.dto.StaticVarCompensatorCreationInfos;
 import org.gridsuite.modification.dto.VoltageRegulationType;
 import org.gridsuite.modification.error.NetworkModificationException;
 import org.gridsuite.modification.error.NetworkModificationExceptionType;
-import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;

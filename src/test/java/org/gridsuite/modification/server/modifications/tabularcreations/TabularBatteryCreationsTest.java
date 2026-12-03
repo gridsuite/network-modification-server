@@ -12,7 +12,7 @@ import org.gridsuite.modification.dto.BatteryCreationInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularCreationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
-import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -32,7 +32,7 @@ class TabularBatteryCreationsTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        TabularCreationInfos modification = ModificationInfosFactory.buildTabularBatteryCreations();
+        TabularCreationInfos modification = TabularModificationInfosFactory.buildTabularBatteryCreations();
         modification.getModifications().forEach(subModification -> subModification.setActivated(true));
         modification.getModifications().forEach(creation -> ((BatteryCreationInfos) creation).setReactiveCapabilityCurvePoints(null));
         return modification;

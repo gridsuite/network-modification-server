@@ -12,7 +12,7 @@ import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.ShuntCompensatorCreationInfos;
 import org.gridsuite.modification.dto.tabular.TabularCreationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
-import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -34,7 +34,7 @@ class TabularShuntCompensatorCreationsTest extends AbstractNetworkModificationTe
 
     @Override
     protected ModificationInfos buildModification() {
-        return ModificationInfosFactory.buildShuntCompensatorCreations();
+        return TabularModificationInfosFactory.buildShuntCompensatorCreations();
     }
 
     @Override

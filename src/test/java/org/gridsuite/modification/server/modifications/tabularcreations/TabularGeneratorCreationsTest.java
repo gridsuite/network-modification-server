@@ -19,7 +19,7 @@ import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.SubstationCreationInfos;
 import org.gridsuite.modification.dto.tabular.TabularCreationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
-import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.impacts.AbstractBaseImpact;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
@@ -55,7 +55,7 @@ class TabularGeneratorCreationsTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        TabularCreationInfos modification = ModificationInfosFactory.buildTabularGeneratorCreations();
+        TabularCreationInfos modification = TabularModificationInfosFactory.buildTabularGeneratorCreations();
         modification.getModifications().forEach(subModification -> subModification.setActivated(true));
         modification.getModifications().forEach(creation -> ((GeneratorCreationInfos) creation).setReactiveCapabilityCurvePoints(null));
         modification.getModifications().forEach(creation -> {
