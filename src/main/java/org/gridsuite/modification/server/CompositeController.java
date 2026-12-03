@@ -73,7 +73,7 @@ public class CompositeController {
             @RequestHeader(HEADER_USER_ID) String userId,
             @RequestBody List<UUID> assembledModificationsUuids) {
         return ResponseEntity.ok().body(
-                networkModificationService.createCompositeModificationByAssembling(assembledModificationsUuids, null, userId)
+                networkModificationService.createCompositeModificationByAssembling(assembledModificationsUuids, userId)
         );
     }
 

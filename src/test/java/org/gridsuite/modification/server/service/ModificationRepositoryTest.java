@@ -2530,7 +2530,7 @@ class ModificationRepositoryTest {
         // gets the union of the tags of its content, an association being the presence of an applicability, whatever its value
         networkModificationRepository.updateRootNetworkApplicability(List.of(modificationUuids.get(1)), OTHER_ROOT_NETWORK_TAG, false);
 
-        UUID compositeUuid = networkModificationRepository.createCompositeModificationByAssembling(modificationUuids, null);
+        UUID compositeUuid = networkModificationRepository.createCompositeModificationByAssembling(modificationUuids);
 
         assertEquals(Map.of(ROOT_NETWORK_TAG, true, OTHER_ROOT_NETWORK_TAG, true), getApplicabilities(TEST_GROUP_ID_3).get(compositeUuid),
                 "The new composite is applicable on every root network its content is associated with");

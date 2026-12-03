@@ -1755,7 +1755,7 @@ public class NetworkModificationRepository {
     }
 
     @Transactional
-    public UUID createCompositeModificationByAssembling(List<UUID> assembledModificationsUuids, String name) {
+    public UUID createCompositeModificationByAssembling(List<UUID> assembledModificationsUuids) {
         final UUID firstModifUuid = assembledModificationsUuids.getFirst();
         final ModificationEntity firstModificationEntity = getModificationEntity(firstModifUuid);
         final int targetIndex = firstModificationEntity.getModificationsOrder();
@@ -1795,7 +1795,7 @@ public class NetworkModificationRepository {
 
         CompositeModificationInfos newCompositeInfos = CompositeModificationInfos.builder()
                 .modificationsInfos(List.of())
-                .name(name != null ? name : "Composite modification")
+                .name("Composite modification")
                 .build();
         CompositeModificationEntity newLeaf = (CompositeModificationEntity) ModificationEntity.fromDTO(newCompositeInfos);
         getApplicabilityHolders(assembledModifications).stream()
