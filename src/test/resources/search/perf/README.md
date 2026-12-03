@@ -13,7 +13,7 @@
 | `measure_search.py` | chronomètre 6 recherches, dont les 2 cas de l'US |
 | `monitor_resources.py` | relève le CPU et la RAM du serveur et de PostgreSQL pendant une commande |
 | `LargeDataset` (Java) | génère l'échantillon. `LargeDatasetGenerator` le réécrit, à lancer à la main |
-| `LargeDatasetSearchTest` (Java) | vérifie les résultats de la recherche sur l'échantillon, en CI (~25 s) |
+| `LargeDatasetSearchTest` (Java) | vérifie les résultats de la recherche sur l'échantillon |
 
 Les scripts sont en Python 3, sans dépendance. Ils visent les serveurs démarrés par docker compose, avec l'image de
 cette branche pour le network-modification-server. Chaque script a une option `--url` si les ports ne sont pas ceux
@@ -130,107 +130,98 @@ Pour lire les chiffres :
 
 ## Résultats
 
-Mesures du 3 décembre 2026 :
+Tous les chiffres ci-dessous sont affichés par les scripts de ce dossier. Ils ont été mesurés le 3 décembre 2026 :
 
-- le jar de cette branche lancé en local ;
-- un PostgreSQL 14 dédié dans docker, partant d'une base vide ;
-- une machine de 20 cœurs.
+- avec le jar de cette branche, lancé en local ;
+- avec un PostgreSQL 14 et un RabbitMQ dédiés dans docker, partant d'une base vide ;
+- avec un bouchon local du filter-server qui sert les 3 filtres ;
+- sur une machine de 20 cœurs.
 
 D'une session à l'autre, les temps varient de 10 à 30 %.
 
-### Créer l'échantillon, une copie
+### Créer une copie de l'échantillon
 
-Une copie se crée en 11 à 25 s selon la charge de la machine. Avec et sans l'index, en alternant les créations dans
-une même session :
-
-```
-┌─────────────────┬────────────────────┬──────────────────┐
-│ Créer une copie │ Sans index (avant) │ Avec index       │
-├─────────────────┼────────────────────┼──────────────────┤
-│ 1re session     │ 17,9 s et 18,6 s   │ 20,3 s et 21,7 s │
-├─────────────────┼────────────────────┼──────────────────┤
-│ 2e session      │ 25,4 s et 25,4 s   │ 25,9 s et 25,0 s │
-└─────────────────┴────────────────────┴──────────────────┘
-```
-
-L'index ajoute une insertion par lot de 19 506 lignes. Il coûte de 0 à 15 %, du même ordre que le bruit de la
-mesure.
-
-Pendant la création d'une copie avec l'index (14,5 s) :
+`monitor_resources.py ... -- load_modifications.py` : la copie est créée en 13,6 s.
 
 ```
 ┌────────────┬─────────────────┬─────────────────────┐
 │            │ CPU moyen / max │ RAM au départ → max │
 ├────────────┼─────────────────┼─────────────────────┤
-│ Serveur    │ 6 / 13 cœurs    │ 0,8 → 1,06 Go       │
+│ Serveur    │ 6,4 / 13 cœurs  │ 816 → 1 096 Mo      │
 ├────────────┼─────────────────┼─────────────────────┤
-│ PostgreSQL │ 1,5 / 2,8 cœurs │ ~35 → ~220 Mo       │
+│ PostgreSQL │ 1,6 / 2,7 cœurs │ 34 → 236 Mo         │
 └────────────┴─────────────────┴─────────────────────┘
 ```
 
-La RAM du serveur monte autant avec ou sans l'index : c'est la JVM qui grandit sous la charge des requêtes.
+Les 9 copies suivantes sont créées en 10,6 à 11,5 s chacune.
+
+Avec et sans l'index, en alternant les créations sur des bases vides (`load_modifications.py`, avec le jar de ce
+commit et celui du commit sans index) :
+
+```
+┌─────────────┬──────────────────┬──────────────────┐
+│             │ Sans index       │ Avec index       │
+├─────────────┼──────────────────┼──────────────────┤
+│ 1re session │ 17,9 s et 18,6 s │ 20,3 s et 21,7 s │
+├─────────────┼──────────────────┼──────────────────┤
+│ 2e session  │ 25,4 s et 25,4 s │ 25,9 s et 25,0 s │
+└─────────────┴──────────────────┴──────────────────┘
+```
+
+L'index coûte de 0 à 15 %, du même ordre que le bruit de la mesure.
 
 ### Chercher dans une copie, ~20 000 modifications élémentaires
 
-Moyenne de 20 recherches identiques, la base ne contenant que cette copie :
+`measure_search.py --repeat 20`, la base ne contenant que cette copie. Moyenne des 20 recherches :
 
 ```
-┌────────────────────────────────┬───────────┬────────────────────┬────────────────────┬────────────────────┐
-│ Recherche                      │ Résultats │ Temps vu du client │ Lecture de l'index │ Décision de la lib │
-├────────────────────────────────┼───────────┼────────────────────┼────────────────────┼────────────────────┤
-│ Charge LOAD_M_00042            │ 5         │ ~70 ms             │ ~70 ms             │ ~5 ms              │
-├────────────────────────────────┼───────────┼────────────────────┼────────────────────┼────────────────────┤
-│ targetP du filtre par nommage  │ 6         │ ~80 ms             │ ~70 ms             │ ~5 ms              │
-├────────────────────────────────┼───────────┼────────────────────┼────────────────────┼────────────────────┤
-│ 13 ouvrages                    │ 18        │ ~70 ms             │ ~70 ms             │ ~5 ms              │
-├────────────────────────────────┼───────────┼────────────────────┼────────────────────┼────────────────────┤
-│ 10 000 lignes électriques      │ 4 008     │ ~80 ms             │ ~70 ms             │ ~8 ms              │
-├────────────────────────────────┼───────────┼────────────────────┼────────────────────┼────────────────────┤
-│ targetP de tous les groupes    │ 426       │ ~70 ms             │ ~70 ms             │ ~4 ms              │
-├────────────────────────────────┼───────────┼────────────────────┼────────────────────┼────────────────────┤
-│ x de 10 000 lignes électriques │ 4 008     │ ~80 ms             │ ~70 ms             │ ~8 ms              │
-└────────────────────────────────┴───────────┴────────────────────┴────────────────────┴────────────────────┘
+┌────────────────────────────────┬───────────┬────────┐
+│ Recherche                      │ Résultats │ Temps  │
+├────────────────────────────────┼───────────┼────────┤
+│ Charge LOAD_M_00042            │ 5         │ ~70 ms │
+├────────────────────────────────┼───────────┼────────┤
+│ targetP du filtre par nommage  │ 6         │ ~70 ms │
+├────────────────────────────────┼───────────┼────────┤
+│ 13 ouvrages                    │ 18        │ ~72 ms │
+├────────────────────────────────┼───────────┼────────┤
+│ 10 000 lignes électriques      │ 4 008     │ ~78 ms │
+├────────────────────────────────┼───────────┼────────┤
+│ targetP de tous les groupes    │ 426       │ ~72 ms │
+├────────────────────────────────┼───────────┼────────┤
+│ x de 10 000 lignes électriques │ 4 008     │ ~84 ms │
+└────────────────────────────────┴───────────┴────────┘
 ```
 
-Le nombre de résultats compte les 4 hypothèses `NOT_EVALUABLE` de l'échantillon, remontées par toute recherche.
+Les résultats comptent les 4 hypothèses `NOT_EVALUABLE` de l'échantillon, remontées par toute recherche. La
+recherche relit les cibles de toutes les hypothèses demandées : son temps varie peu d'une recherche à l'autre.
 
-La recherche relit les cibles de toutes les hypothèses demandées : 19 506 lignes de l'index, quelle que soit la
-recherche. Le temps est donc le même pour toutes les recherches.
-
-Pendant 10 s de recherches enchaînées (126 recherches) :
+Pendant ces recherches (`monitor_resources.py`) :
 
 ```
-┌────────────┬───────────────────────┬─────────────────┐
-│            │ CPU moyen / max       │ RAM             │
-├────────────┼───────────────────────┼─────────────────┤
-│ Serveur    │ 74 % / 93 % d'un cœur │ 1,29 → 1,42 Go  │
-├────────────┼───────────────────────┼─────────────────┤
-│ PostgreSQL │ 44 % / 55 % d'un cœur │ stable, ~240 Mo │
-└────────────┴───────────────────────┴─────────────────┘
+┌────────────┬────────────────────────┬─────────────────────┐
+│            │ CPU moyen / max        │ RAM au départ → max │
+├────────────┼────────────────────────┼─────────────────────┤
+│ Serveur    │ 92 % / 123 % d'un cœur │ 1 142 → 1 307 Mo    │
+├────────────┼────────────────────────┼─────────────────────┤
+│ PostgreSQL │ 45 % / 56 % d'un cœur  │ 240 → 241 Mo        │
+└────────────┴────────────────────────┴─────────────────────┘
 ```
 
-L'index de cette copie occupe 19 506 lignes et 7 Mo, pour une base de 57 Mo.
-
-### La taille de la base ne compte pas
-
-Avec 10 copies en base (195 060 lignes d'index, 70 Mo, pour une base de 425 Mo) :
+### Chercher avec 10 copies en base
 
 ```
-┌────────────────────────────────────────┬────────────────────────────────────────────────────────┐
-│                                        │ Temps d'une recherche                                  │
-├────────────────────────────────────────┼────────────────────────────────────────────────────────┤
-│ Dans une copie (9 533 hypothèses)      │ ~85 ms                                                 │
-├────────────────────────────────────────┼────────────────────────────────────────────────────────┤
-│ Dans les 10 copies (95 330 hypothèses) │ ~0,75 à 0,9 s, dont ~0,7 à 0,8 s de lecture de l'index │
-└────────────────────────────────────────┴────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────┬───────────────────────┐
+│                                                      │ Temps d'une recherche │
+├──────────────────────────────────────────────────────┼───────────────────────┤
+│ Dans la 1re copie (`--count 9533`, 9 533 hypothèses) │ ~79 à 90 ms           │
+├──────────────────────────────────────────────────────┼───────────────────────┤
+│ Dans les 10 copies (95 330 hypothèses)               │ ~0,76 à 0,94 s        │
+└──────────────────────────────────────────────────────┴───────────────────────┘
 ```
 
-Le temps suit le nombre d'hypothèses demandées, pas la taille de la base. Pour chercher dans 100 000 hypothèses en
-moins d'une seconde, il faudra pré-filtrer en SQL parmi les hypothèses demandées : voir
-`docs/modification-search-design.md`.
+Le temps suit le nombre d'hypothèses demandées, pas la taille de la base.
 
 ### Et sans l'index ?
 
-Sans l'index, la recherche chargeait tout le contenu des hypothèses depuis la base. Elle prenait **autour de 4 s**
-dans une copie, quels que soient les critères, et ~35 s dans 10 copies. La RAM du serveur montait d'environ 100 Mo et
-celle de PostgreSQL d'environ 500 Mo. Ces chiffres viennent du commit précédent.
+Sans l'index, la recherche chargeait tout le contenu des hypothèses : **autour de 4 s** dans une copie, quels que
+soient les critères. Ce chiffre a été mesuré avec `measure_search.py --content` du commit sans index.

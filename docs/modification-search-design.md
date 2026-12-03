@@ -210,10 +210,10 @@ Ces 2 tests ne sont pas écrits dans le POC.
   Pour aller plus loin, il faudra réindexer dans chacun de ces chemins : effacer puis réécrire les lignes à la mise à
   jour, copier les lignes en SQL à la duplication.
 - L'index est figé à la création. Il ne voit pas qu'une modification d'une composite est stashée ensuite.
-- **Le temps suit le nombre d'hypothèses demandées** : ~70 ms pour 10 000 hypothèses, ~0,8 s pour 100 000. Pour
-  descendre, on pourra pré-filtrer en SQL **parmi les hypothèses demandées** (par `equipment_id`, puis par type et
-  attribut). Un premier essai, qui filtrait parmi toutes les hypothèses de la base, répondait en 10 à 20 ms, mais son
-  coût suivait la taille de la base : il a été retiré.
+- **Le temps suit le nombre d'hypothèses demandées** : ~70 à 85 ms pour ~10 000 hypothèses, ~0,8 à 0,9 s pour
+  ~100 000. Pour descendre, on pourra pré-filtrer en SQL **parmi les hypothèses demandées** (par `equipment_id`, puis
+  par type et attribut). Un premier essai filtrait parmi toutes les hypothèses de la base : son coût suivait la taille
+  de la base, il a été retiré.
 - Pas de pagination : une recherche très large peut renvoyer des dizaines de milliers de résultats.
 - Avec plusieurs critères, le résultat ne dit pas quel attribut va avec quel ouvrage.
 
@@ -221,10 +221,9 @@ Ces 2 tests ne sont pas écrits dans le POC.
 
 Sur 9 533 hypothèses (~20 000 modifications élémentaires) :
 
-- une recherche prend ~70 à 80 ms, quels que soient les critères. Sans l'index, en chargeant tout le contenu, c'était
+- une recherche prend ~70 à 85 ms, quels que soient les critères. Sans l'index, en chargeant tout le contenu, c'était
   ~4 s ;
-- la création coûte de 0 à 15 % de plus, du même ordre que le bruit de la mesure ;
-- l'index pèse ~7 Mo par copie de l'échantillon.
+- la création coûte de 0 à 15 % de plus, du même ordre que le bruit de la mesure.
 
 Détails : `src/test/resources/search/perf/README.md`.
 
