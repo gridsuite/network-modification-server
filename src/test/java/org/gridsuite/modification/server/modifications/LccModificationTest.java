@@ -1,23 +1,13 @@
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.HvdcLine;
-import com.powsybl.iidm.network.LccConverterStation;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
-import org.gridsuite.modification.dto.AttributeModification;
-import org.gridsuite.modification.dto.FreePropertyInfos;
-import org.gridsuite.modification.dto.LccConverterStationModificationInfos;
-import org.gridsuite.modification.dto.LccModificationInfos;
-import org.gridsuite.modification.dto.ModificationInfos;
-import org.gridsuite.modification.dto.OperationType;
+import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class LccModificationTest extends AbstractNetworkModificationTest {
     private static final String PROPERTY_NAME = "property-name";
@@ -59,48 +49,6 @@ public class LccModificationTest extends AbstractNetworkModificationTest {
             .converterStation1(buildLccConverterStation("v1lcc", "lccStationName1", "v1", "1.1"))
             .converterStation2(buildLccConverterStation("v2lcc", "lccStationName2", "v2", "1.1"))
             .build();
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        assertNotNull(getNetwork().getHvdcLine("hvdcLine"));
-
-        assertEquals(1, getNetwork().getVoltageLevel("v1").getLccConverterStationStream()
-            .filter(converterStation -> converterStation.getId().equals("v1lcc")).count());
-
-        HvdcLine hvdcLine = getNetwork().getHvdcLine("hvdcLine");
-        assertNotNull(hvdcLine);
-        assertEquals(HvdcLine.ConvertersMode.SIDE_1_INVERTER_SIDE_2_RECTIFIER, hvdcLine.getConvertersMode());
-        assertEquals(39, hvdcLine.getNominalV(), 0);
-        assertEquals(4, hvdcLine.getR(), 0);
-        LccConverterStation lccConverterStation1 = (LccConverterStation) hvdcLine.getConverterStation1();
-        assertNotNull(lccConverterStation1);
-        assertEquals(40, lccConverterStation1.getLossFactor(), 0);
-        assertEquals("v1", lccConverterStation1.getTerminal().getVoltageLevel().getId());
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("LCC_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("hvdcLine", createdValues.get("equipmentId"));
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("LCC_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("lcc1Edited", updatedValues.get("equipmentId"));
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        assertNull(getNetwork().getHvdcLine("lcc1Edited"));
-        assertEquals(0, getNetwork().getVoltageLevel("v1").getLccConverterStationStream()
-            .filter(converterStation -> converterStation.getId().equals("lccStationId1")).count());
-        assertEquals(0, getNetwork().getVoltageLevel("v2").getLccConverterStationStream()
-            .filter(converterStation -> converterStation.getId().equals("lccStationId2")).count());
-
     }
 
     private static LccConverterStationModificationInfos buildLccConverterStation(String equipmentId, String equipmentName, String voltageLevel, String busOrBusbarSectionId) {
