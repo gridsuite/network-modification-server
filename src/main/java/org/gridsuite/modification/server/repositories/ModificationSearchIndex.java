@@ -50,20 +50,24 @@ public class ModificationSearchIndex {
             UUID modificationUuid = modificationUuids.get(i);
             ModificationInfos modification = modifications.get(i);
             try {
-                modification.getTargetsStream().forEach(target -> rows.add(toRow(modificationUuid, modification.getType(), target)));
+                List<ModificationTarget> targets = modification.getTargetsStream().toList();
+                for (int position = 0; position < targets.size(); position++) {
+                    rows.add(toRow(modificationUuid, position, modification.getType(), targets.get(position)));
+                }
             } catch (IllegalStateException | IllegalArgumentException e) {
                 LOGGER.warn("Cannot index the modification {}: it will not be found by the searches", modificationUuid, e);
             }
         }
         Lists.partition(rows, BATCH_SIZE).forEach(batch -> jdbcTemplate.batchUpdate(
-            "INSERT INTO modification_search_target (modification_id, modification_type, target_kind, equipment_type, equipment_id, filter_id, attributes) " +
-                "VALUES (:modificationId, :modificationType, :targetKind, :equipmentType, :equipmentId, :filterId, :attributes)",
+            "INSERT INTO modification_search_target (modification_id, position, modification_type, target_kind, equipment_type, equipment_id, filter_id, attributes) " +
+                "VALUES (:modificationId, :position, :modificationType, :targetKind, :equipmentType, :equipmentId, :filterId, :attributes)",
             batch.toArray(SqlParameterSource[]::new)));
     }
 
-    private static SqlParameterSource toRow(UUID modificationUuid, ModificationType modificationType, ModificationTarget target) {
+    private static SqlParameterSource toRow(UUID modificationUuid, int position, ModificationType modificationType, ModificationTarget target) {
         MapSqlParameterSource row = new MapSqlParameterSource()
             .addValue("modificationId", modificationUuid)
+            .addValue("position", position)
             .addValue("modificationType", modificationType == null ? null : modificationType.name())
             .addValue("equipmentType", null)
             .addValue("equipmentId", null)
@@ -88,7 +92,7 @@ public class ModificationSearchIndex {
         Map<UUID, List<ModificationTarget>> targets = new HashMap<>();
         Lists.partition(List.copyOf(modificationUuids), BATCH_SIZE).forEach(batch -> jdbcTemplate.query(
             "SELECT modification_id, modification_type, target_kind, equipment_type, equipment_id, filter_id, attributes " +
-                "FROM modification_search_target WHERE modification_id IN (:ids) ORDER BY id",
+                "FROM modification_search_target WHERE modification_id IN (:ids) ORDER BY modification_id, position",
             Map.of("ids", batch),
             (ResultSet resultSet) -> {
                 UUID modificationUuid = resultSet.getObject("modification_id", UUID.class);

@@ -115,7 +115,8 @@ sans `equipmentId` est `NotEvaluable` : la recherche ne fait jamais échouer une
 
 | Colonne | Contenu |
 |---|---|
-| `modification_id` | l'hypothèse racine, indexée ; clé étrangère avec suppression en cascade |
+| `modification_id` | l'hypothèse racine ; clé étrangère avec suppression en cascade |
+| `position` | le rang de la cible dans l'hypothèse ; la clé primaire (`modification_id`, `position`) sert d'index |
 | `modification_type` | son type |
 | `target_kind` | `EQUIPMENT`, `FILTER` ou `NOT_EVALUABLE` |
 | `equipment_type`, `equipment_id`, `filter_id` | ce qui est ciblé |
@@ -242,8 +243,9 @@ Détails : `src/test/resources/search/perf/README.md`.
 |---|---|
 | `ModificationSearchController` | `POST /v1/network-modifications/search`, 400 pour un filtre invalide |
 | `ModificationSearchService` | lecture de l'index, puis décision de la lib |
-| `ModificationSearchIndex` | la table : écriture à la création, lecture des cibles |
-| `changelog_20261202T150000Z.xml` | la table et son index |
+| `ModificationSearchIndex` | la table : écriture à la création, lecture des cibles, en JDBC |
+| `ModificationSearchTargetEntity` | l'entité de la table, d'où est généré son changelog |
+| `changelog_20261203T160708Z.xml` | la table, généré par `mvn clean compile liquibase:update liquibase:diff -Dpowsybl.liquibase.generate` |
 
 Tests :
 
