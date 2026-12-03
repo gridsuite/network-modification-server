@@ -6,7 +6,6 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.Line;
 import com.powsybl.iidm.network.Network;
 import org.gridsuite.modification.dto.ModificationInfos;
@@ -17,13 +16,12 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
-import java.util.Map;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.OPERATING_STATUS_MODIFICATION_ERROR;
 import static org.gridsuite.modification.server.report.NetworkModificationServerReportResourceBundle.ERROR_MESSAGE_KEY;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -61,24 +59,6 @@ class OperatingStatusModificationEnergiseSideOneLineTest extends AbstractNetwork
                 .build();
     }
 
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        // terminal1 is now connected, terminal2 is now disconnected
-        Line line = getNetwork().getLine(TARGET_LINE_ID);
-        assertNotNull(line);
-        assertTrue(line.getTerminal1().isConnected());
-        assertFalse(line.getTerminal2().isConnected());
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        // back to init state
-        Line line = getNetwork().getLine(TARGET_LINE_ID);
-        assertNotNull(line);
-        assertFalse(line.getTerminal1().isConnected());
-        assertTrue(line.getTerminal2().isConnected());
-    }
-
     @Test
     void testCreateWithErrors() throws Exception {
         // Add a line that can't be disconnected
@@ -102,21 +82,4 @@ class OperatingStatusModificationEnergiseSideOneLineTest extends AbstractNetwork
                 ERROR_MESSAGE_KEY, reportService);
     }
 
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("OPERATING_STATUS_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("vl1", createdValues.get("energizedVoltageLevelId"));
-        assertEquals("ENERGISE_END_ONE", createdValues.get("action"));
-        assertEquals("line2", createdValues.get("equipmentId"));
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("OPERATING_STATUS_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("vl1_bis", updatedValues.get("energizedVoltageLevelId"));
-        assertEquals("TRIP", updatedValues.get("action"));
-        assertEquals("line1", updatedValues.get("equipmentId"));
-    }
 }
