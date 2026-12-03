@@ -141,22 +141,22 @@ D'une session à l'autre, les temps varient de 10 à 30 %.
 
 ### Créer une copie de l'échantillon
 
-`monitor_resources.py ... -- load_modifications.py` : la copie est créée en 13,6 s.
+`monitor_resources.py ... -- load_modifications.py` : la copie est créée en 14,1 s.
 
 ```
 ┌────────────┬─────────────────┬─────────────────────┐
 │            │ CPU moyen / max │ RAM au départ → max │
 ├────────────┼─────────────────┼─────────────────────┤
-│ Serveur    │ 6,4 / 13 cœurs  │ 816 → 1 096 Mo      │
+│ Serveur    │ 6,3 / 13 cœurs  │ 814 → 1 077 Mo      │
 ├────────────┼─────────────────┼─────────────────────┤
-│ PostgreSQL │ 1,6 / 2,7 cœurs │ 34 → 236 Mo         │
+│ PostgreSQL │ 1,5 / 2,5 cœurs │ 34 → 238 Mo         │
 └────────────┴─────────────────┴─────────────────────┘
 ```
 
-Les 9 copies suivantes sont créées en 10,6 à 11,5 s chacune.
+Les 9 copies suivantes sont créées en 10,7 à 12,6 s chacune.
 
-Avec et sans l'index, en alternant les créations sur des bases vides (`load_modifications.py`, avec le jar de ce
-commit et celui du commit sans index) :
+Avec et sans l'index, en alternant les créations sur des bases vides (`load_modifications.py`, avec le jar du commit
+sans index et celui d'une version précédente de l'index, qui l'écrivait en JDBC) :
 
 ```
 ┌─────────────┬──────────────────┬──────────────────┐
@@ -178,17 +178,17 @@ L'index coûte de 0 à 15 %, du même ordre que le bruit de la mesure.
 ┌────────────────────────────────┬───────────┬────────┐
 │ Recherche                      │ Résultats │ Temps  │
 ├────────────────────────────────┼───────────┼────────┤
-│ Charge LOAD_M_00042            │ 5         │ ~70 ms │
+│ Charge LOAD_M_00042            │ 5         │ ~71 ms │
 ├────────────────────────────────┼───────────┼────────┤
-│ targetP du filtre par nommage  │ 6         │ ~70 ms │
+│ targetP du filtre par nommage  │ 6         │ ~71 ms │
 ├────────────────────────────────┼───────────┼────────┤
-│ 13 ouvrages                    │ 18        │ ~72 ms │
+│ 13 ouvrages                    │ 18        │ ~70 ms │
 ├────────────────────────────────┼───────────┼────────┤
 │ 10 000 lignes électriques      │ 4 008     │ ~78 ms │
 ├────────────────────────────────┼───────────┼────────┤
-│ targetP de tous les groupes    │ 426       │ ~72 ms │
+│ targetP de tous les groupes    │ 426       │ ~70 ms │
 ├────────────────────────────────┼───────────┼────────┤
-│ x de 10 000 lignes électriques │ 4 008     │ ~84 ms │
+│ x de 10 000 lignes électriques │ 4 008     │ ~82 ms │
 └────────────────────────────────┴───────────┴────────┘
 ```
 
@@ -201,25 +201,26 @@ Pendant ces recherches (`monitor_resources.py`) :
 ┌────────────┬────────────────────────┬─────────────────────┐
 │            │ CPU moyen / max        │ RAM au départ → max │
 ├────────────┼────────────────────────┼─────────────────────┤
-│ Serveur    │ 92 % / 123 % d'un cœur │ 1 142 → 1 307 Mo    │
+│ Serveur    │ 91 % / 120 % d'un cœur │ 1 396 → 1 531 Mo    │
 ├────────────┼────────────────────────┼─────────────────────┤
-│ PostgreSQL │ 45 % / 56 % d'un cœur  │ 240 → 241 Mo        │
+│ PostgreSQL │ 31 % / 40 % d'un cœur  │ 242 → 243 Mo        │
 └────────────┴────────────────────────┴─────────────────────┘
 ```
 
 ### Chercher avec 10 copies en base
 
 ```
-┌──────────────────────────────────────────────────────┬───────────────────────┐
-│                                                      │ Temps d'une recherche │
-├──────────────────────────────────────────────────────┼───────────────────────┤
-│ Dans la 1re copie (`--count 9533`, 9 533 hypothèses) │ ~79 à 90 ms           │
-├──────────────────────────────────────────────────────┼───────────────────────┤
-│ Dans les 10 copies (95 330 hypothèses)               │ ~0,76 à 0,94 s        │
-└──────────────────────────────────────────────────────┴───────────────────────┘
+┌──────────────────────────────────────────────────────┬─────────────────────────────┐
+│                                                      │ Temps moyen d'une recherche │
+├──────────────────────────────────────────────────────┼─────────────────────────────┤
+│ Dans la 1re copie (`--count 9533`, 9 533 hypothèses) │ ~99 à 113 ms                │
+├──────────────────────────────────────────────────────┼─────────────────────────────┤
+│ Dans les 10 copies (95 330 hypothèses)               │ ~1,0 s                      │
+└──────────────────────────────────────────────────────┴─────────────────────────────┘
 ```
 
-Le temps suit le nombre d'hypothèses demandées, pas la taille de la base.
+Le temps suit surtout le nombre d'hypothèses demandées : 10 fois plus d'hypothèses demandées le multiplient par ~13,
+10 fois plus d'hypothèses en base le rallongent de ~40 %.
 
 ### Et sans l'index ?
 

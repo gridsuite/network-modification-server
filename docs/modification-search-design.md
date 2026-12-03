@@ -110,23 +110,26 @@ sans `equipmentId` est `NotEvaluable` : la recherche ne fait jamais échouer une
 
 ### 2. L'index, rempli à la création
 
-`ModificationSearchIndex` écrit une ligne par cible dans `modification_search_target`, dans la transaction de
-`NetworkModificationRepository.saveModificationInfos`, par lots JDBC :
+`ModificationSearchService.index` enregistre une ligne par cible dans `modification_search_target`, dans la transaction
+de `NetworkModificationRepository.saveModificationInfos`. L'entité `ModificationSearchTargetEntity` suit le modèle de
+`ModificationApplicationEntity` :
 
 | Colonne | Contenu |
 |---|---|
-| `modification_id` | l'hypothèse racine ; clé étrangère avec suppression en cascade |
-| `position` | le rang de la cible dans l'hypothèse ; la clé primaire (`modification_id`, `position`) sert d'index |
+| `id` | un UUID |
+| `modification_id` | l'hypothèse racine, indexée ; clé étrangère avec suppression en cascade |
 | `modification_type` | son type |
 | `target_kind` | `EQUIPMENT`, `FILTER` ou `NOT_EVALUABLE` |
 | `equipment_type`, `equipment_id`, `filter_id` | ce qui est ciblé |
-| `attributes` | `,r,x,ratioTapChanger.targetV,`, null pour l'ouvrage entier |
+| `attributes` | en JSON, `["r","x","ratioTapChanger.targetV"]`, vide pour l'ouvrage entier |
 
 ### 3. La recherche
 
 `ModificationSearchService.search` :
 
-1. lit dans l'index les cibles des hypothèses demandées, par lots de 1 000 ;
+1. lit dans l'index les cibles des hypothèses demandées, par lots de 1 000. La requête JPQL filtre sur
+   `t.modification.id` et lit des `ModificationSearchTargetEntity.Row` plutôt que des entités : la requête dérivée de
+   Spring Data joignait `modification` et parcourait toute la table, et charger des entités doublait le temps ;
 2. passe la main à `ModificationSearch.searchTargets` (lib). La lib charge en un appel au filter-server les filtres des
    critères et des hypothèses, pour savoir lesquels sont par nommage, puis applique les règles ci-dessous.
 
@@ -211,8 +214,8 @@ Ces 2 tests ne sont pas écrits dans le POC.
   Pour aller plus loin, il faudra réindexer dans chacun de ces chemins : effacer puis réécrire les lignes à la mise à
   jour, copier les lignes en SQL à la duplication.
 - L'index est figé à la création. Il ne voit pas qu'une modification d'une composite est stashée ensuite.
-- **Le temps suit le nombre d'hypothèses demandées** : ~70 à 85 ms pour ~10 000 hypothèses, ~0,8 à 0,9 s pour
-  ~100 000. Pour descendre, on pourra pré-filtrer en SQL **parmi les hypothèses demandées** (par `equipment_id`, puis
+- **Le temps suit surtout le nombre d'hypothèses demandées** : ~70 à 110 ms pour ~10 000 hypothèses, selon la taille de
+  la base, ~1 s pour ~100 000. Pour descendre, on pourra pré-filtrer en SQL **parmi les hypothèses demandées** (par `equipment_id`, puis
   par type et attribut). Un premier essai filtrait parmi toutes les hypothèses de la base : son coût suivait la taille
   de la base, il a été retiré.
 - Pas de pagination : une recherche très large peut renvoyer des dizaines de milliers de résultats.
@@ -242,10 +245,9 @@ Détails : `src/test/resources/search/perf/README.md`.
 | Serveur | Rôle |
 |---|---|
 | `ModificationSearchController` | `POST /v1/network-modifications/search`, 400 pour un filtre invalide |
-| `ModificationSearchService` | lecture de l'index, puis décision de la lib |
-| `ModificationSearchIndex` | la table : écriture à la création, lecture des cibles, en JDBC |
-| `ModificationSearchTargetEntity` | l'entité de la table, d'où est généré son changelog |
-| `changelog_20261203T160708Z.xml` | la table, généré par `mvn clean compile liquibase:update liquibase:diff -Dpowsybl.liquibase.generate` |
+| `ModificationSearchService` | écriture de l'index à la création ; à la recherche, lecture de l'index puis décision de la lib |
+| `ModificationSearchTargetEntity`, `ModificationSearchTargetRepository` | la table et sa lecture par hypothèses |
+| `changelog_20261203T165308Z.xml` | la table, généré par `mvn clean compile liquibase:update liquibase:diff -Dpowsybl.liquibase.generate` |
 
 Tests :
 

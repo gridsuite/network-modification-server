@@ -6,44 +6,51 @@
  */
 package org.gridsuite.modification.server.entities;
 
+import com.powsybl.iidm.network.IdentifiableType;
 import jakarta.persistence.*;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.gridsuite.modification.ModificationType;
+import org.gridsuite.modification.search.ModificationTarget;
+import org.gridsuite.modification.server.utils.JsonSetConverter;
 
-import java.io.Serializable;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * A target of a modification in the search index, read and written by {@code ModificationSearchIndex}.
+ * A target of a modification, indexed at its creation to search modifications.
  *
  * @author Mohamed Ben-Rejeb <mohamed.ben-rejeb at rte-france.com>
  */
 @NoArgsConstructor
 @Getter
 @Entity
-@IdClass(ModificationSearchTargetEntity.ModificationSearchTargetId.class)
-@Table(name = "modification_search_target")
+@Table(name = "modification_search_target",
+    indexes = @Index(name = "modification_search_target_modification_id_idx", columnList = "modification_id"))
 public class ModificationSearchTargetEntity {
 
-    // no index on modification_id: the (modification_id, position) primary key already covers it
+    public enum TargetKind { EQUIPMENT, FILTER, NOT_EVALUABLE }
+
     @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    @Column(name = "id")
+    private UUID id;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "modification_id", foreignKey = @ForeignKey(name = "modification_search_target_modification_id_fk"))
     private ModificationEntity modification;
 
-    @Id
-    @Column(name = "position")
-    private Integer position;
-
     @Column(name = "modification_type")
-    private String modificationType;
+    @Enumerated(EnumType.STRING)
+    private ModificationType modificationType;
 
-    @Column(name = "target_kind", length = 32, nullable = false)
-    private String targetKind;
+    @Column(name = "target_kind")
+    @Enumerated(EnumType.STRING)
+    private TargetKind targetKind;
 
-    @Column(name = "equipment_type", length = 64)
-    private String equipmentType;
+    @Column(name = "equipment_type")
+    @Enumerated(EnumType.STRING)
+    private IdentifiableType equipmentType;
 
     @Column(name = "equipment_id")
     private String equipmentId;
@@ -52,12 +59,36 @@ public class ModificationSearchTargetEntity {
     private UUID filterId;
 
     @Column(name = "attributes", columnDefinition = "CLOB")
-    private String attributes;
+    @Convert(converter = JsonSetConverter.class)
+    private Set<String> attributes;
 
-    @NoArgsConstructor
-    @EqualsAndHashCode
-    public static class ModificationSearchTargetId implements Serializable {
-        private UUID modification;
-        private Integer position;
+    public ModificationSearchTargetEntity(ModificationEntity modification, ModificationType modificationType, ModificationTarget target) {
+        this.modification = modification;
+        this.modificationType = modificationType;
+        this.attributes = target.attributes();
+        switch (target) {
+            case ModificationTarget.Equipment equipment -> {
+                targetKind = TargetKind.EQUIPMENT;
+                equipmentType = equipment.type();
+                equipmentId = equipment.id();
+            }
+            case ModificationTarget.Filter filter -> {
+                targetKind = TargetKind.FILTER;
+                equipmentType = filter.type();
+                filterId = filter.filterId();
+            }
+            case ModificationTarget.NotEvaluable _ -> targetKind = TargetKind.NOT_EVALUABLE;
+        }
+    }
+
+    public record Row(UUID modificationId, ModificationType modificationType, TargetKind targetKind, IdentifiableType equipmentType,
+                      String equipmentId, UUID filterId, Set<String> attributes) {
+        public ModificationTarget toTarget() {
+            return switch (targetKind) {
+                case EQUIPMENT -> new ModificationTarget.Equipment(equipmentId, equipmentType, attributes);
+                case FILTER -> new ModificationTarget.Filter(filterId, equipmentType, attributes);
+                case NOT_EVALUABLE -> ModificationTarget.NOT_EVALUABLE;
+            };
+        }
     }
 }
