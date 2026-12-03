@@ -10,10 +10,10 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.LoadType;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
-import org.gridsuite.modification.dto.FreePropertyInfos;
 import org.gridsuite.modification.dto.LoadCreationInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -22,7 +22,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.BUSBAR_SECTION_NOT_FOUND;
@@ -37,8 +36,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Tag("IntegrationTest")
 class LoadCreationInNodeBreakerTest extends AbstractNetworkModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
 
     @Test
     void testCreateWithErrors() throws Exception {
@@ -109,19 +106,7 @@ class LoadCreationInNodeBreakerTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return LoadCreationInfos.builder()
-            .stashed(false)
-            .equipmentId("idLoad1")
-            .equipmentName("nameLoad1")
-            .voltageLevelId("v2")
-            .busOrBusbarSectionId("1B")
-            .loadType(LoadType.AUXILIARY)
-            .p0(100.0)
-            .q0(60.0)
-            .connectionDirection(ConnectablePosition.Direction.TOP)
-            .connectionName("top")
-            .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-            .build();
+        return ModificationInfosFactory.buildLoadCreationInNodeBreaker();
     }
 
     @Override

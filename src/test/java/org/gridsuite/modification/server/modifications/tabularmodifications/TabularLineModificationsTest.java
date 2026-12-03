@@ -11,6 +11,7 @@ import org.gridsuite.modification.ModificationType;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
 import org.gridsuite.modification.server.repositories.ModificationRepository;
 import org.gridsuite.modification.server.utils.ApiUtils;
@@ -46,24 +47,14 @@ class TabularLineModificationsTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        List<ModificationInfos> modifications = List.of(
-                LineModificationInfos.builder().equipmentId("line1").r(new AttributeModification<>(10., OperationType.SET))
-                    .enableOLGModification(true).build(),
-                LineModificationInfos.builder().equipmentId("line2").x(new AttributeModification<>(20., OperationType.SET))
-                    .enableOLGModification(true).build(),
-                LineModificationInfos.builder().equipmentId("line3").g1(new AttributeModification<>(30., OperationType.SET))
-                    .enableOLGModification(true).build(),
-                LineModificationInfos.builder().equipmentId("line3").b1(new AttributeModification<>(40., OperationType.SET))
-                    .enableOLGModification(true)
-                    .operationalLimitsGroups(buildOperationalLimitsGroupDefaultModification())
-                    .build()
-        );
-        return TabularModificationInfos.builder()
-                .modificationType(ModificationType.LINE_MODIFICATION)
-                .modifications(modifications)
-                .properties(List.of(TabularPropertyInfos.builder().name("P1").predefined(true).selected(true).build()))
-                .stashed(false)
-                .build();
+        TabularModificationInfos modification = (TabularModificationInfos) ModificationInfosFactory.buildTabularLineModifications();
+        // the modification of an unknown equipment would end with errors
+        modification.setModifications(modification.getModifications().stream()
+            .filter(subModification -> !((EquipmentModificationInfos) subModification).getEquipmentId().startsWith("unknown"))
+            .toList());
+        modification.getModifications().forEach(subModification -> subModification.setActivated(true));
+        modification.getModifications().forEach(subModification -> ((LineModificationInfos) subModification).setEnableOLGModification(true));
+        return modification;
     }
 
     @Override

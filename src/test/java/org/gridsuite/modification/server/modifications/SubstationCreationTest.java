@@ -11,6 +11,7 @@ import com.powsybl.iidm.network.Network;
 import org.gridsuite.modification.dto.FreePropertyInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.SubstationCreationInfos;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -34,13 +35,7 @@ class SubstationCreationTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return SubstationCreationInfos.builder()
-                .stashed(false)
-                .equipmentId("SubstationId")
-                .equipmentName("SubstationName")
-                .country(Country.AF)
-                .properties(List.of(FreePropertyInfos.builder().name("DEMO").value("DemoC").build()))
-                .build();
+        return ModificationInfosFactory.buildSubstationCreation();
     }
 
     @Override

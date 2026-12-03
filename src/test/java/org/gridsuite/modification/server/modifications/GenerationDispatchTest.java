@@ -15,6 +15,7 @@ import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
 import org.gridsuite.modification.error.NetworkModificationExceptionType;
 import org.gridsuite.modification.modifications.GenerationDispatch;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationResult;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.modifications.byfilter.AbstractByFilterTest;
@@ -683,15 +684,9 @@ class GenerationDispatchTest extends AbstractByFilterTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return GenerationDispatchInfos.builder()
-            .stashed(false)
-            .lossCoefficient(20.)
-            .defaultOutageRate(0.)
-            .generatorsWithoutOutage(List.of())
-            .generatorsWithFixedSupply(List.of())
-            .generatorsFrequencyReserve(List.of())
-            .substationsGeneratorsOrdering(List.of())
-            .build();
+        GenerationDispatchInfos modification = ModificationInfosFactory.buildGenerationDispatch();
+        modification.setGeneratorsWithoutOutage(List.of());
+        return modification;
     }
 
     @Override

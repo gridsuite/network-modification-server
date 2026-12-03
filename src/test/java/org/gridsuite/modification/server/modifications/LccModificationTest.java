@@ -4,14 +4,13 @@ import com.powsybl.iidm.network.HvdcLine;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.modification.dto.*;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 
 import java.util.List;
 import java.util.UUID;
 
 public class LccModificationTest extends AbstractNetworkModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -20,19 +19,7 @@ public class LccModificationTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return LccModificationInfos.builder()
-            .stashed(false)
-            .equipmentId("hvdcLine")
-            .equipmentName(new AttributeModification<>("lcc1Name", OperationType.SET))
-            .nominalV(new AttributeModification<>(39., OperationType.SET))
-            .r(new AttributeModification<>(4., OperationType.SET))
-            .maxP(new AttributeModification<>(56., OperationType.SET))
-            .activePowerSetpoint(new AttributeModification<>(5., OperationType.SET))
-            .convertersMode(new AttributeModification<>(HvdcLine.ConvertersMode.SIDE_1_INVERTER_SIDE_2_RECTIFIER, OperationType.SET))
-            .converterStation1(buildLccConverterStation("v1lcc", "lccStationName1", "v1", "1.1"))
-            .converterStation2(buildLccConverterStation("v2lcc", "lccStationName2", "v2", "1.1"))
-            .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-            .build();
+        return ModificationInfosFactory.buildLccModification();
     }
 
     @Override

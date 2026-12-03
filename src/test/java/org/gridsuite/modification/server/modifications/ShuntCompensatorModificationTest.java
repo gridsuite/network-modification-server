@@ -12,12 +12,12 @@ import com.powsybl.iidm.network.VoltageLevel;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.MODIFY_SHUNT_COMPENSATOR_ERROR;
@@ -36,10 +36,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Seddik Yengui <Seddik.yengui at rte-france.com>
  */
 class ShuntCompensatorModificationTest extends AbstractInjectionModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
-    private static final Double MEASUREMENT_Q_VALUE = -10.0;
-    private static final Boolean MEASUREMENT_Q_VALID = false;
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -269,21 +265,7 @@ class ShuntCompensatorModificationTest extends AbstractInjectionModificationTest
 
     @Override
     protected ModificationInfos buildModification() {
-        VoltageLevel v2 = getNetwork().getVoltageLevel("v2");
-        createShuntCompensator(v2, "v7shunt", "v7shunt", 25, 225., 10, true, 1, 1, 2, 1, "feeder_v7shunt", 40, ConnectablePosition.Direction.BOTTOM);
-
-        return ShuntCompensatorModificationInfos.builder()
-                .stashed(false)
-                .equipmentId("v7shunt")
-                .shuntCompensatorType(new AttributeModification<>(ShuntCompensatorType.CAPACITOR, OperationType.SET))
-                .maxQAtNominalV(new AttributeModification<>(15.0, OperationType.SET))
-                .maximumSectionCount(new AttributeModification<>(1, OperationType.SET))
-                .sectionCount(new AttributeModification<>(1, OperationType.SET))
-                .qMeasurementValue(new AttributeModification<>(MEASUREMENT_Q_VALUE, OperationType.SET))
-                .qMeasurementValidity(new AttributeModification<>(MEASUREMENT_Q_VALID, OperationType.SET))
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .build();
-
+        return ModificationInfosFactory.buildShuntCompensatorModification(getNetwork().getVoltageLevel("v2"));
     }
 
     @Override

@@ -9,17 +9,16 @@ package org.gridsuite.modification.server.modifications;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.modification.dto.BatteryCreationInfos;
-import org.gridsuite.modification.dto.FreePropertyInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.ReactiveCapabilityCurvePointsInfos;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
 import java.util.Arrays;
-import java.util.List;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.BUS_NOT_FOUND;
@@ -30,8 +29,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Tag("IntegrationTest")
 class BatteryCreationInBusBreakerTest extends AbstractNetworkModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -40,34 +37,7 @@ class BatteryCreationInBusBreakerTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return BatteryCreationInfos.builder()
-                .stashed(false)
-                .equipmentId("idBattery2")
-                .equipmentName("nameBattery2")
-                .voltageLevelId("v1")
-                .busOrBusbarSectionId("bus1")
-                .minP(100.0)
-                .maxP(600.0)
-                .targetP(400.)
-                .targetQ(50.)
-                .minQ(20.0)
-                .maxQ(25.0)
-                .droop(5f)
-                .voltageRegulationOn(true)
-                .targetV(225.0)
-                .regulatingTerminalId("idGenerator1")
-                .regulatingTerminalType("GENERATOR")
-                .regulatingTerminalVlId("v1")
-                .stepUpTransformerX(60.0)
-                .directTransX(61.0)
-                .participate(true)
-                .reactiveCapabilityCurve(true)
-                .reactiveCapabilityCurvePoints(Arrays.asList(new ReactiveCapabilityCurvePointsInfos(2.0, 3.0, 3.1),
-                        new ReactiveCapabilityCurvePointsInfos(5.6, 9.8, 10.8)))
-                .connectionName("top")
-                .connectionDirection(ConnectablePosition.Direction.TOP)
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .build();
+        return ModificationInfosFactory.buildBatteryCreationInBusBreaker();
     }
 
     @Override

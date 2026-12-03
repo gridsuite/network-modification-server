@@ -16,6 +16,7 @@ import com.powsybl.iidm.network.extensions.*;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
 import org.gridsuite.modification.modifications.VscModification;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -36,8 +37,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @Tag("IntegrationTest")
 class VscModificationTest extends AbstractNetworkModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
     private static final Double CS_1_MEASUREMENT_P_VALUE = 400.0;
     private static final Boolean CS_1_MEASUREMENT_P_VALID = true;
     private static final Double CS_1_MEASUREMENT_Q_VALUE = 100.0;
@@ -54,25 +53,7 @@ class VscModificationTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return VscModificationInfos.builder()
-                .stashed(false)
-                .equipmentId("hvdcLine")
-                .equipmentName(new AttributeModification<>("hvdcLine", OperationType.SET))
-                .nominalV(new AttributeModification<>(39., OperationType.SET))
-                .r(new AttributeModification<>(4., OperationType.SET))
-                .maxP(new AttributeModification<>(56., OperationType.SET))
-                .p0(new AttributeModification<>(5F, OperationType.SET))
-                .operatorActivePowerLimitFromSide2ToSide1(new AttributeModification<>(5.6F, OperationType.SET))
-                .convertersMode(new AttributeModification<>(HvdcLine.ConvertersMode.SIDE_1_INVERTER_SIDE_2_RECTIFIER, OperationType.SET))
-                .activePowerSetpoint(new AttributeModification<>(5., OperationType.SET))
-                .operatorActivePowerLimitFromSide1ToSide2(new AttributeModification<>(6.0F, OperationType.SET))
-                .operatorActivePowerLimitFromSide2ToSide1(new AttributeModification<>(8F, OperationType.SET))
-                .droop(new AttributeModification<>(1F, OperationType.SET))
-                .angleDroopActivePowerControl(new AttributeModification<>(true, OperationType.SET))
-                .converterStation1(buildConverterStationWithReactiveCapabilityCurve())
-                .converterStation2(buildConverterStationWithMinMaxReactiveLimits())
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .build();
+        return ModificationInfosFactory.buildVscModification();
     }
 
     private static ConverterStationModificationInfos buildConverterStationWithReactiveCapabilityCurve() {

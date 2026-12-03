@@ -12,6 +12,7 @@ import com.powsybl.iidm.network.ReactiveCapabilityCurve;
 import com.powsybl.iidm.network.extensions.ActivePowerControl;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationExceptionType;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -40,12 +41,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Tag("IntegrationTest")
 class BatteryModificationTest extends AbstractInjectionModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
-    private static final Double MEASUREMENT_P_VALUE = 10.0;
-    private static final Boolean MEASUREMENT_P_VALID = false;
-    private static final Double MEASUREMENT_Q_VALUE = 0.5;
-    private static final Boolean MEASUREMENT_Q_VALID = true;
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -54,39 +49,7 @@ class BatteryModificationTest extends AbstractInjectionModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return BatteryModificationInfos.builder()
-                .stashed(false)
-                .equipmentId("v3Battery")
-                .equipmentName(new AttributeModification<>("newV1Battery", OperationType.SET))
-                .voltageLevelId(new AttributeModification<>("v2", OperationType.SET))
-                .busOrBusbarSectionId(new AttributeModification<>("1B", OperationType.SET))
-                .targetP(new AttributeModification<>(80.0, OperationType.SET))
-                .targetQ(new AttributeModification<>(40.0, OperationType.SET))
-                .minP(new AttributeModification<>(0., OperationType.SET))
-                .maxP(new AttributeModification<>(100., OperationType.SET))
-                .minQ(new AttributeModification<>(-100., OperationType.SET))
-                .maxP(new AttributeModification<>(100., OperationType.SET))
-                .reactiveCapabilityCurvePoints(List.of(
-                        new ReactiveCapabilityCurvePointsInfos(100., 100., 0.1),
-                        new ReactiveCapabilityCurvePointsInfos(100., 100., 150.)))
-                .droop(new AttributeModification<>(0.1f, OperationType.SET))
-                .directTransX(new AttributeModification<>(0.1, OperationType.SET))
-                .stepUpTransformerX(new AttributeModification<>(0.2, OperationType.SET))
-                .participate(new AttributeModification<>(true, OperationType.SET))
-                .reactiveCapabilityCurve(new AttributeModification<>(true, OperationType.SET))
-                .pMeasurementValue(new AttributeModification<>(MEASUREMENT_P_VALUE, OperationType.SET))
-                .pMeasurementValidity(new AttributeModification<>(MEASUREMENT_P_VALID, OperationType.SET))
-                .qMeasurementValue(new AttributeModification<>(MEASUREMENT_Q_VALUE, OperationType.SET))
-                .qMeasurementValidity(new AttributeModification<>(MEASUREMENT_Q_VALID, OperationType.SET))
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .targetV(new AttributeModification<>(48.0, OperationType.SET))
-                .voltageRegulationOn(new AttributeModification<>(false, OperationType.SET))
-                .voltageRegulationType(
-                        new AttributeModification<>(VoltageRegulationType.DISTANT, OperationType.SET))
-                .regulatingTerminalId(new AttributeModification<>("v2load", OperationType.SET))
-                .regulatingTerminalType(new AttributeModification<>("LOAD", OperationType.SET))
-                .regulatingTerminalVlId(new AttributeModification<>("v1", OperationType.SET))
-                .build();
+        return ModificationInfosFactory.buildBatteryModification();
     }
 
     @Override

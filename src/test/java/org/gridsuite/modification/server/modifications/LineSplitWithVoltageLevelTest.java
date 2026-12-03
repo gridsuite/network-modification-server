@@ -13,6 +13,7 @@ import org.gridsuite.modification.dto.LineSplitWithVoltageLevelInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.VoltageLevelCreationInfos;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -38,18 +39,7 @@ class LineSplitWithVoltageLevelTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return LineSplitWithVoltageLevelInfos.builder()
-            .stashed(false)
-            .lineToSplitId("line2")
-            .percent(10.0)
-            .mayNewVoltageLevelInfos(null)
-            .existingVoltageLevelId("v4")
-            .bbsOrBusId("1.A")
-            .newLine1Id("nl1v")
-            .newLine1Name("NewLine1")
-            .newLine2Id("nl2v")
-            .newLine2Name("NewLine2")
-            .build();
+        return ModificationInfosFactory.buildLineSplitWithVoltageLevel();
     }
 
     @Override

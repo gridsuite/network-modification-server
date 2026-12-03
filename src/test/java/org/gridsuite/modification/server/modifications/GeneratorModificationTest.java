@@ -7,9 +7,9 @@
 package org.gridsuite.modification.server.modifications;
 
 import com.powsybl.iidm.network.*;
-import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationExceptionType;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -36,12 +36,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Tag("IntegrationTest")
 class GeneratorModificationTest extends AbstractInjectionModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
-    private static final Double MEASUREMENT_P_VALUE = 11.0;
-    private static final Double MEASUREMENT_Q_VALUE = -2.0;
-    private static final Boolean MEASUREMENT_P_VALID = false;
-    private static final Boolean MEASUREMENT_Q_VALID = true;
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -50,49 +44,7 @@ class GeneratorModificationTest extends AbstractInjectionModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return GeneratorModificationInfos.builder()
-                .stashed(false)
-                .equipmentId("idGenerator")
-                .energySource(new AttributeModification<>(EnergySource.SOLAR, OperationType.SET))
-                .equipmentName(new AttributeModification<>("newV1Generator", OperationType.SET))
-                .voltageLevelId(new AttributeModification<>("v2", OperationType.SET))
-                .busOrBusbarSectionId(new AttributeModification<>("1B", OperationType.SET))
-                .connectionName(new AttributeModification<>("idGenerator", OperationType.SET))
-                .connectionPosition(new AttributeModification<>(1, OperationType.SET))
-                .connectionDirection(new AttributeModification<>(ConnectablePosition.Direction.TOP, OperationType.SET))
-                .targetP(new AttributeModification<>(80.0, OperationType.SET))
-                .targetQ(new AttributeModification<>(40.0, OperationType.SET))
-                .targetV(new AttributeModification<>(48.0, OperationType.SET))
-                .voltageRegulationOn(new AttributeModification<>(false, OperationType.SET))
-                .minP(new AttributeModification<>(0., OperationType.SET))
-                .maxP(new AttributeModification<>(100., OperationType.SET))
-                .ratedS(new AttributeModification<>(220., OperationType.SET))
-                .voltageRegulationType(
-                        new AttributeModification<>(VoltageRegulationType.DISTANT, OperationType.SET))
-                .plannedActivePowerSetPoint(new AttributeModification<>(10., OperationType.SET))
-                .marginalCost(new AttributeModification<>(0.1, OperationType.SET))
-                .plannedOutageRate(new AttributeModification<>(.30, OperationType.SET))
-                .forcedOutageRate(new AttributeModification<>(.40, OperationType.SET))
-                .minQ(new AttributeModification<>(-100., OperationType.SET))
-                .maxQ(new AttributeModification<>(100., OperationType.SET))
-                .reactiveCapabilityCurvePoints(List.of(
-                        new ReactiveCapabilityCurvePointsInfos(100., 100., 0.1),
-                        new ReactiveCapabilityCurvePointsInfos(100., 100., 150.)))
-                .droop(new AttributeModification<>(0.1f, OperationType.SET))
-                .participate(new AttributeModification<>(true, OperationType.SET))
-                .directTransX(new AttributeModification<>(0.1, OperationType.SET))
-                .stepUpTransformerX(new AttributeModification<>(0.1, OperationType.SET))
-                .regulatingTerminalId(new AttributeModification<>("v2load", OperationType.SET))
-                .regulatingTerminalType(new AttributeModification<>("LOAD", OperationType.SET))
-                .regulatingTerminalVlId(new AttributeModification<>("v1", OperationType.SET))
-                .qPercent(new AttributeModification<>(0.1, OperationType.SET))
-                .reactiveCapabilityCurve(new AttributeModification<>(true, OperationType.SET))
-                .pMeasurementValue(new AttributeModification<>(MEASUREMENT_P_VALUE, OperationType.SET))
-                .pMeasurementValidity(new AttributeModification<>(MEASUREMENT_P_VALID, OperationType.SET))
-                .qMeasurementValue(new AttributeModification<>(MEASUREMENT_Q_VALUE, OperationType.SET))
-                .qMeasurementValidity(new AttributeModification<>(MEASUREMENT_Q_VALID, OperationType.SET))
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .build();
+        return ModificationInfosFactory.buildGeneratorModification();
     }
 
     @Override

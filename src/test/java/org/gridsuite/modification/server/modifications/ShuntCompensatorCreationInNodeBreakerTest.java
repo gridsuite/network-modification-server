@@ -8,11 +8,11 @@ package org.gridsuite.modification.server.modifications;
 
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
-import org.gridsuite.modification.dto.FreePropertyInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.ShuntCompensatorCreationInfos;
 import org.gridsuite.modification.dto.ShuntCompensatorType;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,6 @@ import org.springframework.http.MediaType;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.CREATE_SHUNT_COMPENSATOR_ERROR;
@@ -34,8 +33,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Tag("IntegrationTest")
 class ShuntCompensatorCreationInNodeBreakerTest extends AbstractNetworkModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -44,21 +41,7 @@ class ShuntCompensatorCreationInNodeBreakerTest extends AbstractNetworkModificat
 
     @Override
     protected ModificationInfos buildModification() {
-        return ShuntCompensatorCreationInfos.builder()
-                .stashed(false)
-                .date(Instant.now().truncatedTo(ChronoUnit.MICROS))
-                .equipmentId("shuntOneId")
-                .equipmentName("hop")
-                .maximumSectionCount(10)
-                .sectionCount(6)
-                .maxSusceptance(0.)
-                .voltageLevelId("v2")
-                .busOrBusbarSectionId("1B")
-                .connectionName("cn")
-                .connectionPosition(99)
-                .connectionDirection(ConnectablePosition.Direction.UNDEFINED)
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .build();
+        return ModificationInfosFactory.buildShuntCompensatorCreationInNodeBreaker();
     }
 
     @Override

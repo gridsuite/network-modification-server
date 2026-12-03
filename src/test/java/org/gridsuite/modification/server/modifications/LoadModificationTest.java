@@ -9,12 +9,12 @@ package org.gridsuite.modification.server.modifications;
 import com.powsybl.iidm.network.LoadType;
 import com.powsybl.iidm.network.Network;
 import org.gridsuite.modification.dto.*;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.gridsuite.modification.server.report.NetworkModificationServerReportResourceBundle.ERROR_MESSAGE_KEY;
@@ -24,12 +24,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Tag("IntegrationTest")
 class LoadModificationTest extends AbstractInjectionModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
-    private static final Double MEASUREMENT_P_VALUE = 10.0;
-    private static final Double MEASUREMENT_Q_VALUE = -10.0;
-    private static final Boolean MEASUREMENT_P_VALID = true;
-    private static final Boolean MEASUREMENT_Q_VALID = false;
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -38,21 +32,7 @@ class LoadModificationTest extends AbstractInjectionModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return LoadModificationInfos.builder()
-            .stashed(false)
-            .equipmentId("v1load")
-            .equipmentName(new AttributeModification<>("nameLoad1", OperationType.SET))
-            .loadType(new AttributeModification<>(LoadType.FICTITIOUS, OperationType.SET))
-            .voltageLevelId(new AttributeModification<>("v2", OperationType.SET))
-            .busOrBusbarSectionId(new AttributeModification<>("1B", OperationType.SET))
-            .p0(new AttributeModification<>(200.0, OperationType.SET))
-            .q0(new AttributeModification<>(30.0, OperationType.SET))
-            .pMeasurementValue(new AttributeModification<>(MEASUREMENT_P_VALUE, OperationType.SET))
-            .pMeasurementValidity(new AttributeModification<>(MEASUREMENT_P_VALID, OperationType.SET))
-            .qMeasurementValue(new AttributeModification<>(MEASUREMENT_Q_VALUE, OperationType.SET))
-            .qMeasurementValidity(new AttributeModification<>(MEASUREMENT_Q_VALID, OperationType.SET))
-            .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-            .build();
+        return ModificationInfosFactory.buildLoadModification();
     }
 
     @Override

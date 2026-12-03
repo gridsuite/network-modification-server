@@ -7,13 +7,12 @@
 package org.gridsuite.modification.server.modifications;
 
 import com.powsybl.iidm.network.Network;
-import com.powsybl.iidm.network.StaticVarCompensator;
 import org.gridsuite.modification.dto.*;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -22,8 +21,6 @@ import java.util.UUID;
 @Tag("IntegrationTest")
 class StaticVarCompensatorModificationTest extends AbstractInjectionModificationTest {
     private static final String SVC_ID = "v3Compensator";
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -32,29 +29,7 @@ class StaticVarCompensatorModificationTest extends AbstractInjectionModification
 
     @Override
     protected ModificationInfos buildModification() {
-        return StaticVarCompensatorModificationInfos.builder()
-                .stashed(false)
-                .equipmentId(SVC_ID)
-                .equipmentName(new AttributeModification<>("newName", OperationType.SET))
-                .minSusceptance(new AttributeModification<>(1., OperationType.SET))
-                .maxSusceptance(new AttributeModification<>(40., OperationType.SET))
-                .regulationMode(new AttributeModification<>(StaticVarCompensator.RegulationMode.REACTIVE_POWER, OperationType.SET))
-                .regulating(new AttributeModification<>(true, OperationType.SET))
-                .voltageSetpoint(new AttributeModification<>(390., OperationType.SET))
-                .reactivePowerSetpoint(new AttributeModification<>(50., OperationType.SET))
-                .voltageRegulationType(new AttributeModification<>(VoltageRegulationType.DISTANT, OperationType.SET))
-                .regulatingTerminalId(new AttributeModification<>("v3load", OperationType.SET))
-                .regulatingTerminalType(new AttributeModification<>("LOAD", OperationType.SET))
-                .regulatingTerminalVlId(new AttributeModification<>("v3", OperationType.SET))
-                .standbyAutomatonOn(new AttributeModification<>(true, OperationType.SET))
-                .standby(new AttributeModification<>(false, OperationType.SET))
-                .b0(new AttributeModification<>(5., OperationType.SET))
-                .lowVoltageSetpoint(new AttributeModification<>(370., OperationType.SET))
-                .highVoltageSetpoint(new AttributeModification<>(390., OperationType.SET))
-                .lowVoltageThreshold(new AttributeModification<>(360., OperationType.SET))
-                .highVoltageThreshold(new AttributeModification<>(400., OperationType.SET))
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .build();
+        return ModificationInfosFactory.buildStaticVarCompensatorModification();
     }
 
     @Override

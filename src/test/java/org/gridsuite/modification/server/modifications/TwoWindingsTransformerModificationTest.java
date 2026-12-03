@@ -16,6 +16,7 @@ import com.powsybl.iidm.network.extensions.DiscreteMeasurementsAdder;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
 import org.gridsuite.modification.error.NetworkModificationExceptionType;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationResult;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.utils.NetworkCreation;
@@ -49,8 +50,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @Tag("IntegrationTest")
 class TwoWindingsTransformerModificationTest extends AbstractNetworkModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -59,129 +58,7 @@ class TwoWindingsTransformerModificationTest extends AbstractNetworkModification
 
     @Override
     protected ModificationInfos buildModification() {
-        return TwoWindingsTransformerModificationInfos.builder().stashed(false).equipmentId("trf1")
-                .equipmentName(new AttributeModification<>("2wt modified name", OperationType.SET))
-                .r(new AttributeModification<>(1., OperationType.SET))
-                .x(new AttributeModification<>(2., OperationType.SET))
-                .g(new AttributeModification<>(3., OperationType.SET))
-                .b(new AttributeModification<>(4., OperationType.SET))
-                .ratedU1(new AttributeModification<>(5., OperationType.SET))
-                .ratedU2(new AttributeModification<>(6., OperationType.SET))
-                .ratedS(new AttributeModification<>(7., OperationType.SET))
-                .ratioTapChangerToBeEstimated(new AttributeModification<>(true, OperationType.SET))
-                .phaseTapChangerToBeEstimated(new AttributeModification<>(false, OperationType.SET))
-                .ratioTapChangerPositionMeasurement(new AttributeModification<>(4, OperationType.SET))
-                .phaseTapChangerPositionMeasurement(new AttributeModification<>(5, OperationType.SET))
-                .enableOLGModification(true)
-                .operationalLimitsGroups(List.of(
-                        OperationalLimitsGroupModificationInfos.builder()
-                                .modificationType(OperationalLimitsGroupModificationType.ADD)
-                                .id("DEFAULT")
-                                .applicability(SIDE1)
-                                .limitsProperties(Collections.emptyList())
-                                .currentLimits(
-                                        CurrentLimitsModificationInfos.builder()
-                                                .permanentLimit(12.0)
-                                                .temporaryLimits(
-                                                        List.of(CurrentTemporaryLimitModificationInfos.builder()
-                                                                .modificationType(TemporaryLimitModificationType.ADD)
-                                                                .acceptableDuration(toAttributeModification(Integer.MAX_VALUE, OperationType.SET))
-                                                                .name(toAttributeModification("name31", OperationType.SET))
-                                                                .value(null)
-                                                                .build())
-                                                ).build()
-                                ).build(),
-                        OperationalLimitsGroupModificationInfos.builder()
-                                .modificationType(OperationalLimitsGroupModificationType.ADD)
-                                .id("DEFAULT")
-                                .applicability(SIDE2)
-                                .limitsProperties(Collections.emptyList())
-                                .currentLimits(
-                                        CurrentLimitsModificationInfos.builder()
-                                                .permanentLimit(22.0)
-                                                .temporaryLimits(
-                                                        List.of(CurrentTemporaryLimitModificationInfos.builder()
-                                                                .modificationType(TemporaryLimitModificationType.ADD)
-                                                                .acceptableDuration(toAttributeModification(32, OperationType.SET))
-                                                                .name(toAttributeModification("name32", OperationType.SET))
-                                                                .value(toAttributeModification(42., OperationType.SET))
-                                                                .build())
-                                                ).build()
-                                ).build()
-                ))
-                .selectedOperationalLimitsGroupId1(new AttributeModification<>("DEFAULT", OperationType.SET))
-                .selectedOperationalLimitsGroupId2(new AttributeModification<>("DEFAULT", OperationType.SET))
-                .voltageLevelId1(new AttributeModification<>("v1", OperationType.SET))
-                .voltageLevelId2(new AttributeModification<>("v2", OperationType.SET))
-                .busOrBusbarSectionId1(new AttributeModification<>("1.1", OperationType.SET))
-                .busOrBusbarSectionId2(new AttributeModification<>("1B", OperationType.SET))
-                .connectionName1(new AttributeModification<>("trf1", OperationType.SET))
-                .connectionName2(new AttributeModification<>("trf1", OperationType.SET))
-                .connectionDirection1(new AttributeModification<>(ConnectablePosition.Direction.TOP, OperationType.SET))
-                .connectionDirection2(new AttributeModification<>(ConnectablePosition.Direction.TOP, OperationType.SET))
-                .connectionPosition1(new AttributeModification<>(1, OperationType.SET))
-                .connectionPosition2(new AttributeModification<>(2, OperationType.SET))
-                .ratioTapChanger(RatioTapChangerModificationInfos.builder()
-                        .enabled(new AttributeModification<>(true, OperationType.SET))
-                        .loadTapChangingCapabilities(new AttributeModification<>(true, OperationType.SET))
-                        .regulating(new AttributeModification<>(false, OperationType.SET))
-                        .targetV(new AttributeModification<>(100., OperationType.SET))
-                        .targetDeadband(new AttributeModification<>(100., OperationType.SET))
-                        .lowTapPosition(new AttributeModification<>(1, OperationType.SET))
-                        .tapPosition(new AttributeModification<>(1, OperationType.SET))
-                        .terminalRefConnectableId(new AttributeModification<>("trf1", OperationType.SET))
-                        .terminalRefConnectableType(new AttributeModification<>("TWO_WINDINGS_TRANSFORMER", OperationType.SET))
-                        .terminalRefConnectableVlId(new AttributeModification<>("v1", OperationType.SET))
-                        .steps(List.of(TapChangerStepCreationInfos.builder()
-                                .index(0)
-                                .r(0)
-                                .g(0)
-                                .b(0)
-                                .x(0)
-                                .rho(1)
-                                .build(),
-                                TapChangerStepCreationInfos.builder()
-                                .index(1)
-                                .r(0)
-                                .g(0)
-                                .b(0)
-                                .x(0)
-                                .rho(1)
-                                .build()
-                                ))
-                        .build())
-                .phaseTapChanger(PhaseTapChangerModificationInfos.builder()
-                    .enabled(new AttributeModification<>(true, OperationType.SET))
-                    .regulationMode(new AttributeModification<>(PhaseTapChanger.RegulationMode.CURRENT_LIMITER, OperationType.SET))
-                    .regulationValue(new AttributeModification<>(100., OperationType.SET))
-                    .targetDeadband(new AttributeModification<>(100., OperationType.SET))
-                    .lowTapPosition(new AttributeModification<>(1, OperationType.SET))
-                    .tapPosition(new AttributeModification<>(1, OperationType.SET))
-                    .terminalRefConnectableId(new AttributeModification<>("trf1", OperationType.SET))
-                    .terminalRefConnectableType(new AttributeModification<>("TWO_WINDINGS_TRANSFORMER", OperationType.SET))
-                    .terminalRefConnectableVlId(new AttributeModification<>("v1", OperationType.SET))
-                    .steps(List.of(TapChangerStepCreationInfos.builder()
-                        .index(0)
-                        .r(0)
-                        .g(0)
-                        .b(0)
-                        .x(0)
-                        .rho(1)
-                        .alpha(1.)
-                        .build(),
-                        TapChangerStepCreationInfos.builder()
-                            .index(1)
-                            .r(0)
-                            .g(0)
-                            .b(0)
-                            .x(0)
-                            .rho(1)
-                            .alpha(1.1)
-                            .build()
-                        ))
-                    .build())
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .build();
+        return ModificationInfosFactory.buildTwoWindingsTransformerModification();
     }
 
     @Override

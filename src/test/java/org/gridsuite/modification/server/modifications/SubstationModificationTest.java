@@ -10,12 +10,12 @@ import com.powsybl.iidm.network.Country;
 import com.powsybl.iidm.network.Network;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationExceptionType;
+import org.gridsuite.modification.modifications.utils.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.gridsuite.modification.server.report.NetworkModificationServerReportResourceBundle.ERROR_MESSAGE_KEY;
@@ -36,16 +36,7 @@ class SubstationModificationTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return SubstationModificationInfos.builder()
-            .stashed(false)
-            .equipmentId("s3")
-            .equipmentName(new AttributeModification<>("newName", OperationType.SET))
-            .country(new AttributeModification<>(Country.BQ, OperationType.SET))
-            .properties(List.of(FreePropertyInfos.builder().name("p1").value("v1").build(), // new
-                FreePropertyInfos.builder().name("p2").value("v2").build(), // new
-                FreePropertyInfos.builder().name("region").value("south").build(), // update
-                FreePropertyInfos.builder().name("tso").value("").deletionMark(true).build()))// deletion
-            .build();
+        return ModificationInfosFactory.buildSubstationModification();
     }
 
     @Override
