@@ -13,8 +13,6 @@ spring:
       hibernate:
         order_inserts: true
         order_updates: true
-        # loads the lazy collections of up to 256 entities in one query, instead of one query per entity
-        default_batch_fetch_size: 256
         jdbc:
           batch_size: 512
 

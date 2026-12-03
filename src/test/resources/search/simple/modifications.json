@@ -66,13 +66,13 @@
   },
   {
     "type": "GENERATION_DISPATCH",
-    "description": "#7 dispatch de production (targetP de tous les groupes) -> POTENTIAL ; avec attributs : POTENTIAL (targetP)",
+    "description": "#7 dispatch de production, type pas encore traite -> NOT_EVALUABLE ; avec attributs : NOT_EVALUABLE",
     "lossCoefficient": 20.0,
     "defaultOutageRate": 0.0
   },
   {
     "type": "LOAD_SCALING",
-    "description": "#8 scaling de charges via un filtre par criteres -> aucun resultat (on ne cherche pas de charge) ; avec attributs : aucun resultat",
+    "description": "#8 scaling de charges, type pas encore traite -> NOT_EVALUABLE ; avec attributs : NOT_EVALUABLE",
     "variationType": "DELTA_P",
     "variations": [
       {

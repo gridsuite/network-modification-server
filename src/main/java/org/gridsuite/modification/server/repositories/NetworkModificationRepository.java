@@ -93,6 +93,8 @@ public class NetworkModificationRepository {
 
     private final ObjectMapper mapper = new ObjectMapper();
 
+    private final ModificationSearchIndex modificationSearchIndex;
+
     public NetworkModificationRepository(ModificationGroupRepository modificationGroupRepository,
                                          ModificationRepository modificationRepository,
                                          GeneratorCreationRepository generatorCreationRepository,
@@ -111,7 +113,9 @@ public class NetworkModificationRepository {
                                          CompositeModificationRepository compositeModificationRepository,
                                          CompositeContainerRepository compositeContainerRepository,
                                          ModificationContainerRepository modificationContainerRepository,
-                                         ModificationApplicationInfosService modificationApplicationInfosService) {
+                                         ModificationApplicationInfosService modificationApplicationInfosService,
+                                         ModificationSearchIndex modificationSearchIndex) {
+        this.modificationSearchIndex = modificationSearchIndex;
         this.modificationGroupRepository = modificationGroupRepository;
         this.modificationRepository = modificationRepository;
         this.generatorCreationRepository = generatorCreationRepository;
@@ -171,6 +175,8 @@ public class NetworkModificationRepository {
     @Transactional
     public List<ModificationInfos> saveModificationInfos(@NonNull UUID groupUuid, List<ModificationInfos> modifications, @NonNull Collection<String> rootNetworkTags) {
         List<ModificationEntity> entities = saveModificationInfosNonTransactional(groupUuid, modifications, rootNetworkTags);
+        modificationRepository.flush();
+        modificationSearchIndex.index(entities.stream().map(ModificationEntity::getId).toList(), modifications);
         // We can't return input modifications directly because it wouldn't have the IDs coming from the saved entities
         return toModificationsInfosAlreadySaved(entities);
     }

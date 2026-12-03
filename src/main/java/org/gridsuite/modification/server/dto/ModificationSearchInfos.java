@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Searching modifications matching criteria: a modification is found when it matches any of them, see {@link SearchCriterion}.
+ * Modifications to search in, and criteria of which any must match.
  *
  * @author Mohamed Ben-Rejeb <mohamed.ben-rejeb at rte-france.com>
  */

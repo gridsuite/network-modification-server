@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """
+PERFORMANCE TEST TOOL, NOT PRODUCTION CODE: see README.md.
+
 Searches the modifications of uuids.txt, written by load_modifications.py, with several searches, and prints the time
 of each.
 """

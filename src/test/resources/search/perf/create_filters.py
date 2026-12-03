@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
-Creates in a filter-server the 3 filters the modifications of ../modifications-search-dataset.json.gz use, with their
+PERFORMANCE TEST TOOL, NOT PRODUCTION CODE: see README.md.
+
+Creates in a filter-server the 3 filters the modifications of large-dataset.json.gz use, with their
 uuids: a naming filter of the generators GEN_F_0 to GEN_F_9, a filter on criteria of the generators, and one of the
 loads. The filters already there are left as they are.
 """

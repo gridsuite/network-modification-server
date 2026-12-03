@@ -4,7 +4,7 @@
   License, v. 2.0. If a copy of the MPL was not distributed with this
   file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-package org.gridsuite.modification.server.search;
+package org.gridsuite.modification.server.search.perf;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -36,42 +36,19 @@ import static org.gridsuite.modification.dto.OperationalLimitsGroupInfos.Applica
 import static org.gridsuite.modification.dto.OperationalLimitsGroupInfos.Applicability.SIDE2;
 
 /**
- * A set of about 20 000 modifications to search in, most of them large line and transformer modifications, stored
- * in {@value #RESOURCE}.
- *
- * <p>Root modifications, in this order:
- * <ul>
- *     <li>4 000 line modifications {@code LINE_M_00000..03999}, with limits and properties</li>
- *     <li>3 000 two windings transformer modifications {@code TWT_M_00000..02999}, with a ratio tap changer and limits</li>
- *     <li>4 tabular line modifications of 1 500 lines {@code LINE_TAB_{t}_00000..01499}</li>
- *     <li>3 tabular transformer modifications of 1 000 transformers {@code TWT_TAB_{t}_00000..00999}</li>
- *     <li>1 000 line creations {@code LINE_C_00000..00999}, 500 transformer creations {@code TWT_C_00000..00499}</li>
- *     <li>20 composite modifications of 50 generator, load and line modifications {@code GEN_CO_{c}_..}, {@code LOAD_CO_{c}_..}, {@code LINE_CO_{c}_..}</li>
- *     <li>400 generator modifications {@code GEN_M_..}, 400 load modifications {@code LOAD_M_..}, 100 line deletions {@code LINE_D_..}, 100 line operating status modifications {@code LINE_OS_..}</li>
- *     <li>modifications by filter: generators by assignment through {@link #ID_LIST_FILTER} and {@link #CRITERIA_FILTER},
- *     load and generator scalings, a generation dispatch, groovy scripts</li>
- * </ul>
+ * PERFORMANCE TEST MATERIAL, NOT PRODUCTION CODE: about 20 000 modifications, stored in {@value #RESOURCE}.
  *
  * @author Mohamed Ben-Rejeb <mohamed.ben-rejeb at rte-france.com>
  */
-public final class ModificationSearchDataset {
+public final class LargeDataset {
 
-    public static final String RESOURCE = "/search/modifications-search-dataset.json.gz";
+    public static final String RESOURCE = "/search/perf/large-dataset.json.gz";
 
-    /**
-     * A filter listing the generators {@code GEN_F_0..9}
-     */
     public static final UUID ID_LIST_FILTER = UUID.fromString("0f0f0f0f-0000-0000-0000-000000000001");
-    /**
-     * A filter on criteria selecting generators
-     */
     public static final UUID CRITERIA_FILTER = UUID.fromString("0f0f0f0f-0000-0000-0000-000000000002");
-    /**
-     * A filter on criteria selecting loads
-     */
     public static final UUID LOAD_CRITERIA_FILTER = UUID.fromString("0f0f0f0f-0000-0000-0000-000000000003");
 
-    private ModificationSearchDataset() {
+    private LargeDataset() {
     }
 
     private static <T> AttributeModification<T> set(T value) {
@@ -123,9 +100,6 @@ public final class ModificationSearchDataset {
             .index(s).rho(0.9 + s * 0.02).r(0.1 * s).x(0.2 * s).g(0).b(0).alpha(0).build()).toList();
     }
 
-    /**
-     * @param withLimits a modification of a tabular holds fewer attributes
-     */
     static LineModificationInfos lineModification(String lineId, int i, boolean withLimits) {
         var builder = LineModificationInfos.builder()
             .equipmentId(lineId)
@@ -288,8 +262,8 @@ public final class ModificationSearchDataset {
             .csvFilename("transformers_" + t + ".csv")
             .modifications(times(1000, i -> transformerModification(id("TWT_TAB_" + t, i), i, false)))
             .build()));
-        modifications.addAll(times(1000, ModificationSearchDataset::lineCreation));
-        modifications.addAll(times(500, ModificationSearchDataset::transformerCreation));
+        modifications.addAll(times(1000, LargeDataset::lineCreation));
+        modifications.addAll(times(500, LargeDataset::transformerCreation));
         modifications.addAll(times(20, c -> CompositeModificationInfos.builder()
             .name("composite " + c)
             .modificationsInfos(IntStream.range(0, 50).<ModificationInfos>mapToObj(i -> switch (i % 3) {
@@ -313,7 +287,7 @@ public final class ModificationSearchDataset {
     }
 
     public static List<ModificationInfos> read(ObjectMapper mapper) throws IOException {
-        try (InputStream inputStream = new GZIPInputStream(ModificationSearchDataset.class.getResourceAsStream(RESOURCE))) {
+        try (InputStream inputStream = new GZIPInputStream(LargeDataset.class.getResourceAsStream(RESOURCE))) {
             return mapper.readValue(inputStream, new TypeReference<>() { });
         }
     }

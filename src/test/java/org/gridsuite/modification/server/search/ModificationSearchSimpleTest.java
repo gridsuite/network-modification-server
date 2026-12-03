@@ -46,21 +46,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * A small search, end to end, to follow with a debugger: the request goes through the controller, the service, the
- * repository and the search of the library; only the filter server is stubbed.
- *
- * <p>The data lies in {@code src/test/resources/search/simple}, to be edited at will:
- * <ul>
- *     <li>{@code modifications.json}: 10 modifications, each description telling the expected result</li>
- *     <li>{@code filters.json}: the filters the modifications use, as the filter server would return them</li>
- *     <li>{@code criteria.json}: the search criteria, for the 2 searched equipments</li>
- *     <li>{@code criteria-with-attributes.json}: the same criteria, limited to some attributes of these equipments</li>
- *     <li>{@code expected-results.json}, {@code expected-results-with-attributes.json}: the expected results of these
- *     criteria, a modification being given by its index in {@code modifications.json}</li>
- * </ul>
- *
- * <p>Useful breakpoints: {@code ModificationSearchController.search}, {@code ModificationSearchService.search},
- * {@code ModificationSearch.loadFilters}, {@code ModificationSearch.match}, and the {@code getTargetsStream} of a modification type.
+ * Searches the modifications of src/test/resources/search/simple, whose descriptions give the expected results.
  *
  * @author Mohamed Ben-Rejeb <mohamed.ben-rejeb at rte-france.com>
  */
@@ -94,9 +80,6 @@ class ModificationSearchSimpleTest {
     @MockitoBean
     private FilterService filterService;
 
-    /**
-     * An expected result, the modification being given by its index in modifications.json
-     */
     private record ExpectedResult(int modification, ModificationType modificationType, ModificationMatchType matchType,
                                   Set<String> equipmentIds, Set<UUID> criteriaBasedFilterIds, Set<IdentifiableType> equipmentTypes, Set<String> attributes) {
     }
@@ -110,7 +93,6 @@ class ModificationSearchSimpleTest {
     @BeforeEach
     void setUp() throws IOException {
         networkModificationRepository.deleteAll();
-        // the filter server returns the requested filters among the ones of filters.json
         Map<UUID, Filter> filters = read("filters.json", new TypeReference<>() { });
         when(filterService.getStandaloneFilters(anyList())).thenAnswer(invocation -> {
             List<UUID> filterUuids = invocation.getArgument(0);
@@ -135,21 +117,23 @@ class ModificationSearchSimpleTest {
         search("criteria-with-attributes.json", "expected-results-with-attributes.json");
     }
 
-    private void search(String criteriaFile, String expectedResultsFile) throws Exception {
-        // save the modifications, as a study or the explorer would
-        List<ModificationInfos> modifications = read("modifications.json", new TypeReference<>() { });
-        List<UUID> uuids = networkModificationRepository.saveModificationInfos(UUID.randomUUID(), modifications, List.of()).stream()
-            .map(ModificationInfos::getUuid)
-            .toList();
-
-        // search them for the equipments, and possibly for some of their attributes
-        List<SearchCriterion> criteria = read(criteriaFile, new TypeReference<>() { });
+    private List<ModificationSearchResult> search(List<UUID> uuids, List<SearchCriterion> criteria) throws Exception {
         String response = mockMvc.perform(post("/v1/network-modifications/search")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(new ModificationSearchInfos(uuids, criteria))))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
-        List<ModificationSearchResult> results = mapper.readValue(response, new TypeReference<>() { });
+        return mapper.readValue(response, new TypeReference<>() { });
+    }
+
+    private void search(String criteriaFile, String expectedResultsFile) throws Exception {
+        List<ModificationInfos> modifications = read("modifications.json", new TypeReference<>() { });
+        List<UUID> uuids = networkModificationRepository.saveModificationInfos(UUID.randomUUID(), modifications, List.of()).stream()
+            .map(ModificationInfos::getUuid)
+            .toList();
+
+        List<SearchCriterion> criteria = read(criteriaFile, new TypeReference<>() { });
+        List<ModificationSearchResult> results = search(uuids, criteria);
         LOGGER.info("Search results:\n{}", mapper.writerWithDefaultPrettyPrinter().writeValueAsString(results));
 
         List<ModificationSearchResult> expectedResults = read(expectedResultsFile, new TypeReference<List<ExpectedResult>>() { }).stream()

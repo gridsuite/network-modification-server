@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
-Creates the modifications of ../modifications-search-dataset.json.gz on a network-modification-server, --runs times.
+PERFORMANCE TEST TOOL, NOT PRODUCTION CODE: see README.md.
+
+Creates the modifications of large-dataset.json.gz on a network-modification-server, --runs times.
 
 Each run creates the 9533 modifications of the file in a new group, and appends their uuids to uuids.txt, read by
 measure_search.py.
@@ -14,7 +16,7 @@ parser.add_argument("--url", default="http://localhost:5007", help="network-modi
 parser.add_argument("--runs", type=int, default=1, help="number of times the file is created (default %(default)s)")
 args = parser.parse_args()
 
-dataset = Path(__file__).resolve().parent.parent / "modifications-search-dataset.json.gz"
+dataset = Path(__file__).resolve().parent / "large-dataset.json.gz"
 bodies = [json.dumps({"first": modification, "second": []}).encode() for modification in json.load(gzip.open(dataset))]
 
 def create(group, body):
