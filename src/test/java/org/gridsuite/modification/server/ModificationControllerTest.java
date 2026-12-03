@@ -816,6 +816,68 @@ class ModificationControllerTest {
         assertEquals(1, modificationRepository.getModifications(TEST_GROUP_ID, true).size());
     }
 
+    private String getJsonBodyOfSwitchesOpening(String... switchIds) throws JsonProcessingException {
+        List<ModificationInfos> modifications = Arrays.stream(switchIds)
+                .<ModificationInfos>map(switchId -> EquipmentAttributeModificationInfos.builder()
+                        .equipmentType(IdentifiableType.SWITCH)
+                        .equipmentAttributeName("open")
+                        .equipmentAttributeValue(true)
+                        .equipmentId(switchId)
+                        .build())
+                .toList();
+        return mapper.writeValueAsString(org.springframework.data.util.Pair.of(modifications,
+                List.of(new ModificationApplicationContext(TEST_NETWORK_ID, NetworkCreation.VARIANT_ID, UUID.randomUUID(), UUID.randomUUID(), ROOT_NETWORK_TAG))));
+    }
+
+    @Test
+    void testCreateMultipleModifications() throws Exception {
+        String bodyJson = getJsonBodyOfSwitchesOpening("v1b1", "v1d1");
+
+        MvcResult mvcResult = runRequestAsync(mockMvc, post(URI_NETWORK_MODIF_BASE + "/multiple")
+                .queryParam("groupUuid", TEST_GROUP_ID.toString())
+                .queryParam("composite", "false")
+                .header(HEADER_USER_ID, TEST_USER_ID)
+                .content(bodyJson).contentType(MediaType.APPLICATION_JSON), status().isOk());
+
+        NetworkModificationsResult result = mapper.readValue(mvcResult.getResponse().getContentAsString(), new TypeReference<>() { });
+        List<ModificationInfos> groupContent = modificationRepository.getModifications(TEST_GROUP_ID, true);
+        assertEquals(groupContent.stream().map(ModificationInfos::getUuid).toList(), result.modificationUuids(),
+                "Without composite, the modifications are written at the root of the group, in the given order");
+        assertTrue(groupContent.stream().allMatch(modification -> modification.getType() == EQUIPMENT_ATTRIBUTE_MODIFICATION));
+        assertEquals(1, result.modificationResults().size(), "The modifications are applied once per application context");
+        assertTrue(result.modificationResults().getFirst().isPresent());
+        assertNotEquals(NetworkModificationResult.ApplicationStatus.WITH_ERRORS, result.modificationResults().getFirst().get().getApplicationStatus());
+        assertTrue(network.getSwitch("v1b1").isOpen());
+        assertTrue(network.getSwitch("v1d1").isOpen());
+        assertEquals(Map.of(ROOT_NETWORK_TAG, true), readApplicabilities(TEST_GROUP_ID).get(result.modificationUuids().getFirst()),
+                "The modifications are associated with the root networks they are applied on");
+        verify(notificationService, never()).emitSharingLinksChanged(any(), any(), any(), any());
+    }
+
+    @Test
+    void testCreateMultipleModificationsInsideAComposite() throws Exception {
+        String bodyJson = getJsonBodyOfSwitchesOpening("v1b1", "v1d1");
+
+        MvcResult mvcResult = runRequestAsync(mockMvc, post(URI_NETWORK_MODIF_BASE + "/multiple")
+                .queryParam("groupUuid", TEST_GROUP_ID.toString())
+                .queryParam("composite", "true")
+                .header(HEADER_USER_ID, TEST_USER_ID)
+                .content(bodyJson).contentType(MediaType.APPLICATION_JSON), status().isOk());
+
+        NetworkModificationsResult result = mapper.readValue(mvcResult.getResponse().getContentAsString(), new TypeReference<>() { });
+        List<ModificationInfos> groupContent = modificationRepository.getModifications(TEST_GROUP_ID, false);
+        assertEquals(1, groupContent.size(), "The group only holds the new composite");
+        CompositeModificationInfos composite = assertInstanceOf(CompositeModificationInfos.class, groupContent.getFirst());
+        assertEquals(composite.getModificationsInfos().stream().map(ModificationInfos::getUuid).toList(), result.modificationUuids(),
+                "The created modifications are the content of the composite, in the given order");
+        assertEquals(1, result.modificationResults().size());
+        assertTrue(result.modificationResults().getFirst().isPresent());
+        assertNotEquals(NetworkModificationResult.ApplicationStatus.WITH_ERRORS, result.modificationResults().getFirst().get().getApplicationStatus());
+        assertTrue(network.getSwitch("v1b1").isOpen(), "The modifications are applied all the same");
+        assertTrue(network.getSwitch("v1d1").isOpen());
+        verify(notificationService).emitSharingLinksChanged(eq(SharingLinkAction.UPDATE), eq(TEST_GROUP_ID), any(), eq(TEST_USER_ID));
+    }
+
     @Test
     void testMultipleModificationsWithError() throws Exception {
         GroovyScriptInfos groovyScriptInfos = GroovyScriptInfos.builder()
