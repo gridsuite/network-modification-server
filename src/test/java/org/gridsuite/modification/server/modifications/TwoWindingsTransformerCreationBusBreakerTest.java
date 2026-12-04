@@ -11,7 +11,7 @@ import com.powsybl.iidm.network.PhaseTapChanger;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentCreationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -46,7 +46,7 @@ class TwoWindingsTransformerCreationBusBreakerTest extends AbstractNetworkModifi
 
     @Override
     protected ModificationInfos buildModification() {
-        TwoWindingsTransformerCreationInfos modification = ModificationInfosFactory.buildTwoWindingsTransformerCreationBusBreaker();
+        TwoWindingsTransformerCreationInfos modification = EquipmentCreationInfosFactory.buildTwoWindingsTransformerCreationBusBreaker();
         modification.getPhaseTapChanger().setLoadTapChangingCapabilities(true);
         return modification;
     }

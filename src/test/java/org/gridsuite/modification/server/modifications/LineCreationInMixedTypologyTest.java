@@ -10,7 +10,7 @@ import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.modification.dto.LineCreationInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentCreationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 
@@ -26,7 +26,7 @@ class LineCreationInMixedTypologyTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return ModificationInfosFactory.buildLineCreationInMixedTypology();
+        return EquipmentCreationInfosFactory.buildLineCreationInMixedTypology();
     }
 
     @Override

@@ -12,7 +12,7 @@ import com.powsybl.iidm.network.Country;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.loadflow.LoadFlowParameters;
 import org.gridsuite.modification.dto.*;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentModificatonInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationResult.ApplicationStatus;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.service.LoadFlowService;
@@ -84,7 +84,7 @@ class BalancesAdjustmentTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        BalancesAdjustmentModificationInfos modification = ModificationInfosFactory.buildBalancesAdjustment();
+        BalancesAdjustmentModificationInfos modification = EquipmentModificatonInfosFactory.buildBalancesAdjustment();
         modification.setWithLoadFlow(true);
         modification.setLoadFlowParametersId(LOADFLOW_PARAMETERS_UUID);
         return modification;

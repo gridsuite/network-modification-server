@@ -11,7 +11,7 @@ import com.powsybl.iidm.network.SwitchKind;
 import com.powsybl.network.store.iidm.impl.NetworkFactoryImpl;
 import org.gridsuite.modification.dto.CreateVoltageLevelTopologyInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentCreationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 
 import java.util.List;
@@ -29,7 +29,7 @@ public class CreateVoltageLevelTopologyTest extends AbstractNetworkModificationT
 
     @Override
     protected ModificationInfos buildModification() {
-        CreateVoltageLevelTopologyInfos modification = ModificationInfosFactory.buildCreateVoltageLevelTopology();
+        CreateVoltageLevelTopologyInfos modification = EquipmentCreationInfosFactory.buildCreateVoltageLevelTopology();
         modification.setVoltageLevelId("vl1");
         modification.setSwitchKinds(List.of(SwitchKind.DISCONNECTOR, SwitchKind.DISCONNECTOR));
         return modification;

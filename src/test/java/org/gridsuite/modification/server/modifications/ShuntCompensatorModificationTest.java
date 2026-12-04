@@ -12,7 +12,7 @@ import com.powsybl.iidm.network.VoltageLevel;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentModificatonInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -265,7 +265,7 @@ class ShuntCompensatorModificationTest extends AbstractInjectionModificationTest
 
     @Override
     protected ModificationInfos buildModification() {
-        return ModificationInfosFactory.buildShuntCompensatorModification(getNetwork().getVoltageLevel("v2"));
+        return EquipmentModificatonInfosFactory.buildShuntCompensatorModification(getNetwork().getVoltageLevel("v2"));
     }
 
     @Override

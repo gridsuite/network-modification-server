@@ -35,11 +35,11 @@ import java.util.*;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory.FILTER_ID_1;
-import static org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory.FILTER_ID_2;
-import static org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory.FILTER_ID_3;
-import static org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory.FILTER_ID_4;
-import static org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory.FILTER_ID_5;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_1;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_2;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_3;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_4;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_5;
 import static org.gridsuite.modification.server.impacts.TestImpactUtils.createCollectionElementImpact;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogNthMessage;

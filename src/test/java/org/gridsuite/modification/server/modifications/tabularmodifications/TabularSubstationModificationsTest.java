@@ -15,7 +15,7 @@ import org.gridsuite.modification.dto.OperationType;
 import org.gridsuite.modification.dto.SubstationModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -37,7 +37,7 @@ class TabularSubstationModificationsTest extends AbstractNetworkModificationTest
 
     @Override
     protected ModificationInfos buildModification() {
-        return ModificationInfosFactory.buildTabularSubstationModifications();
+        return TabularModificationInfosFactory.buildTabularSubstationModifications();
     }
 
     @Override

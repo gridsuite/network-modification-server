@@ -15,7 +15,7 @@ import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.OperationType;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -35,7 +35,7 @@ class TabularBatteryModificationsTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        TabularModificationInfos modification = (TabularModificationInfos) ModificationInfosFactory.buildTabularBatteryModifications();
+        TabularModificationInfos modification = (TabularModificationInfos) TabularModificationInfosFactory.buildTabularBatteryModifications();
         // the modification of an unknown equipment would end with errors
         modification.setModifications(modification.getModifications().stream()
             .filter(subModification -> !((EquipmentModificationInfos) subModification).getEquipmentId().startsWith("unknown"))

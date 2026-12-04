@@ -11,7 +11,7 @@ import com.powsybl.network.store.iidm.impl.NetworkFactoryImpl;
 import org.gridsuite.modification.dto.CouplingDeviceInfos;
 import org.gridsuite.modification.dto.CreateCouplingDeviceInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentCreationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 
 import java.util.UUID;
@@ -43,7 +43,7 @@ class CreateCouplingDeviceTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        CreateCouplingDeviceInfos modification = ModificationInfosFactory.buildCreateCouplingDevice();
+        CreateCouplingDeviceInfos modification = EquipmentCreationInfosFactory.buildCreateCouplingDevice();
         modification.getCouplingDeviceInfos().setBusbarSectionId1("b1");
         modification.getCouplingDeviceInfos().setBusbarSectionId2("b3");
         return modification;

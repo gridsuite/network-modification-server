@@ -16,7 +16,7 @@ import com.powsybl.iidm.network.extensions.DiscreteMeasurementsAdder;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
 import org.gridsuite.modification.error.NetworkModificationExceptionType;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentModificatonInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationResult;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.utils.NetworkCreation;
@@ -58,7 +58,7 @@ class TwoWindingsTransformerModificationTest extends AbstractNetworkModification
 
     @Override
     protected ModificationInfos buildModification() {
-        return ModificationInfosFactory.buildTwoWindingsTransformerModification();
+        return EquipmentModificatonInfosFactory.buildTwoWindingsTransformerModification();
     }
 
     @Override

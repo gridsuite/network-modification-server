@@ -14,7 +14,7 @@ import org.gridsuite.modification.dto.OperationType;
 import org.gridsuite.modification.dto.VoltageLevelModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -34,7 +34,7 @@ class TabularVoltageLevelModificationsTest extends AbstractNetworkModificationTe
 
     @Override
     protected ModificationInfos buildModification() {
-        return ModificationInfosFactory.buildTabularVoltageLevelModifications();
+        return TabularModificationInfosFactory.buildTabularVoltageLevelModifications();
     }
 
     @Override

@@ -15,7 +15,7 @@ import org.gridsuite.modification.dto.OperationType;
 import org.gridsuite.modification.dto.TwoWindingsTransformerModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
 import org.gridsuite.modification.server.repositories.ModificationRepository;
 import org.gridsuite.modification.server.utils.ApiUtils;
@@ -47,7 +47,7 @@ class TabularTwoWindingsTransformerModificationsTest extends AbstractNetworkModi
 
     @Override
     protected ModificationInfos buildModification() {
-        TabularModificationInfos modification = (TabularModificationInfos) ModificationInfosFactory.buildTabularTwoWindingsTransformerModifications();
+        TabularModificationInfos modification = (TabularModificationInfos) TabularModificationInfosFactory.buildTabularTwoWindingsTransformerModifications();
         // the modification of an unknown equipment would end with errors
         modification.setModifications(modification.getModifications().stream()
             .filter(subModification -> !((EquipmentModificationInfos) subModification).getEquipmentId().startsWith("unknown"))

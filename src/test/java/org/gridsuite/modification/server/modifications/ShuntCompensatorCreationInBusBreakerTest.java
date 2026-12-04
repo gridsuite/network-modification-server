@@ -11,7 +11,7 @@ import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.ShuntCompensatorCreationInfos;
 import org.gridsuite.modification.error.NetworkModificationException;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentCreationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -49,7 +49,7 @@ class ShuntCompensatorCreationInBusBreakerTest extends AbstractNetworkModificati
 
     @Override
     protected ModificationInfos buildModification() {
-        return ModificationInfosFactory.buildShuntCompensatorCreationInBusBreaker();
+        return EquipmentCreationInfosFactory.buildShuntCompensatorCreationInBusBreaker();
     }
 
     @Override

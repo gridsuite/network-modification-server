@@ -14,7 +14,7 @@ import org.gridsuite.modification.ModificationType;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
-import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
 import org.gridsuite.modification.server.repositories.ModificationRepository;
@@ -70,7 +70,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
 
     @Override
     protected ModificationInfos buildModification() {
-        TabularModificationInfos modification = (TabularModificationInfos) ModificationInfosFactory.buildTabularGeneratorModifications();
+        TabularModificationInfos modification = (TabularModificationInfos) TabularModificationInfosFactory.buildTabularGeneratorModifications();
         // the modification of an unknown equipment would end with errors
         modification.setModifications(modification.getModifications().stream()
             .filter(subModification -> !((EquipmentModificationInfos) subModification).getEquipmentId().startsWith("unknown"))
