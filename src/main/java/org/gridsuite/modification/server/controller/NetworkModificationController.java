@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-package org.gridsuite.modification.server;
+package org.gridsuite.modification.server.controller;
 
 import com.powsybl.iidm.network.SwitchKind;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.modifications.AbstractModification;
+import org.gridsuite.modification.server.NetworkModificationApi;
 import org.gridsuite.modification.server.dto.*;
 import org.gridsuite.modification.server.dto.catalog.LineTypeInfos;
 import org.gridsuite.modification.server.service.LineTypesCatalogService;
@@ -219,12 +220,13 @@ public class NetworkModificationController {
     }
 
     @GetMapping(value = "/network-modifications/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Get a network modification")
+    @Operation(summary = "Get a full network modification, or only its base information if requested")
     @ApiResponse(responseCode = "200", description = "The network modifications were returned")
     public ResponseEntity<ModificationInfos> getNetworkModification(
             @Parameter(description = "Network modification UUID") @PathVariable("uuid") UUID networkModificationUuid,
+            @Parameter(description = "Only base information") @RequestParam(name = "onlyBaseInfos", required = false, defaultValue = "false") Boolean onlyBaseInfos,
             @RequestHeader(name = HEADER_USER_ID, required = false) String userId) {
-        ModificationInfos modification = networkModificationService.getNetworkModification(networkModificationUuid);
+        ModificationInfos modification = networkModificationService.getNetworkModification(networkModificationUuid, onlyBaseInfos);
         if (userId != null) {
             modificationPermissionService.addPermissions(modification, userId);
         }
@@ -456,8 +458,8 @@ public class NetworkModificationController {
     @GetMapping(value = "/network-modifications/metadata", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get modifications metadata")
     @ApiResponse(responseCode = "200", description = "List of metadata used to describe modification elements")
-    public ResponseEntity<List<ModificationMetadata>> getModificationsBaseInfos(@RequestParam("ids") List<UUID> ids) {
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(networkModificationService.getModificationsBaseInfos(ids));
+    public ResponseEntity<List<ModificationMetadata>> getModificationsMetadata(@RequestParam("ids") List<UUID> ids) {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(networkModificationService.getModificationsMetadata(ids));
     }
 
     @DeleteMapping(value = "/network-modifications/index")

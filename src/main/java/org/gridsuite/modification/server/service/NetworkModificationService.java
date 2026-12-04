@@ -163,8 +163,9 @@ public class NetworkModificationService {
         return networkModificationRepository.getAllChildrenUuids(compositeModificationUuids);
     }
 
-    public ModificationInfos getNetworkModification(UUID networkModificationUuid) {
-        ModificationInfos modification = networkModificationRepository.getModificationInfo(networkModificationUuid);
+    public ModificationInfos getNetworkModification(UUID networkModificationUuid, boolean onlyBaseInfos) {
+        ModificationInfos modification = onlyBaseInfos ?
+            networkModificationRepository.getBaseModificationInfos(networkModificationUuid) : networkModificationRepository.getModificationInfo(networkModificationUuid);
         modificationFilterNameService.addFilterNames(modification);
         return modification;
     }
@@ -445,6 +446,11 @@ public class NetworkModificationService {
     public void restoreNetworkModifications(UUID groupUuid, @NonNull List<UUID> modificationUuids) {
         networkModificationRepository.restoreNetworkModifications(modificationUuids,
             networkModificationRepository.getModificationsCount(groupUuid, false));
+    }
+
+    @Transactional
+    public UUID createRawNetworkModification(@NonNull ModificationInfos modificationInfo) {
+        return modificationRepository.save(ModificationEntity.fromDTO(modificationInfo)).getId();
     }
 
     public CompletableFuture<NetworkModificationsResult> createNetworkModification(@NonNull UUID groupUuid, @NonNull ModificationInfos modificationInfo,
@@ -770,8 +776,8 @@ public class NetworkModificationService {
         deleteSharingLinks(groupUuid, deletedReferences, userId);
     }
 
-    public List<ModificationMetadata> getModificationsBaseInfos(List<UUID> ids) {
-        return networkModificationRepository.getModificationsBaseInfos(ids);
+    public List<ModificationMetadata> getModificationsMetadata(List<UUID> ids) {
+        return networkModificationRepository.getModificationsMetadata(ids);
     }
 
     public static String escapeLucene(String s) {

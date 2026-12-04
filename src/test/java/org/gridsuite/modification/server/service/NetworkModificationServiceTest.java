@@ -67,6 +67,27 @@ class NetworkModificationServiceTest {
     private NotificationService notificationService;
 
     @Test
+    void shouldStoreRawModificationWithoutGroup() {
+        Set<UUID> existingModificationUuids = modificationRepository.findAll().stream()
+                .map(ModificationEntity::getId).collect(Collectors.toSet());
+        Set<UUID> existingGroupUuids = Set.copyOf(networkModificationService.getModificationGroups());
+        LoadModificationInfos modificationInfo = dummyModification(UUID.randomUUID(), "rawLoad");
+
+        UUID modificationUuid = networkModificationService.createRawNetworkModification(modificationInfo);
+
+        List<ModificationEntity> savedModifications = modificationRepository.findAll().stream()
+                .filter(entity -> !existingModificationUuids.contains(entity.getId())).toList();
+        assertEquals(1, savedModifications.size());
+        ModificationEntity savedModification = savedModifications.getFirst();
+        assertEquals(modificationUuid, savedModification.getId());
+        assertNull(savedModification.getContainer());
+        assertNotEquals(modificationInfo.getUuid(), savedModification.getId());
+        LoadModificationInfos savedInfos = (LoadModificationInfos) networkModificationRepository.getModificationInfo(savedModification.getId());
+        assertEquals("rawLoad", savedInfos.getEquipmentId());
+        assertEquals(existingGroupUuids, Set.copyOf(networkModificationService.getModificationGroups()));
+    }
+
+    @Test
     void shouldMoveModificationOutOfCompositeContainerWhenStashed() {
         UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID())));
         UUID groupUuid = UUID.randomUUID();

@@ -903,6 +903,14 @@ public class NetworkModificationRepository {
         return getModificationInfoNonTransactional(modificationUuid);
     }
 
+    @Transactional(readOnly = true)
+    public ModificationInfos getBaseModificationInfos(UUID modificationUuid) {
+        return modificationRepository.findMetadataByIdIn(List.of(modificationUuid)).stream()
+                .findFirst()
+                .orElseThrow(() -> getModificationNotFoundException(modificationUuid))
+                .toBaseModificationInfos();
+    }
+
     private ModificationInfos getModificationInfoNonTransactional(UUID modificationUuid) {
         return toModificationsInfosWithApplicabilities(getModificationEntity(modificationUuid));
     }
@@ -1444,7 +1452,7 @@ public class NetworkModificationRepository {
     }
 
     @Transactional(readOnly = true)
-    public List<ModificationMetadata> getModificationsBaseInfos(List<UUID> uuids) {
+    public List<ModificationMetadata> getModificationsMetadata(List<UUID> uuids) {
         return modificationRepository.findBaseByIdIn(uuids).stream()
             .map(ModificationEntity::toModificationMetadata)
             .toList();
