@@ -37,6 +37,7 @@ public class RawModificationController {
     @Operation(summary = "Create a network modification")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The network modification was created")})
     public ResponseEntity<UUID> createNetworkModification(@RequestBody ModificationInfos modificationInfo) {
+        networkModificationService.checkNetworkModification(modificationInfo);
         return ResponseEntity.ok(networkModificationService.createRawNetworkModification(modificationInfo));
     }
 }
