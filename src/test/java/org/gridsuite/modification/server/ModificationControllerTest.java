@@ -57,6 +57,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
+import org.mockito.Mockito;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -74,6 +75,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.gridsuite.modification.ModificationType.*;
 import static org.gridsuite.modification.dto.OperationalLimitsGroupInfos.Applicability.SIDE1;
 import static org.gridsuite.modification.dto.OperationalLimitsGroupInfos.Applicability.SIDE2;
@@ -89,11 +91,10 @@ import static org.gridsuite.modification.server.utils.TestUtils.runRequestAsync;
 import static org.gridsuite.modification.server.utils.assertions.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -562,16 +563,11 @@ class ModificationControllerTest {
         assertEquals(1, modifications.size());
         assertEquals(true, modifications.getFirst().getActivated());
 
-        ModificationInfos metadata = new ModificationInfos();
-        metadata.setType(LINE_MODIFICATION);
-        metadata.setActivated(false);
         String uuidString = modifications.getFirst().getUuid().toString();
-        mockMvc.perform(put(URI_NETWORK_MODIF_BASE)
-                .queryParam("groupUuid", TEST_GROUP_ID.toString())
-                .queryParam("uuids", uuidString)
-                .queryParam(HEADER_USER_ID, "userId")
-                .content(mapper.writeValueAsString(metadata))
+        mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/activation")
+                .content(mapper.writeValueAsString(List.of(uuidString)))
                 .contentType(MediaType.APPLICATION_JSON)
+                .queryParam("active", "false")
                 .header(HEADER_USER_ID, TEST_USER_ID)
         ).andExpect(status().isOk());
         assertEquals(false, modificationRepository.getModifications(TEST_GROUP_ID, true).getFirst().getActivated());
@@ -585,7 +581,8 @@ class ModificationControllerTest {
 
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/root-network-applicability")
                 .header(HEADER_USER_ID, TEST_USER_ID)
-                .queryParam("uuids", deactivatedUuid.toString())
+                .content(mapper.writeValueAsString(List.of(deactivatedUuid)))
+                .contentType(MediaType.APPLICATION_JSON)
                 .queryParam("rootNetworkTag", ROOT_NETWORK_TAG)
                 .queryParam("applicable", "false")
         ).andExpect(status().isOk());
@@ -612,7 +609,8 @@ class ModificationControllerTest {
         UUID modificationUuid = modifications.getFirst().getUuid();
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/root-network-applicability")
                 .header(HEADER_USER_ID, TEST_USER_ID)
-                .queryParam("uuids", modificationUuid.toString())
+                .content(mapper.writeValueAsString(List.of(modificationUuid)))
+                .contentType(MediaType.APPLICATION_JSON)
                 .queryParam("rootNetworkTag", ROOT_NETWORK_TAG)
                 .queryParam("applicable", "false")
         ).andExpect(status().isOk());
@@ -670,10 +668,13 @@ class ModificationControllerTest {
 
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/root-network-applicability")
                 .header(HEADER_USER_ID, TEST_USER_ID)
-                .queryParam("uuids", modifications.getFirst().getUuid().toString())
+                .content(mapper.writeValueAsString(List.of(modifications.getFirst().getUuid())))
+                .contentType(MediaType.APPLICATION_JSON)
                 .queryParam("rootNetworkTag", "TOO_LONG")
                 .queryParam("applicable", "false")
-        ).andExpect(status().isBadRequest());
+        ).andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.businessErrorCode").value(ROOT_NETWORK_TAG_TOO_LONG.value()))
+            .andExpect(jsonPath("$.businessErrorValues.maxLength").value(ModificationEntity.ROOT_NETWORK_TAG_MAX_LENGTH));
     }
 
     @Test
@@ -709,16 +710,14 @@ class ModificationControllerTest {
     @Test
     void testUpdateModificationActivation() {
         // create a composite modification and set all its metadata fields
-        UUID compositeUuid = modificationRepository.createNetworkCompositeModification(List.of(), "", List.of());
+        UUID compositeUuid = modificationRepository.createCompositeModificationByCopying("", List.of(), List.of());
         assertEquals(true, modificationRepository.getModificationInfo(compositeUuid).getActivated());
 
         // update activation
-        modificationRepository.updateModificationActivation(List.of(compositeUuid), CompositeModificationInfos.builder().activated(false).build());
+        modificationRepository.updateModificationActivation(List.of(compositeUuid), false);
         assertEquals(false, modificationRepository.getModificationInfo(compositeUuid).getActivated());
-
-        // update activation without providing value
-        modificationRepository.updateModificationActivation(List.of(compositeUuid), CompositeModificationInfos.builder().build());
-        assertEquals(false, modificationRepository.getModificationInfo(compositeUuid).getActivated());
+        modificationRepository.updateModificationActivation(List.of(compositeUuid), true);
+        assertEquals(true, modificationRepository.getModificationInfo(compositeUuid).getActivated());
     }
 
     @Test
@@ -2465,6 +2464,53 @@ class ModificationControllerTest {
             assertEquals(referencedLoadModificationInfo.getUuid(), reference.referencedId());
             assertNull(reference.containerId());
         }
+    }
+
+    @Test
+    void testModificationSharingLinkCreation() throws Exception {
+        UUID sharedModificationUuid = createSomeSwitchModifications(TEST_GROUP2_ID, 1).getFirst().getUuid();
+        ModificationInfos referenceInfo = ModificationReferenceInfos.builder()
+            .referenceType(ModificationReferenceInfos.Type.ELEMENTARY)
+            .referencedId(sharedModificationUuid)
+            .stashed(false)
+            .build();
+        UUID referenceUuid = modificationRepository.saveModifications(TEST_GROUP_ID, List.of(ModificationEntity.fromDTO(referenceInfo))).getFirst().getUuid();
+        ModificationReferenceData modificationReferenceData = new ModificationReferenceData(referenceUuid, sharedModificationUuid, null);
+
+        // Create
+        mockMvc.perform(post("/v1/groups/sharing-links")
+                .header(HEADER_USER_ID, TEST_USER_ID)
+                .content(mapper.writeValueAsString(List.of(TEST_GROUP_ID)))
+                .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+        verify(notificationService, times(1)).emitSharingLinksChanged(SharingLinkAction.CREATE, TEST_GROUP_ID, List.of(modificationReferenceData), TEST_USER_ID);
+
+        Mockito.clearInvocations(notificationService);
+        // nothing is sent when no reference is involved
+        mockMvc.perform(post("/v1/groups/sharing-links")
+                .header(HEADER_USER_ID, TEST_USER_ID)
+                .content(mapper.writeValueAsString(List.of(TEST_GROUP2_ID)))
+                .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+        verify(notificationService, never()).emitSharingLinksChanged(any(), any(), any(), any());
+
+        // Recreate
+        mockMvc.perform(post("/v1/groups/sharing-links")
+                .header(HEADER_USER_ID, TEST_USER_ID)
+                .queryParam("recreate", "true")
+                .content(mapper.writeValueAsString(List.of(TEST_GROUP_ID)))
+                .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+        verify(notificationService, times(1)).emitSharingLinksChanged(SharingLinkAction.RECREATE, TEST_GROUP_ID, List.of(modificationReferenceData), TEST_USER_ID);
+
+        Mockito.clearInvocations(notificationService);
+        mockMvc.perform(post("/v1/groups/sharing-links")
+                .header(HEADER_USER_ID, TEST_USER_ID)
+                .queryParam("recreate", "true")
+                .content(mapper.writeValueAsString(List.of(TEST_GROUP2_ID)))
+                .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+        verify(notificationService, never()).emitSharingLinksChanged(any(), any(), any(), any());
     }
 
     @Test

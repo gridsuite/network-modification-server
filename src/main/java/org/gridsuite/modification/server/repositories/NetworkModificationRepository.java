@@ -88,7 +88,7 @@ public class NetworkModificationRepository {
     private final ModificationApplicationInfosService modificationApplicationInfosService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NetworkModificationRepository.class);
-    public static final String MODIFICATION_ID = "modificationId";
+    private static final String MODIFICATION_ID = "modificationId";
     private static final String CONTAINER_ID = "containerId";
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -141,7 +141,7 @@ public class NetworkModificationRepository {
             Map.of(CONTAINER_ID, containerId, "containerType", containerTypeName));
     }
 
-    public NetworkModificationServerException getModificationNotFoundException(UUID modificationId) {
+    private NetworkModificationServerException getModificationNotFoundException(UUID modificationId) {
         return new NetworkModificationServerException(MODIFICATION_NOT_FOUND,
             String.format(MODIFICATION_NOT_FOUND.messageTemplate(), modificationId), Map.of(MODIFICATION_ID, modificationId.toString()));
     }
@@ -185,7 +185,7 @@ public class NetworkModificationRepository {
     }
 
     @Transactional
-    public UUID createNetworkCompositeModification(@NonNull List<UUID> modificationUuids, @NonNull String name, @NonNull Collection<String> rootNetworkTags) {
+    public UUID createCompositeModificationByCopying(@NonNull String name, @NonNull List<UUID> modificationUuids, @NonNull Collection<String> rootNetworkTags) {
         CompositeModificationInfos compositeInfos = CompositeModificationInfos.builder().modificationsInfos(List.of()).name(name).build();
         CompositeModificationEntity compositeEntity = (CompositeModificationEntity) ModificationEntity.fromDTO(compositeInfos);
         List<ModificationEntity> copyEntities = copyModificationsWithReferenceResolution(modificationUuids);
@@ -204,7 +204,7 @@ public class NetworkModificationRepository {
      * @return the modification references among the previous content, deleted
      */
     @Transactional
-    public List<ModificationReferenceData> replaceCompositeModification(@NonNull UUID compositeUuid, @NonNull String name, @NonNull List<UUID> modificationUuids) {
+    public List<ModificationReferenceData> replaceCompositeModification(@NonNull UUID compositeUuid, @NonNull String name, String description, @NonNull List<UUID> modificationUuids) {
         CompositeModificationEntity compositeEntity = compositeModificationRepository.findById(compositeUuid)
                 .orElseThrow(() -> getModificationNotFoundException(compositeUuid));
 
@@ -215,7 +215,11 @@ public class NetworkModificationRepository {
         copyEntities.forEach(copy -> setTreeDefaultApplicabilitiesIfMissing(copy, rootNetworkTags));
         List<ModificationEntity> previousModifications = compositeEntity.getModifications();
         compositeEntity.setModifications(copyEntities);
-        compositeEntity.updateNameAndDescription(ModificationMetadata.builder().name(name).build());
+        ModificationMetadata.ModificationMetadataBuilder builder = ModificationMetadata.builder().name(name);
+        if (description != null) {
+            builder.description(description);
+        }
+        compositeEntity.updateNameAndDescription(builder.build());
         //Delete previously held modifications
         return deleteModifications(previousModifications);
     }
@@ -1055,7 +1059,7 @@ public class NetworkModificationRepository {
     }
 
     @Transactional(readOnly = true)
-    public List<UUID> findAllChildrenUuids(@NonNull List<UUID> compositeUuids) {
+    public List<UUID> getAllChildrenUuids(@NonNull List<UUID> compositeUuids) {
         return compositeUuids.stream().flatMap(uuid -> modificationRepository.findAllChildrenUuids(uuid).stream()).toList();
     }
 
@@ -1213,11 +1217,8 @@ public class NetworkModificationRepository {
     }
 
     @Transactional
-    public void updateModificationActivation(@NonNull List<UUID> modificationUuids, @NonNull ModificationInfos metadata) {
-        if (metadata.getActivated() == null) {
-            return;
-        }
-        modificationRepository.findAllByIdIn(modificationUuids).forEach(m -> m.setActivated(metadata.getActivated()));
+    public void updateModificationActivation(@NonNull List<UUID> modificationUuids, boolean active) {
+        modificationRepository.findAllByIdIn(modificationUuids).forEach(m -> m.setActivated(active));
     }
 
     /**
@@ -1335,17 +1336,23 @@ public class NetworkModificationRepository {
     }
 
     /**
-     * Drops the applicability entries of {@code tags} for the modifications the given groups own. A shared
-     * modification is left alone: another group may still name a root network with one of those tags.
+     * Drops the applicability entries of {@code tags}:
+     * <ul>
+     *     <li>for every modification the given groups own, the content of their composites included;</li>
+     *     <li>for the given modifications, and the content of those that are composites.</li>
+     * </ul>
+     * A shared modification they refer to is left alone: another group may still name a root network with one of those
+     * tags.
      */
     @Transactional
-    public void deleteRootNetworkTags(@NonNull List<UUID> groupUuids, @NonNull List<String> tags) {
+    public void deleteRootNetworkTags(@NonNull List<UUID> groupUuids, @NonNull List<UUID> modificationUuids, @NonNull List<String> tags) {
         if (tags.isEmpty()) {
             return;
         }
-        List<UUID> ownedUuids = getContainedModificationUuidsNonTransactional(groupUuids);
-        if (!ownedUuids.isEmpty()) {
-            modificationRepository.deleteRootNetworkApplicabilities(ownedUuids, tags);
+        List<UUID> modificationTreesUuids = ListUtils.union(modificationUuids,
+                getContainedModificationUuidsNonTransactional(ListUtils.union(groupUuids, modificationUuids)));
+        if (!modificationTreesUuids.isEmpty()) {
+            modificationRepository.deleteRootNetworkApplicabilities(modificationTreesUuids, tags);
         }
     }
 
@@ -1450,20 +1457,9 @@ public class NetworkModificationRepository {
 
     @Transactional(readOnly = true)
     public List<ModificationMetadata> getModificationsBaseInfos(List<UUID> uuids) {
-        // TODO remove when name attribute moved into ModificationEntity
-        List<ModificationMetadata> modificationsMetadata =
-            compositeModificationRepository.findAllById(uuids)
-                .stream()
-                .map(CompositeModificationEntity::toModificationMetadata)
-                .collect(Collectors.toCollection(ArrayList::new));
-
-        // custom query to read only the required fields (metadata)
-        modificationsMetadata.addAll(modificationRepository.findBaseByIdIn(uuids).stream()
-            .filter(m -> !m.isComposite()) // To be removed see TODO below
-            .map(m -> m.toModificationMetadata())
-            .toList());
-
-        return modificationsMetadata;
+        return modificationRepository.findBaseByIdIn(uuids).stream()
+            .map(ModificationEntity::toModificationMetadata)
+            .toList();
     }
 
     /**
@@ -1679,8 +1675,8 @@ public class NetworkModificationRepository {
      * @return the reference left in place of the composite modification
      */
     @Transactional
-    public ModificationReferenceData extractCompositeModificationToShare(@NonNull UUID groupUuid, @NonNull UUID modificationUuid, String name, String description) {
-        getModificationGroup(groupUuid); // check if group exists
+    public ModificationReferenceData shareCompositeModification(@NonNull UUID groupUuid, @NonNull UUID modificationUuid, String name, String description) {
+        ModificationGroupEntity groupEntity = getModificationGroup(groupUuid);
         ModificationEntity modificationEntity = getModificationEntity(modificationUuid);
         if (!(modificationEntity instanceof CompositeModificationEntity compositeEntity)) {
             String expectedType = ModificationType.COMPOSITE_MODIFICATION.name();
@@ -1702,8 +1698,7 @@ public class NetworkModificationRepository {
         // the reference takes the place - and the order - of the shared composite modification
         containerEntity.addModification(referenceEntity, compositeEntity.getModificationsOrder());
         containerEntity.removeModifications(List.of(modificationUuid));
-        compositeEntity.setContainer(null);
-        compositeEntity.setModificationsOrder(0);
+        groupEntity.detachModifications(List.of(compositeEntity));
         compositeEntity.updateNameAndDescription(ModificationMetadata.builder().name(name).description(description).build());
         return new ModificationReferenceData(referenceEntity.getId(), modificationUuid,
             containerEntity.isComposite() ? containerEntity.getId() : null);
@@ -1776,7 +1771,7 @@ public class NetworkModificationRepository {
     }
 
     @Transactional
-    public CompositeModificationEntity assembleNetworkModificationsIntoNewComposite(List<UUID> assembledModificationsUuids) {
+    public UUID createCompositeModificationByAssembling(List<UUID> assembledModificationsUuids) {
         final UUID firstModifUuid = assembledModificationsUuids.getFirst();
         final ModificationEntity firstModificationEntity = getModificationEntity(firstModifUuid);
         final int targetIndex = firstModificationEntity.getModificationsOrder();
@@ -1834,6 +1829,6 @@ public class NetworkModificationRepository {
             mods.add(targetIndex, newLeaf);
             targetComposite.setModifications(mods);
         }
-        return modificationRepository.save(newLeaf);
+        return modificationRepository.save(newLeaf).getId();
     }
 }

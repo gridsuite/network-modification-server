@@ -736,7 +736,7 @@ class CompositeControllerTest {
     }
 
     @Test
-    void testUpdateNetworkCompositeModificationName() throws Exception {
+    void testUpdateCompositeModificationName() throws Exception {
         List<ModificationInfos> modificationList = createSomeSwitchModifications(TEST_GROUP_ID, 1);
         assertEquals(1, networkModificationRepository.getModifications(TEST_GROUP_ID, true).size());
 
@@ -771,7 +771,7 @@ class CompositeControllerTest {
     }
 
     @Test
-    void testUpdateNetworkCompositeModificationForbiddenOnSharedComposite() throws Exception {
+    void testUpdateCompositeModificationForbiddenOnSharedComposite() throws Exception {
         List<ModificationInfos> modificationList = createSomeSwitchModifications(TEST_GROUP_ID, 2);
         List<UUID> modificationUuids = modificationList.stream().map(ModificationInfos::getUuid).toList();
         MvcResult mvcResult = mockMvc.perform(post(URI_COMPOSITE_NETWORK_MODIF_BASE).queryParam("rootNetworkTags", "PH1").queryParam("name", "composite name 1")
@@ -798,7 +798,7 @@ class CompositeControllerTest {
     }
 
     @Test
-    void testUpdateNetworkCompositeModification() throws Exception {
+    void testUpdateCompositeModification() throws Exception {
         // Insert some switch modifications in the group
         int modificationsNumber = 3;
         List<ModificationInfos> modificationList = createSomeSwitchModifications(TEST_GROUP_ID, modificationsNumber);
@@ -835,7 +835,7 @@ class CompositeControllerTest {
     }
 
     @Test
-    void testUpdateNetworkCompositeModificationWithNonexistentUuid() throws Exception {
+    void testUpdateCompositeModificationWithNonexistentUuid() throws Exception {
         // Try to update a composite modification that doesn't exist
         UUID nonExistentUuid = UUID.randomUUID();
         List<UUID> modificationUuids = List.of(UUID.randomUUID());
@@ -848,7 +848,7 @@ class CompositeControllerTest {
     }
 
     @Test
-    void testUpdateNetworkCompositeModificationWithEmptyList() throws Exception {
+    void testUpdateCompositeModificationWithEmptyList() throws Exception {
         // Create a composite modification with some modifications
         List<ModificationInfos> modificationList = createSomeSwitchModifications(TEST_GROUP_ID, 2);
         List<UUID> modificationUuids = modificationList.stream().map(ModificationInfos::getUuid).toList();
@@ -1146,14 +1146,6 @@ class CompositeControllerTest {
                 .andExpect(status().isOk());
         assertReferenceNotification(SharingLinkAction.DELETE, duplicatedGroupUuid, "user4",
                 List.of(new ModificationReferenceData(duplicatedReferenceUuid, sharedModificationUuid, null)));
-
-        // nothing is sent when no reference is involved
-        mockMvc.perform(post("/v1/groups/sharing-links")
-                .header(HEADER_USER_ID, "user1")
-                .content(mapper.writeValueAsString(List.of(TEST_GROUP2_ID)))
-                .contentType(MediaType.APPLICATION_JSON))
-            .andExpect(status().isOk());
-        assertNull(output.receive(1000, compositeReferenceDestination));
     }
 
     private void assertReferenceNotification(SharingLinkAction action, UUID groupUuid, String userId, List<ModificationReferenceData> expectedReferences) throws Exception {
@@ -1354,6 +1346,26 @@ class CompositeControllerTest {
         assertEquals(List.of(Map.of("PH1", true, "PH2", true)), networkModificationRepository.getModifications(compositeUuid, true).stream()
                         .map(ModificationInfos::getApplicabilityByRootNetworkTag).toList(),
                 "The new content is associated with every root network the composite is, applicable on all of them");
+    }
+
+    @Test
+    void testDeleteRootNetworkTagsOfAComposite() throws Exception {
+        List<ModificationInfos> modificationList = createSomeSwitchModifications(TEST_GROUP_ID, 1);
+        UUID compositeUuid = mapper.readValue(mockMvc.perform(post(URI_COMPOSITE_NETWORK_MODIF_BASE + "/")
+                        .content(mapper.writeValueAsString(List.of(modificationList.getFirst().getUuid())))
+                        .header(HEADER_USER_ID, "user1")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), new TypeReference<>() { });
+        networkModificationRepository.updateRootNetworkApplicability(List.of(compositeUuid), "PH1", false);
+        networkModificationRepository.updateRootNetworkApplicability(List.of(compositeUuid), "PH2", false);
+
+        mockMvc.perform(delete(URI_NETWORK_MODIF_BASE + "/root-network-tag")
+                        .queryParam("uuids", compositeUuid.toString())
+                        .queryParam("rootNetworkTags", "PH1"))
+                .andExpect(status().isOk());
+
+        assertEquals(Map.of("PH2", false), networkModificationRepository.getModificationInfo(compositeUuid).getApplicabilityByRootNetworkTag(),
+                "A modification given by its uuid loses the deleted root network tag, and only that one");
     }
 
     @Test

@@ -10,7 +10,10 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.StaticVarCompensator;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
-import org.gridsuite.modification.dto.*;
+import org.gridsuite.modification.dto.FreePropertyInfos;
+import org.gridsuite.modification.dto.ModificationInfos;
+import org.gridsuite.modification.dto.StaticVarCompensatorCreationInfos;
+import org.gridsuite.modification.dto.VoltageRegulationType;
 import org.gridsuite.modification.error.NetworkModificationException;
 import org.gridsuite.modification.error.NetworkModificationExceptionType;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
@@ -22,7 +25,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static com.powsybl.iidm.network.StaticVarCompensator.RegulationMode.VOLTAGE;
@@ -94,21 +96,6 @@ class StaticVarCompensatorCreationInNodeBreakerTest extends AbstractNetworkModif
                 .regulatingTerminalVlId("v1")
                 .voltageRegulationType(VoltageRegulationType.DISTANT)
                 .build();
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        assertNotNull(getNetwork().getStaticVarCompensator("idStaticVarCompensator1"));
-        assertEquals(1, getNetwork().getVoltageLevel("v2").getStaticVarCompensatorStream()
-                .filter(transformer -> transformer.getId().equals("idStaticVarCompensator1")).count());
-        assertEquals(PROPERTY_VALUE, getNetwork().getStaticVarCompensator("idStaticVarCompensator1").getProperty(PROPERTY_NAME));
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        assertNull(getNetwork().getStaticVarCompensator("idStaticVarCompensator2"));
-        assertEquals(0, getNetwork().getVoltageLevel("v2").getStaticVarCompensatorStream()
-                .filter(transformer -> transformer.getId().equals("idStaticVarCompensator2")).count());
     }
 
     @Test
@@ -319,19 +306,4 @@ class StaticVarCompensatorCreationInNodeBreakerTest extends AbstractNetworkModif
 
     }
 
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("STATIC_VAR_COMPENSATOR_CREATION", modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() {
-        });
-        assertEquals("idStaticVarCompensator1", updatedValues.get("equipmentId"));
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("STATIC_VAR_COMPENSATOR_CREATION", modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() {
-        });
-        assertEquals("idStaticVarCompensator1Edited", updatedValues.get("equipmentId"));
-    }
 }
