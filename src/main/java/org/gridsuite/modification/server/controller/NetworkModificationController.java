@@ -220,13 +220,13 @@ public class NetworkModificationController {
     }
 
     @GetMapping(value = "/network-modifications/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Get a full network modification, or only its metadata if requested")
+    @Operation(summary = "Get a full network modification, or only its base information if requested")
     @ApiResponse(responseCode = "200", description = "The network modifications were returned")
     public ResponseEntity<ModificationInfos> getNetworkModification(
             @Parameter(description = "Network modification UUID") @PathVariable("uuid") UUID networkModificationUuid,
-            @Parameter(description = "Only metadata") @RequestParam(name = "onlyMetadata", required = false, defaultValue = "false") Boolean onlyMetadata,
+            @Parameter(description = "Only base information") @RequestParam(name = "onlyBaseInfos", required = false, defaultValue = "false") Boolean onlyBaseInfos,
             @RequestHeader(name = HEADER_USER_ID, required = false) String userId) {
-        ModificationInfos modification = networkModificationService.getNetworkModification(networkModificationUuid, onlyMetadata);
+        ModificationInfos modification = networkModificationService.getNetworkModification(networkModificationUuid, onlyBaseInfos);
         if (userId != null) {
             modificationPermissionService.addPermissions(modification, userId);
         }
@@ -457,8 +457,8 @@ public class NetworkModificationController {
     @GetMapping(value = "/network-modifications/metadata", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get modifications metadata")
     @ApiResponse(responseCode = "200", description = "List of metadata used to describe modification elements")
-    public ResponseEntity<List<ModificationMetadata>> getModificationsBaseInfos(@RequestParam("ids") List<UUID> ids) {
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(networkModificationService.getModificationsBaseInfos(ids));
+    public ResponseEntity<List<ModificationMetadata>> getModificationsMetadata(@RequestParam("ids") List<UUID> ids) {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(networkModificationService.getModificationsMetadata(ids));
     }
 
     @DeleteMapping(value = "/network-modifications/index")

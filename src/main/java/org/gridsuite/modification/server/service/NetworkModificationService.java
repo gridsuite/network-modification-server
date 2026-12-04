@@ -167,9 +167,9 @@ public class NetworkModificationService {
         return networkModificationRepository.getAllChildrenUuids(compositeModificationUuids);
     }
 
-    public ModificationInfos getNetworkModification(UUID networkModificationUuid, boolean onlyMetadata) {
-        ModificationInfos modification = onlyMetadata ?
-            networkModificationRepository.getModificationMetadataInfo(networkModificationUuid) : networkModificationRepository.getModificationInfo(networkModificationUuid);
+    public ModificationInfos getNetworkModification(UUID networkModificationUuid, boolean onlyBaseInfos) {
+        ModificationInfos modification = onlyBaseInfos ?
+            networkModificationRepository.getBaseModificationInfos(networkModificationUuid) : networkModificationRepository.getModificationInfo(networkModificationUuid);
         modificationFilterNameService.addFilterNames(modification);
         return modification;
     }
@@ -780,8 +780,8 @@ public class NetworkModificationService {
         deleteSharingLinks(groupUuid, deletedReferences, userId);
     }
 
-    public List<ModificationMetadata> getModificationsBaseInfos(List<UUID> ids) {
-        return networkModificationRepository.getModificationsBaseInfos(ids);
+    public List<ModificationMetadata> getModificationsMetadata(List<UUID> ids) {
+        return networkModificationRepository.getModificationsMetadata(ids);
     }
 
     public static String escapeLucene(String s) {
