@@ -901,7 +901,10 @@ public class NetworkModificationRepository {
 
     @Transactional(readOnly = true)
     public ModificationInfos getBaseModificationInfos(UUID modificationUuid) {
-        return getModificationEntity(modificationUuid).toBaseModificationInfos();
+        return modificationRepository.findMetadataByIdIn(List.of(modificationUuid)).stream()
+                .findFirst()
+                .orElseThrow(() -> getModificationNotFoundException(modificationUuid))
+                .toBaseModificationInfos();
     }
 
     private ModificationInfos getModificationInfoNonTransactional(UUID modificationUuid) {
