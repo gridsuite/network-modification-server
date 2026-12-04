@@ -1,6 +1,6 @@
 # Recherche de modifications : conception et limites
 
-POC GRD-5734. Le besoin : retrouver, parmi des hypothèses (modifications), celles qui agissent sur des ouvrages et,
+Le besoin : retrouver, parmi des hypothèses (modifications), celles qui agissent sur des ouvrages et,
 si on le précise, sur certains de leurs attributs. Par exemple :
 
 - les hypothèses qui ciblent la consommation `ABC` ;
@@ -179,7 +179,7 @@ l'on remonte plus que ce que l'hypothèse fait vraiment :
 | Une collection modifiée (limites, propriétés) | une seule limite changée suffit pour `operationalLimitsGroups` | la collection compte en bloc : on ne peut pas chercher `permanentLimit` seul |
 
 Le premier cas est le plus visible : dans l'échantillon de test, 4 hypothèses (2 scalings, un dispatch, un script)
-remontent à chaque recherche. C'est le prix d'un POC réduit au plus simple. Chaque type traité ensuite les fera
+remontent à chaque recherche. C'est le prix d'un périmètre réduit au plus simple. Chaque type traité ensuite les fera
 passer en `DIRECT` ou `POTENTIAL`.
 
 ### Couvre-t-on bien tous les attributs ?
@@ -200,7 +200,7 @@ Ce qui peut encore échapper :
 | Un champ édité par filtre absent de la table d'alias d'`AttributeNames` | un nouveau `GeneratorField` garde son nom d'énumération et ne correspond à rien | un test qui vérifie que chaque valeur des énumérations `XxxField` a un alias |
 | Le vocabulaire : on cherche avec les noms des champs du DTO (`targetP`, `voltageSetpoint`), pas ceux d'iidm ni de l'IHM | | à traduire côté IHM, ou une table de correspondance |
 
-Ces 2 tests ne sont pas écrits dans le POC.
+Ces 2 tests ne sont pas encore écrits.
 
 ### Les limites de l'index
 

@@ -10,7 +10,7 @@
 | `large-dataset.json.gz` | l'échantillon : 9 533 hypothèses, ~20 000 modifications élémentaires |
 | `create_filters.py` | crée dans le filter-server les 3 filtres qu'utilise l'échantillon |
 | `load_modifications.py` | crée l'échantillon sur un network-modification-server, autant de fois que voulu |
-| `measure_search.py` | chronomètre 6 recherches, dont les 2 cas de l'US |
+| `measure_search.py` | chronomètre 6 recherches, dont les 2 cas du besoin |
 | `monitor_resources.py` | relève le CPU et la RAM du serveur et de PostgreSQL pendant une commande |
 | `LargeDataset` (Java) | génère l'échantillon. `LargeDatasetGenerator` le réécrit, à lancer à la main |
 | `LargeDatasetSearchTest` (Java) | vérifie les résultats de la recherche sur l'échantillon |
@@ -81,7 +81,6 @@ courant. Le relancer en ajoute d'autres. Chaque création remplit aussi l'index 
 ```
 
 Le script cherche parmi toutes les hypothèses de `uuids.txt`, ou parmi les `--count` premières. Il fait 6 recherches,
-les 2 cas de l'US d'abord :
 
 | Recherche | Critères |
 |---|---|
