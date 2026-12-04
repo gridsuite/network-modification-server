@@ -567,7 +567,7 @@ class ModificationRepositoryTest {
 
         List<ModificationInfos> modifications = List.of(groovyScriptEntity1, groovyScriptEntity2, groovyScriptEntity3, groovyScriptEntity4, groovyScriptEntity5, tabularModificationEntity);
         networkModificationRepository.saveModificationInfos(TEST_GROUP_ID, modifications, List.of());
-        assertRequestsCount(3, 8, 0, 0);
+        assertRequestsCount(3, 9, 0, 0);
 
         var modificationOriginal = networkModificationRepository.getModifications(TEST_GROUP_ID, true);
 

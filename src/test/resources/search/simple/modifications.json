@@ -1,0 +1,91 @@
+[
+  {
+    "type": "LINE_MODIFICATION",
+    "description": "#0 modification de r et x de la ligne LINE_1 -> DIRECT [LINE_1] ; avec attributs : DIRECT [LINE_1] (x)",
+    "equipmentId": "LINE_1",
+    "r": { "value": 2.0, "op": "SET" },
+    "x": { "value": 20.0, "op": "SET" }
+  },
+  {
+    "type": "TWO_WINDINGS_TRANSFORMER_MODIFICATION",
+    "description": "#1 modification du transfo TWT_1 -> aucun resultat ; avec attributs : aucun resultat",
+    "equipmentId": "TWT_1",
+    "ratedU1": { "value": 400.0, "op": "SET" }
+  },
+  {
+    "type": "TABULAR_MODIFICATION",
+    "description": "#2 tabulaire de 3 lignes dont LINE_1 (r seulement) -> DIRECT [LINE_1] ; avec attributs : aucun resultat",
+    "modificationType": "LINE_MODIFICATION",
+    "csvFilename": "lines.csv",
+    "modifications": [
+      { "type": "LINE_MODIFICATION", "equipmentId": "LINE_1", "r": { "value": 3.0, "op": "SET" } },
+      { "type": "LINE_MODIFICATION", "equipmentId": "LINE_2", "r": { "value": 3.0, "op": "SET" } },
+      { "type": "LINE_MODIFICATION", "equipmentId": "LINE_3", "r": { "value": 3.0, "op": "SET" } }
+    ]
+  },
+  {
+    "type": "COMPOSITE_MODIFICATION",
+    "name": "composite groupe + charge",
+    "description": "#3 composite contenant GEN_1 (targetP) et LOAD_1 -> DIRECT [GEN_1] ; avec attributs : DIRECT [GEN_1] (targetP)",
+    "modificationsInfos": [
+      { "type": "GENERATOR_MODIFICATION", "equipmentId": "GEN_1", "targetP": { "value": 300.0, "op": "SET" } },
+      { "type": "LOAD_MODIFICATION", "equipmentId": "LOAD_1", "p0": { "value": 50.0, "op": "SET" } }
+    ]
+  },
+  {
+    "type": "GENERATOR_MODIFICATION",
+    "description": "#4 modification du groupe GEN_2 -> aucun resultat ; avec attributs : aucun resultat",
+    "equipmentId": "GEN_2",
+    "targetP": { "value": 120.0, "op": "SET" }
+  },
+  {
+    "type": "MODIFICATION_BY_ASSIGNMENT",
+    "description": "#5 affectation de targetP via un filtre liste [GEN_1, GEN_3] -> DIRECT [GEN_1] ; avec attributs : DIRECT [GEN_1] (targetP)",
+    "equipmentType": "GENERATOR",
+    "assignmentInfosList": [
+      {
+        "dataType": "DOUBLE",
+        "editedField": "ACTIVE_POWER_SET_POINT",
+        "value": 150.0,
+        "filters": [ { "id": "aaaaaaaa-0000-0000-0000-000000000001" } ]
+      }
+    ]
+  },
+  {
+    "type": "MODIFICATION_BY_ASSIGNMENT",
+    "description": "#6 affectation de targetP via un filtre par criteres sur les groupes -> POTENTIAL ; avec attributs : POTENTIAL (targetP)",
+    "equipmentType": "GENERATOR",
+    "assignmentInfosList": [
+      {
+        "dataType": "DOUBLE",
+        "editedField": "ACTIVE_POWER_SET_POINT",
+        "value": 200.0,
+        "filters": [ { "id": "aaaaaaaa-0000-0000-0000-000000000002" } ]
+      }
+    ]
+  },
+  {
+    "type": "GENERATION_DISPATCH",
+    "description": "#7 dispatch de production, type pas encore traite -> NOT_EVALUABLE ; avec attributs : NOT_EVALUABLE",
+    "lossCoefficient": 20.0,
+    "defaultOutageRate": 0.0
+  },
+  {
+    "type": "LOAD_SCALING",
+    "description": "#8 scaling de charges, type pas encore traite -> NOT_EVALUABLE ; avec attributs : NOT_EVALUABLE",
+    "variationType": "DELTA_P",
+    "variations": [
+      {
+        "variationMode": "PROPORTIONAL",
+        "reactiveVariationMode": "CONSTANT_Q",
+        "variationValue": 50.0,
+        "filters": [ { "id": "aaaaaaaa-0000-0000-0000-000000000003" } ]
+      }
+    ]
+  },
+  {
+    "type": "GROOVY_SCRIPT",
+    "description": "#9 script groovy -> NOT_EVALUABLE ; avec attributs : NOT_EVALUABLE",
+    "script": "network.getLine('LINE_1').getTerminal1().disconnect()"
+  }
+]
