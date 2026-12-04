@@ -10,6 +10,7 @@ import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.SwitchKind;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentCreationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -90,21 +91,10 @@ class LineAttachToVoltageLevelTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return LineAttachToVoltageLevelInfos.builder()
-                .stashed(false)
-                .lineToAttachToId("line3")
-                .percent(10.0)
-                .attachmentPointId("AttPointId")   // created VL
-                .attachmentPointName("attPointName")
-                .mayNewVoltageLevelInfos(null)
-                .existingVoltageLevelId("v4")     // use existing VL
-                .bbsOrBusId("1.A")
-                .attachmentLine(getAttachmentLine("attachmentLine"))   // created Line
-                .newLine1Id("nl1")
-                .newLine1Name("NewLine1")
-                .newLine2Id("nl2")
-                .newLine2Name("NewLine2")
-                .build();
+        LineAttachToVoltageLevelInfos modification = EquipmentCreationInfosFactory.buildLineAttachToVoltageLevel();
+        modification.setMayNewVoltageLevelInfos(null);
+        modification.setExistingVoltageLevelId("v4");
+        return modification;
     }
 
     @Override

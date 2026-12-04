@@ -7,18 +7,15 @@
 package org.gridsuite.modification.server.modifications;
 
 import com.powsybl.iidm.network.Network;
-import com.powsybl.iidm.network.SwitchKind;
-import org.gridsuite.modification.dto.CouplingDeviceInfos;
 import org.gridsuite.modification.dto.LineSplitWithVoltageLevelInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
-import org.gridsuite.modification.dto.VoltageLevelCreationInfos;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentCreationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
-import java.util.Arrays;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.LINE_NOT_FOUND;
@@ -49,34 +46,7 @@ class LineSplitWithNewVoltageLevelTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        VoltageLevelCreationInfos vl1 = VoltageLevelCreationInfos.builder()
-                .stashed(false)
-                .equipmentId("newVoltageLevel")
-                .equipmentName("NewVoltageLevel")
-                .nominalV(379.3)
-                .substationId("s1")
-                .lowVoltageLimit(0.0)
-                .highVoltageLimit(10.0)
-                .ipMin(0.0)
-                .ipMax(10.0)
-                .busbarCount(2)
-                .sectionCount(2)
-                .switchKinds(Arrays.asList(SwitchKind.BREAKER))
-                .couplingDevices(Arrays.asList(CouplingDeviceInfos.builder().busbarSectionId1("1A").busbarSectionId2("1B").build()))
-                .build();
-
-        return LineSplitWithVoltageLevelInfos.builder()
-            .stashed(false)
-            .lineToSplitId("line2")
-            .percent(10.0)
-            .mayNewVoltageLevelInfos(vl1)
-            .existingVoltageLevelId(null)
-            .bbsOrBusId("newVoltageLevel_1_1")
-            .newLine1Id("nl1v")
-            .newLine1Name("NewLine1")
-            .newLine2Id("nl2v")
-            .newLine2Name("NewLine2")
-            .build();
+        return EquipmentCreationInfosFactory.buildLineSplitWithNewVoltageLevel();
     }
 
     @Override

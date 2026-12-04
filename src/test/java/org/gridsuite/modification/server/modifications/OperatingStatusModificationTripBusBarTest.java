@@ -10,6 +10,7 @@ import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.OperatingStatus;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.OperatingStatusModificationInfos;
+import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.gridsuite.modification.server.utils.TestUtils;
 import org.junit.jupiter.api.Tag;
@@ -33,10 +34,7 @@ class OperatingStatusModificationTripBusBarTest extends AbstractNetworkModificat
 
     @Override
     protected ModificationInfos buildModification() {
-        return OperatingStatusModificationInfos.builder()
-                .stashed(false)
-                .equipmentId(TARGET_BUSBAR_ID)
-                .action(OperatingStatusModificationInfos.ActionType.TRIP).build();
+        return ModificationInfosFactory.buildOperatingStatusModificationTripBusBar();
     }
 
     @Override
