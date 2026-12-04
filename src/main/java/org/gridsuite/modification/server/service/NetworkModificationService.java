@@ -142,10 +142,6 @@ public class NetworkModificationService {
         return new NetworkModificationExportInfos(exportable, unexported);
     }
 
-    public List<ModificationEntity> getModificationsByUuids(List<UUID> modificationUuids) {
-        return modificationRepository.findAllByIdIn(modificationUuids);
-    }
-
     /**
      * checks that all the modificationUuids are part of the container, otherwise throws an error
      */
@@ -331,8 +327,8 @@ public class NetworkModificationService {
     }
 
     @Transactional
-    public void deleteRootNetworkTags(@NonNull List<UUID> groupUuids, @NonNull List<String> rootNetworkTags) {
-        networkModificationRepository.deleteRootNetworkTags(groupUuids, rootNetworkTags);
+    public void deleteRootNetworkTags(@NonNull List<UUID> groupUuids, @NonNull List<UUID> modificationUuids, @NonNull List<String> rootNetworkTags) {
+        networkModificationRepository.deleteRootNetworkTags(groupUuids, modificationUuids, rootNetworkTags);
     }
 
     private static void assertRootNetworkTagFits(String rootNetworkTag) {
@@ -755,11 +751,11 @@ public class NetworkModificationService {
         networkModificationRepository.updateModificationNameAndDescription(modificationUuid, modificationMetadata);
     }
 
-    public void replaceCompositeModification(@NonNull UUID compositeUuid, String name, List<UUID> modificationUuids, @NonNull String userId) {
+    public void replaceCompositeModification(@NonNull UUID compositeUuid, String name, String description, List<UUID> modificationUuids, @NonNull String userId) {
         checkModificationsPermission(List.of(compositeUuid), userId);
         // the deleted references were inside the composite, so in its group
         UUID groupUuid = modificationRepository.findGroupIdByModificationId(compositeUuid);
-        List<ModificationReferenceData> deletedReferences = networkModificationRepository.replaceCompositeModification(compositeUuid, name, modificationUuids);
+        List<ModificationReferenceData> deletedReferences = networkModificationRepository.replaceCompositeModification(compositeUuid, name, description, modificationUuids);
         deleteSharingLinks(groupUuid, deletedReferences, userId);
 
         // Notify directory-server if the replaced composite is itself referenced, then once per referenced ancestor composite (closest first)
