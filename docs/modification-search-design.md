@@ -165,6 +165,22 @@ appliquée :
 `criteriaBasedFilterIds` et `equipmentTypes` disent pourquoi le résultat est `POTENTIAL`. À l'écran, on pourra
 l'afficher à part, ou proposer d'évaluer le filtre sur un réseau choisi.
 
+### Les cas qui demandent un réseau
+
+La recherche lit seulement le contenu des hypothèses. Un filtre par critères ou le périmètre d'un poste ne se
+résolvent que sur un réseau. On pourra les traiter par un **prétraitement** qui les évalue sur le réseau donné en
+entrée et les transforme en liste d'ouvrages nommés. La recherche elle-même ne change pas.
+
+- **Filtre par critères dans la recherche** (« les hypothèses qui touchent les groupes dont l'id commence par GEN ») :
+  refusé aujourd'hui (400), seuls les filtres par nommage sont acceptés. Le prétraitement évaluerait le filtre pour
+  obtenir la liste des ouvrages, puis chercherait avec cette liste.
+- **Filtre par critères dans une hypothèse** (une affectation de `targetP` aux groupes d'un filtre par critères) : sans
+  réseau, on ne sait pas si un groupe cherché est dans ce filtre. L'hypothèse remonte donc en `POTENTIAL`, avec l'id du
+  filtre. Un prétraitement, à la demande, évaluerait ce filtre : l'hypothèse passerait en `DIRECT` si le filtre contient
+  un ouvrage cherché, et serait écartée sinon.
+- **Périmètre d'un poste** : on trouve aujourd'hui les hypothèses qui modifient le poste lui-même. Pour son périmètre,
+  le prétraitement lirait dans le réseau les ouvrages raccordés au poste et ajouterait leurs ids à la recherche.
+
 ### Là où on est trop prudent : on remonte plus que nécessaire
 
 On a choisi de remonter **trop plutôt que pas assez**. Une hypothèse oubliée est plus grave qu'une en trop. Les cas où
