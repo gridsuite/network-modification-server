@@ -9,6 +9,7 @@ package org.gridsuite.modification.server.elasticsearch;
 import com.google.common.collect.Lists;
 import org.gridsuite.modification.server.dto.elasticsearch.ModificationApplicationInfos;
 import org.gridsuite.modification.server.entities.ModificationApplicationEntity;
+import org.gridsuite.modification.server.entities.ModificationEntity;
 import org.gridsuite.modification.server.repositories.ModificationApplicationRepository;
 import org.gridsuite.modification.server.repositories.ModificationRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -76,6 +77,39 @@ public class ModificationApplicationInfosService {
             .forEach(modificationApplicationRepository::deleteAllByModificationContainerIdIn);
         Lists.partition(groupUuids, partitionSizeForDeletion).parallelStream()
             .forEach(modificationApplicationInfosRepository::deleteAllByGroupUuidIn);
+    }
+
+    public void copyUnsharedModificationApplicationInfos(UUID sharedModificationId, ModificationEntity copiedModification) {
+        // elasticsearch
+        List<ModificationApplicationInfos> modificationApplicationInfos = modificationApplicationInfosRepository.findByModificationUuid(sharedModificationId);
+        modificationApplicationInfos
+            .forEach(sharedModificationApplicationInfos -> {
+                ModificationApplicationInfos copiedModificationApplicationInfos = new ModificationApplicationInfos(
+                    copiedModification.getId(),
+                    sharedModificationApplicationInfos.getNetworkUuid(),
+                    sharedModificationApplicationInfos.getGroupUuid(),
+                    sharedModificationApplicationInfos.getCreatedEquipmentIds(),
+                    sharedModificationApplicationInfos.getModifiedEquipmentIds(),
+                    sharedModificationApplicationInfos.getDeletedEquipmentIds()
+                );
+                modificationApplicationInfosRepository.save(copiedModificationApplicationInfos);
+            });
+        // postgres
+        List<ModificationApplicationEntity> modificationApplicationEntities = modificationApplicationRepository.findByModificationId(sharedModificationId);
+        modificationApplicationEntities
+            .forEach(sharedModificationApplicationEntity -> {
+                ModificationApplicationEntity copiedModificationApplicationEntity = ModificationApplicationEntity
+                    .builder()
+                    .networkUuid(sharedModificationApplicationEntity.getNetworkUuid())
+                    .createdEquipmentIds(sharedModificationApplicationEntity.getCreatedEquipmentIds())
+                    .modifiedEquipmentIds(sharedModificationApplicationEntity.getModifiedEquipmentIds())
+                    .deletedEquipmentIds(sharedModificationApplicationEntity.getDeletedEquipmentIds())
+                    .build();
+                copiedModificationApplicationEntity.setModification(
+                        copiedModification
+                );
+                modificationApplicationRepository.save(copiedModificationApplicationEntity);
+            });
     }
 
     public void deleteAllByModificationIds(List<UUID> modificationIds) {
