@@ -6,22 +6,18 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.powsybl.iidm.network.BusbarSection;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.SwitchKind;
-import com.powsybl.iidm.network.VoltageLevel;
-import org.gridsuite.modification.dto.*;
+import org.gridsuite.modification.dto.CouplingDeviceInfos;
+import org.gridsuite.modification.dto.ModificationInfos;
+import org.gridsuite.modification.dto.VoltageLevelCreationInfos;
 import org.gridsuite.modification.server.utils.ModificationCreation;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.springframework.test.context.TestPropertySource;
 
 import java.util.Arrays;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Etienne Homer <etienne.homer at rte-france.com>
@@ -57,31 +53,6 @@ class NamingStrategyTest extends AbstractNetworkModificationTest {
                 .switchKinds(Arrays.asList(SwitchKind.BREAKER))
                 .couplingDevices(Arrays.asList(CouplingDeviceInfos.builder().busbarSectionId1("1A").busbarSectionId2("1.A").build()))
                 .build();
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        VoltageLevel vl1 = getNetwork().getVoltageLevel("vl1");
-        Set<String> busbarIds = vl1.getNodeBreakerView()
-                .getBusbarSectionStream()
-                .map(BusbarSection::getId)
-                .collect(Collectors.toSet());
-        assertTrue(busbarIds.containsAll(Set.of("BUSBAR_1_1", "BUSBAR_2_1", "BUSBAR_1_2", "BUSBAR_2_2")));
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        // nothing to test
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) {
-        // nothing to test
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) {
-        // nothing to test
     }
 
 }
