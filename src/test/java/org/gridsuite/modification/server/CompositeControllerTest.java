@@ -1109,6 +1109,57 @@ class CompositeControllerTest {
                 List.of(new ModificationReferenceData(duplicatedReferenceUuid, sharedModificationUuid, null)));
     }
 
+    @Test
+    void testRecreateCompositeSharingLinks() throws Exception {
+        output.clear();
+        UUID sharedModificationUuid = createSomeSwitchModifications(TEST_GROUP2_ID, 1).getFirst().getUuid();
+        // TEST_GROUP_ID: a reference nested in a composite itself nested in a composite
+        UUID nestedReferenceUuid = saveReference(TEST_GROUP_ID, sharedModificationUuid);
+        UUID compositeUuid = createCompositeFrom(List.of(nestedReferenceUuid));
+        createCompositeFrom(List.of(compositeUuid));
+        // TEST_GROUP2_ID: a reference at the root of the group only, its sharing link is already a STUDY_NODE one
+        UUID rootReferenceUuid = saveReference(TEST_GROUP2_ID, sharedModificationUuid);
+        // a composite of a directory holding a copy of that reference: held by no group, ignored
+        mockMvc.perform(post(URI_COMPOSITE_NETWORK_MODIF_BASE).queryParam("rootNetworkTags", "PH1").queryParam("name", "directory composite")
+                        .content(mapper.writeValueAsString(List.of(rootReferenceUuid)))
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+        output.clear();
+
+        // only the group holding a reference nested in a composite is listed
+        MvcResult mvcResult = mockMvc.perform(get("/v1/supervision/composite-sharing-links/groups"))
+                .andExpect(status().isOk()).andReturn();
+        assertEquals(List.of(TEST_GROUP_ID), mapper.readValue(mvcResult.getResponse().getContentAsString(), new TypeReference<List<UUID>>() { }));
+        assertNull(output.receive(1000, compositeReferenceDestination));
+
+        // and only its sharing links are asked to be recreated
+        mvcResult = mockMvc.perform(post("/v1/supervision/composite-sharing-links/recreate").header(HEADER_USER_ID, "supervision"))
+                .andExpect(status().isOk()).andReturn();
+        assertEquals(List.of(TEST_GROUP_ID), mapper.readValue(mvcResult.getResponse().getContentAsString(), new TypeReference<List<UUID>>() { }));
+        assertReferenceNotification(SharingLinkAction.RECREATE, TEST_GROUP_ID, "supervision",
+                List.of(new ModificationReferenceData(nestedReferenceUuid, sharedModificationUuid, compositeUuid)));
+        assertNull(output.receive(1000, compositeReferenceDestination));
+    }
+
+    private UUID saveReference(UUID groupUuid, UUID referencedUuid) {
+        ModificationInfos referenceInfo = ModificationReferenceInfos.builder()
+                .referenceType(ModificationReferenceInfos.Type.ELEMENTARY)
+                .referencedId(referencedUuid)
+                .stashed(false)
+                .build();
+        return networkModificationRepository.saveModifications(groupUuid, List.of(ModificationEntity.fromDTO(referenceInfo))).getFirst().getUuid();
+    }
+
+    private UUID createCompositeFrom(List<UUID> modificationUuids) throws Exception {
+        // assembles the modifications into a composite, in place in their group
+        MvcResult mvcResult = mockMvc.perform(post(URI_COMPOSITE_NETWORK_MODIF_BASE + "/")
+                        .header(HEADER_USER_ID, "userId")
+                        .content(mapper.writeValueAsString(modificationUuids))
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk()).andReturn();
+        return mapper.readValue(mvcResult.getResponse().getContentAsString(), UUID.class);
+    }
+
     private void assertReferenceNotification(SharingLinkAction action, UUID groupUuid, String userId, List<ModificationReferenceData> expectedReferences) throws Exception {
         Message<byte[]> message = output.receive(1000, compositeReferenceDestination);
         assertNotNull(message);
