@@ -204,7 +204,7 @@ public class NetworkModificationRepository {
      * @return the modification references among the previous content, deleted
      */
     @Transactional
-    public List<ModificationReferenceData> replaceCompositeModification(@NonNull UUID compositeUuid, @NonNull String name, @NonNull List<UUID> modificationUuids) {
+    public List<ModificationReferenceData> replaceCompositeModification(@NonNull UUID compositeUuid, @NonNull String name, String description, @NonNull List<UUID> modificationUuids) {
         CompositeModificationEntity compositeEntity = compositeModificationRepository.findById(compositeUuid)
                 .orElseThrow(() -> getModificationNotFoundException(compositeUuid));
 
@@ -215,7 +215,11 @@ public class NetworkModificationRepository {
         copyEntities.forEach(copy -> setTreeDefaultApplicabilitiesIfMissing(copy, rootNetworkTags));
         List<ModificationEntity> previousModifications = compositeEntity.getModifications();
         compositeEntity.setModifications(copyEntities);
-        compositeEntity.updateNameAndDescription(ModificationMetadata.builder().name(name).build());
+        ModificationMetadata.ModificationMetadataBuilder builder = ModificationMetadata.builder().name(name);
+        if (description != null) {
+            builder.description(description);
+        }
+        compositeEntity.updateNameAndDescription(builder.build());
         //Delete previously held modifications
         return deleteModifications(previousModifications);
     }
@@ -1322,17 +1326,23 @@ public class NetworkModificationRepository {
     }
 
     /**
-     * Drops the applicability entries of {@code tags} for the modifications the given groups own. A shared
-     * modification is left alone: another group may still name a root network with one of those tags.
+     * Drops the applicability entries of {@code tags}:
+     * <ul>
+     *     <li>for every modification the given groups own, the content of their composites included;</li>
+     *     <li>for the given modifications, and the content of those that are composites.</li>
+     * </ul>
+     * A shared modification they refer to is left alone: another group may still name a root network with one of those
+     * tags.
      */
     @Transactional
-    public void deleteRootNetworkTags(@NonNull List<UUID> groupUuids, @NonNull List<String> tags) {
+    public void deleteRootNetworkTags(@NonNull List<UUID> groupUuids, @NonNull List<UUID> modificationUuids, @NonNull List<String> tags) {
         if (tags.isEmpty()) {
             return;
         }
-        List<UUID> ownedUuids = getContainedModificationUuidsNonTransactional(groupUuids);
-        if (!ownedUuids.isEmpty()) {
-            modificationRepository.deleteRootNetworkApplicabilities(ownedUuids, tags);
+        List<UUID> modificationTreesUuids = ListUtils.union(modificationUuids,
+                getContainedModificationUuidsNonTransactional(ListUtils.union(groupUuids, modificationUuids)));
+        if (!modificationTreesUuids.isEmpty()) {
+            modificationRepository.deleteRootNetworkApplicabilities(modificationTreesUuids, tags);
         }
     }
 

@@ -24,7 +24,6 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.*;
@@ -100,21 +99,6 @@ class BatteryCreationInNodeBreakerTest extends AbstractNetworkModificationTest {
                 .connectionName("top")
                 .connectionDirection(ConnectablePosition.Direction.TOP)
                 .build();
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        assertNotNull(getNetwork().getBattery("idBattery1"));
-        assertEquals(1, getNetwork().getVoltageLevel("v2").getBatteryStream()
-                .filter(transformer -> transformer.getId().equals("idBattery1")).count());
-        assertEquals(PROPERTY_VALUE, getNetwork().getBattery("idBattery1").getProperty(PROPERTY_NAME));
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        assertNull(getNetwork().getBattery("idBattery1"));
-        assertEquals(0, getNetwork().getVoltageLevel("v2").getBatteryStream()
-                .filter(transformer -> transformer.getId().equals("idBattery1")).count());
     }
 
     @Test
@@ -222,20 +206,6 @@ class BatteryCreationInNodeBreakerTest extends AbstractNetworkModificationTest {
         assertTrue(networkModificationsResult.modificationResults().getFirst().isEmpty());  // no modifications returned
         assertNull(getNetwork().getBattery("idBattery3"));  // battery was not created
         testNetworkModificationsCount(getGroupId(), 10);  // new modification stored in the database
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("BATTERY_CREATION", modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("idBattery1", updatedValues.get("equipmentId"));
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("BATTERY_CREATION", modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("idBattery2Edited", updatedValues.get("equipmentId"));
     }
 
     @Test

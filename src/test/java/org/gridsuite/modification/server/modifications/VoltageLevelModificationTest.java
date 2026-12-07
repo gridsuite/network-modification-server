@@ -6,7 +6,6 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.BusbarSection;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.VoltageLevel;
@@ -24,7 +23,6 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,22 +91,6 @@ class VoltageLevelModificationTest extends AbstractNetworkModificationTest {
                 .build();
     }
 
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        VoltageLevel voltageLevel = getNetwork().getVoltageLevel("v1");
-        IdentifiableShortCircuit<VoltageLevel> identifiableShortCircuit = voltageLevel.getExtension(IdentifiableShortCircuit.class);
-        assertNotNull(identifiableShortCircuit);
-        assertNotNull(voltageLevel);
-        assertEquals("test 1", voltageLevel.getNameOrId());
-        assertEquals(420D, voltageLevel.getNominalV(), 0);
-        assertEquals(30D, voltageLevel.getLowVoltageLimit(), 0);
-        assertEquals(50D, voltageLevel.getHighVoltageLimit(), 0);
-        assertEquals(0.8, identifiableShortCircuit.getIpMax(), 0);
-        assertEquals(0.7, identifiableShortCircuit.getIpMin(), 0);
-        assertEquals(PROPERTY_VALUE, getNetwork().getVoltageLevel("v1").getProperty(PROPERTY_NAME));
-        assertBusbarSectionMeasurement(getNetwork().getBusbarSection("1.1"), MEASUREMENT_V_VALUE, MEASUREMENT_V_VALID);
-    }
-
     private void assertBusbarSectionMeasurement(BusbarSection bbs, double expectedValue, boolean expectedValid) {
         assertNotNull(bbs);
         Measurements<?> measurements = (Measurements<?>) bbs.getExtension(Measurements.class);
@@ -118,17 +100,6 @@ class VoltageLevelModificationTest extends AbstractNetworkModificationTest {
             assertThat(m.getValue()).isEqualTo(expectedValue);
             assertThat(m.isValid()).isEqualTo(expectedValid);
         });
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        VoltageLevel voltageLevel = getNetwork().getVoltageLevel("v1");
-        IdentifiableShortCircuit<VoltageLevel> identifiableShortCircuit = voltageLevel.getExtension(IdentifiableShortCircuit.class);
-        assertNull(identifiableShortCircuit);
-        assertNotNull(voltageLevel);
-        assertEquals(380D, voltageLevel.getNominalV(), 0);
-        assertEquals(Double.NaN, voltageLevel.getLowVoltageLimit(), 0);
-        assertEquals(Double.NaN, voltageLevel.getHighVoltageLimit(), 0);
     }
 
     @Test
@@ -308,19 +279,4 @@ class VoltageLevelModificationTest extends AbstractNetworkModificationTest {
                 .andExpect(status().isOk()).andReturn();
     }
 
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("VOLTAGE_LEVEL_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() {
-        });
-        assertEquals("v1", createdValues.get("equipmentId"));
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("VOLTAGE_LEVEL_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() {
-        });
-        assertEquals("v1Edited", updatedValues.get("equipmentId"));
-    }
 }

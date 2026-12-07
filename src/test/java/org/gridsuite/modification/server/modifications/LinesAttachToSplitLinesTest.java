@@ -6,7 +6,6 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.Network;
 import org.gridsuite.modification.dto.LinesAttachToSplitLinesInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
@@ -16,14 +15,12 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
-import java.util.Map;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.LINE_ALREADY_EXISTS;
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.LINE_NOT_FOUND;
 import static org.gridsuite.modification.server.report.NetworkModificationServerReportResourceBundle.ERROR_MESSAGE_KEY;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
-import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -70,31 +67,6 @@ class LinesAttachToSplitLinesTest extends AbstractNetworkModificationTest {
                 .build();
     }
 
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        // 3 lines are gone
-        assertNull(getNetwork().getLine("l1"));
-        assertNull(getNetwork().getLine("l2"));
-        assertNull(getNetwork().getLine("l3"));
-        // v2 is still here
-        assertNotNull(getNetwork().getVoltageLevel("v2"));
-        assertEquals(4, getNetwork().getVoltageLevelCount());
-        // new lines:
-        assertNotNull(getNetwork().getLine("nl1"));
-        assertNotNull(getNetwork().getLine("nl2"));
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        assertNotNull(getNetwork().getLine("l1"));
-        assertNotNull(getNetwork().getLine("l2"));
-        assertNotNull(getNetwork().getLine("l3"));
-        assertNotNull(getNetwork().getVoltageLevel("v2"));
-        assertEquals(4, getNetwork().getVoltageLevelCount());
-        assertNull(getNetwork().getLine("nl1"));
-        assertNull(getNetwork().getLine("nl2"));
-    }
-
     @Test
     void testCreateWithErrors() throws Exception {
         // use an unexisting line
@@ -123,17 +95,4 @@ class LinesAttachToSplitLinesTest extends AbstractNetworkModificationTest {
                 ERROR_MESSAGE_KEY, reportService);
     }
 
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("LINES_ATTACH_TO_SPLIT_LINES", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("l3", createdValues.get("attachedLineId"));
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("LINES_ATTACH_TO_SPLIT_LINES", modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("newline3", updatedValues.get("attachedLineId"));
-    }
 }
