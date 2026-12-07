@@ -185,9 +185,12 @@ public class NetworkModificationRepository {
     }
 
     @Transactional
-    public UUID createCompositeModificationByCopying(@NonNull String name, @NonNull List<UUID> modificationUuids, @NonNull Collection<String> rootNetworkTags) {
-        CompositeModificationInfos compositeInfos = CompositeModificationInfos.builder().modificationsInfos(List.of()).name(name).build();
-        CompositeModificationEntity compositeEntity = (CompositeModificationEntity) ModificationEntity.fromDTO(compositeInfos);
+    public UUID createCompositeModificationByCopying(@NonNull String name, @NonNull List<UUID> modificationUuids, @NonNull Collection<String> rootNetworkTags, String description) {
+        CompositeModificationInfos.CompositeModificationInfosBuilder<?, ?> compoBuilder = CompositeModificationInfos.builder().modificationsInfos(List.of()).name(name);
+        if (description != null) {
+            compoBuilder.description(description);
+        }
+        CompositeModificationEntity compositeEntity = (CompositeModificationEntity) ModificationEntity.fromDTO(compoBuilder.build());
         List<ModificationEntity> copyEntities = copyModificationsWithReferenceResolution(modificationUuids);
         // the copies only keep the applicabilities of the root networks of the study they are exported from, the others are forgotten
         copyEntities.forEach(copy -> retainTreeApplicabilities(copy, rootNetworkTags));

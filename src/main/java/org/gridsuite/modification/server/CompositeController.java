@@ -83,8 +83,9 @@ public class CompositeController {
     public ResponseEntity<UUID> createCompositeModificationByCopying(@Parameter(description = "Composite modifications name", required = true) @RequestParam("name") String name,
                                                                      @Parameter(description = "Root network tags of the study the copies come from")
                                                                      @RequestParam("rootNetworkTags") List<String> rootNetworkTags,
-                                                                     @RequestBody List<UUID> modificationUuids) {
-        return ResponseEntity.ok().body(networkModificationService.createCompositeModificationByCopying(name, modificationUuids, rootNetworkTags));
+                                                                     @RequestBody List<UUID> modificationUuids,
+                                                                     @Parameter(description = "Description of the composite modification") @RequestBody(required = false) String description) {
+        return ResponseEntity.ok().body(networkModificationService.createCompositeModificationByCopying(name, modificationUuids, rootNetworkTags, description));
     }
 
     @PostMapping(value = "/{uuid}/share", produces = MediaType.APPLICATION_JSON_VALUE)

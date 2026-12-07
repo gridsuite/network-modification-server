@@ -752,8 +752,8 @@ public class NetworkModificationService {
     }
 
     @Transactional
-    public UUID createCompositeModificationByCopying(@NonNull String name, @NonNull List<UUID> modificationUuids, @NonNull Collection<String> rootNetworkTags) {
-        return networkModificationRepository.createCompositeModificationByCopying(name, modificationUuids, rootNetworkTags);
+    public UUID createCompositeModificationByCopying(@NonNull String name, @NonNull List<UUID> modificationUuids, @NonNull Collection<String> rootNetworkTags, String description) {
+        return networkModificationRepository.createCompositeModificationByCopying(name, modificationUuids, rootNetworkTags, description);
     }
 
     @Transactional
