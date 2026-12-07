@@ -1,0 +1,16 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext" xmlns:pro="http://www.liquibase.org/xml/ns/pro" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd http://www.liquibase.org/xml/ns/pro http://www.liquibase.org/xml/ns/pro/liquibase-pro-latest.xsd http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="cleanup-orphan-limits_property_modification-20261207" author="copilot">
+        <!-- Rows left behind by the tabular line/2WT modification deletion native queries,
+             which deleted operational_limits_group_modification rows without first
+             deleting their limits_property_modification children. -->
+        <sql>
+            DELETE FROM limits_property_modification lp
+            WHERE lp.operational_limit_group_id IS NOT NULL
+            AND NOT EXISTS (
+                SELECT 1 FROM operational_limits_group_modification ol
+                WHERE ol.uuid = lp.operational_limit_group_id
+            );
+        </sql>
+    </changeSet>
+</databaseChangeLog>

@@ -15,6 +15,7 @@ import org.gridsuite.modification.dto.TwoWindingsTransformerModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
+import org.gridsuite.modification.server.repositories.LimitsPropertyModificationRepository;
 import org.gridsuite.modification.server.repositories.ModificationRepository;
 import org.gridsuite.modification.server.utils.ApiUtils;
 import org.gridsuite.modification.server.utils.ModificationCreation;
@@ -37,6 +38,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class TabularTwoWindingsTransformerModificationsTest extends AbstractNetworkModificationTest {
     @Autowired
     private ModificationRepository modificationRepository;
+
+    @Autowired
+    private LimitsPropertyModificationRepository limitsPropertyModificationRepository;
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -86,6 +90,7 @@ class TabularTwoWindingsTransformerModificationsTest extends AbstractNetworkModi
         // delete
         ApiUtils.deleteGroup(mockMvc, getGroupId());
         assertEquals(0, modificationRepository.count());
+        assertEquals(0, limitsPropertyModificationRepository.count());
     }
 
     private List<ModificationInfos> createTwtModificationList(int qty) {

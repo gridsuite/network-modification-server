@@ -12,6 +12,7 @@ import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
+import org.gridsuite.modification.server.repositories.LimitsPropertyModificationRepository;
 import org.gridsuite.modification.server.repositories.ModificationRepository;
 import org.gridsuite.modification.server.utils.ApiUtils;
 import org.gridsuite.modification.server.utils.ModificationCreation;
@@ -21,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.testcontainers.shaded.org.apache.commons.lang3.tuple.Pair;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -38,6 +38,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class TabularLineModificationsTest extends AbstractNetworkModificationTest {
     @Autowired
     private ModificationRepository modificationRepository;
+
+    @Autowired
+    private LimitsPropertyModificationRepository limitsPropertyModificationRepository;
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -96,6 +99,7 @@ class TabularLineModificationsTest extends AbstractNetworkModificationTest {
         // delete
         ApiUtils.deleteGroup(mockMvc, getGroupId());
         assertEquals(0, modificationRepository.count());
+        assertEquals(0, limitsPropertyModificationRepository.count());
     }
 
     private List<ModificationInfos> createLineModificationList(int qty) {
@@ -140,7 +144,7 @@ class TabularLineModificationsTest extends AbstractNetworkModificationTest {
         return OperationalLimitsGroupModificationInfos.builder()
                 .id("testName")
                 .applicability(applicability)
-                .limitsProperties(Collections.emptyList())
+                .limitsProperties(List.of(new LimitsPropertyInfos("propName", "propValue")))
                 .modificationType(OperationalLimitsGroupModificationType.ADD)
                 .temporaryLimitsModificationType(TemporaryLimitModificationType.ADD)
                 .currentLimits(CurrentLimitsModificationInfos.builder()
