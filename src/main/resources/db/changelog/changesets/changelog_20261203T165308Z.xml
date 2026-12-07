@@ -1,0 +1,25 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext" xmlns:pro="http://www.liquibase.org/xml/ns/pro" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd http://www.liquibase.org/xml/ns/pro http://www.liquibase.org/xml/ns/pro/liquibase-pro-latest.xsd http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet author="benrejebmoh (generated)" id="1796316809159-1">
+        <createTable tableName="modification_search_target">
+            <column name="id" type="UUID">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="modification_search_targetPK"/>
+            </column>
+            <column name="attributes" type="CLOB"/>
+            <column name="equipment_id" type="VARCHAR(255)"/>
+            <column name="equipment_type" type="VARCHAR(255)"/>
+            <column name="filter_id" type="UUID"/>
+            <column name="modification_type" type="VARCHAR(255)"/>
+            <column name="target_kind" type="VARCHAR(255)"/>
+            <column name="modification_id" type="UUID"/>
+        </createTable>
+    </changeSet>
+    <changeSet author="benrejebmoh (generated)" id="1796316809159-2">
+        <createIndex indexName="modification_search_target_modification_id_idx" tableName="modification_search_target">
+            <column name="modification_id"/>
+        </createIndex>
+    </changeSet>
+    <changeSet author="benrejebmoh (generated)" id="1796316809159-3">
+        <addForeignKeyConstraint baseColumnNames="modification_id" baseTableName="modification_search_target" constraintName="modification_search_target_modification_id_fk" deferrable="false" initiallyDeferred="false" onDelete="CASCADE" referencedColumnNames="id" referencedTableName="modification" validate="true"/>
+    </changeSet>
+</databaseChangeLog>

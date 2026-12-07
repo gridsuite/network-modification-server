@@ -1,0 +1,17 @@
+{
+  "aaaaaaaa-0000-0000-0000-000000000001": {
+    "filterType": "IDENTIFIER_LIST",
+    "equipmentType": "GENERATOR",
+    "equipmentIds": [ "GEN_1", "GEN_3" ]
+  },
+  "aaaaaaaa-0000-0000-0000-000000000002": {
+    "filterType": "EXPERT",
+    "equipmentType": "GENERATOR",
+    "rule": { "dataType": "STRING", "field": "ID", "operator": "BEGINS_WITH", "value": "GEN" }
+  },
+  "aaaaaaaa-0000-0000-0000-000000000003": {
+    "filterType": "EXPERT",
+    "equipmentType": "LOAD",
+    "rule": { "dataType": "STRING", "field": "ID", "operator": "BEGINS_WITH", "value": "LOAD" }
+  }
+}

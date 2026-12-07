@@ -29,6 +29,7 @@ import org.gridsuite.modification.server.entities.equipment.modification.Equipme
 import org.gridsuite.modification.server.entities.tabular.TabularModificationsEntity;
 import org.gridsuite.modification.server.entities.tabular.TabularPropertyEntity;
 import org.gridsuite.modification.server.error.NetworkModificationServerException;
+import org.gridsuite.modification.server.service.ModificationSearchService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
@@ -93,6 +94,8 @@ public class NetworkModificationRepository {
 
     private final ObjectMapper mapper = new ObjectMapper();
 
+    private final ModificationSearchService modificationSearchService;
+
     public NetworkModificationRepository(ModificationGroupRepository modificationGroupRepository,
                                          ModificationRepository modificationRepository,
                                          GeneratorCreationRepository generatorCreationRepository,
@@ -111,7 +114,9 @@ public class NetworkModificationRepository {
                                          CompositeModificationRepository compositeModificationRepository,
                                          CompositeContainerRepository compositeContainerRepository,
                                          ModificationContainerRepository modificationContainerRepository,
-                                         ModificationApplicationInfosService modificationApplicationInfosService) {
+                                         ModificationApplicationInfosService modificationApplicationInfosService,
+                                         ModificationSearchService modificationSearchService) {
+        this.modificationSearchService = modificationSearchService;
         this.modificationGroupRepository = modificationGroupRepository;
         this.modificationRepository = modificationRepository;
         this.generatorCreationRepository = generatorCreationRepository;
@@ -171,6 +176,7 @@ public class NetworkModificationRepository {
     @Transactional
     public List<ModificationInfos> saveModificationInfos(@NonNull UUID groupUuid, List<ModificationInfos> modifications, @NonNull Collection<String> rootNetworkTags) {
         List<ModificationEntity> entities = saveModificationInfosNonTransactional(groupUuid, modifications, rootNetworkTags);
+        modificationSearchService.index(entities, modifications);
         // We can't return input modifications directly because it wouldn't have the IDs coming from the saved entities
         return toModificationsInfosAlreadySaved(entities);
     }
