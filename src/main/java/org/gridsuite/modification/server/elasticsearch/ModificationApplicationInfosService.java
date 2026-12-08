@@ -82,22 +82,20 @@ public class ModificationApplicationInfosService {
     public void copyUnsharedModificationApplicationInfos(UUID sharedModificationId, ModificationEntity copiedModification) {
         // elasticsearch
         List<ModificationApplicationInfos> modificationApplicationInfos = modificationApplicationInfosRepository.findByModificationUuid(sharedModificationId);
-        modificationApplicationInfos
-            .forEach(sharedModificationApplicationInfos -> {
-                ModificationApplicationInfos copiedModificationApplicationInfos = new ModificationApplicationInfos(
+        List<ModificationApplicationInfos> copiedModificationApplicationInfos = modificationApplicationInfos.stream()
+            .map(sharedModificationApplicationInfos -> new ModificationApplicationInfos(
                     copiedModification.getId(),
                     sharedModificationApplicationInfos.getNetworkUuid(),
                     sharedModificationApplicationInfos.getGroupUuid(),
                     sharedModificationApplicationInfos.getCreatedEquipmentIds(),
                     sharedModificationApplicationInfos.getModifiedEquipmentIds(),
                     sharedModificationApplicationInfos.getDeletedEquipmentIds()
-                );
-                modificationApplicationInfosRepository.save(copiedModificationApplicationInfos);
-            });
+            )).toList();
+        modificationApplicationInfosRepository.saveAll(copiedModificationApplicationInfos);
         // postgres
         List<ModificationApplicationEntity> modificationApplicationEntities = modificationApplicationRepository.findByModificationId(sharedModificationId);
-        modificationApplicationEntities
-            .forEach(sharedModificationApplicationEntity -> {
+        List<ModificationApplicationEntity> copiedModificationApplicationEntities = modificationApplicationEntities.stream()
+            .map(sharedModificationApplicationEntity -> {
                 ModificationApplicationEntity copiedModificationApplicationEntity = ModificationApplicationEntity
                     .builder()
                     .networkUuid(sharedModificationApplicationEntity.getNetworkUuid())
@@ -108,8 +106,9 @@ public class ModificationApplicationInfosService {
                 copiedModificationApplicationEntity.setModification(
                         copiedModification
                 );
-                modificationApplicationRepository.save(copiedModificationApplicationEntity);
-            });
+                return copiedModificationApplicationEntity;
+            }).toList();
+        modificationApplicationRepository.saveAll(copiedModificationApplicationEntities);
     }
 
     public void deleteAllByModificationIds(List<UUID> modificationIds) {

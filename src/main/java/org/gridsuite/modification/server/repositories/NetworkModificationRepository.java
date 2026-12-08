@@ -998,7 +998,7 @@ public class NetworkModificationRepository {
         containerEntity.addModification(copiedComposite, referenceEntity.getModificationsOrder());
         ModificationEntity copiedModification = modificationRepository.save(copiedComposite);
         // copy the unshare modification info to elasticsearch
-        copyUnsharedModificationApplicationInfos(referenceEntity.getId(), copiedModification);
+        modificationApplicationInfosService.copyUnsharedModificationApplicationInfos(referenceEntity.getId(), copiedModification);
         return deleteModifications(List.of(referenceEntity));
     }
 
@@ -1450,10 +1450,6 @@ public class NetworkModificationRepository {
         return modificationRepository.findBaseByIdIn(uuids).stream()
             .map(ModificationEntity::toModificationMetadata)
             .toList();
-    }
-
-    private void copyUnsharedModificationApplicationInfos(UUID sharedModificationId, ModificationEntity copiedModification) {
-        modificationApplicationInfosService.copyUnsharedModificationApplicationInfos(sharedModificationId, copiedModification);
     }
 
     /**
