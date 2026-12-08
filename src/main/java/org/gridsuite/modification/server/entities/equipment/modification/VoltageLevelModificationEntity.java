@@ -7,13 +7,16 @@
 
 package org.gridsuite.modification.server.entities.equipment.modification;
 
+import com.rte_france.powsybl.iidm.network.extensions.api.VoltageLevelInvalidity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.VoltageLevelModificationInfos;
+import org.gridsuite.modification.server.entities.equipment.modification.attribute.BooleanModificationEmbedded;
 import org.gridsuite.modification.server.entities.equipment.modification.attribute.DoubleModificationEmbedded;
+import org.gridsuite.modification.server.entities.equipment.modification.attribute.EnumModificationEmbedded;
 import org.gridsuite.modification.server.entities.equipment.modification.attribute.IAttributeModificationEmbeddable;
 import org.springframework.util.CollectionUtils;
 
@@ -72,6 +75,20 @@ public class VoltageLevelModificationEntity extends BasicEquipmentModificationEn
             foreignKey = @ForeignKey(name = "busbar_section_v_measurement_vl_id_fk"))
     private List<BusbarSectionVMeasurementEntity> busbarSectionVMeasurements;
 
+    @Embedded
+    @AttributeOverrides(value = {
+        @AttributeOverride(name = "value", column = @Column(name = "invalidityOn")),
+        @AttributeOverride(name = "opType", column = @Column(name = "invalidityOnOp"))
+    })
+    private BooleanModificationEmbedded invalidityOn;
+
+    @Embedded
+    @AttributeOverrides(value = {
+        @AttributeOverride(name = "value", column = @Column(name = "invalidityType")),
+        @AttributeOverride(name = "opType", column = @Column(name = "invalidityTypeOp"))
+    })
+    private EnumModificationEmbedded<VoltageLevelInvalidity.InvalidityType> invalidityType;
+
     public VoltageLevelModificationEntity(VoltageLevelModificationInfos voltageLevelModificationInfos) {
         super(voltageLevelModificationInfos);
         assignAttributes(voltageLevelModificationInfos);
@@ -98,6 +115,8 @@ public class VoltageLevelModificationEntity extends BasicEquipmentModificationEn
                     .map(BusbarSectionVMeasurementEntity::new)
                     .forEach(this.busbarSectionVMeasurements::add);
         }
+        this.invalidityOn = voltageLevelModificationInfos.getInvalidityOn() != null ? new BooleanModificationEmbedded(voltageLevelModificationInfos.getInvalidityOn()) : null;
+        this.invalidityType = voltageLevelModificationInfos.getInvalidityType() != null ? new EnumModificationEmbedded<>(voltageLevelModificationInfos.getInvalidityType()) : null;
     }
 
     @Override
@@ -123,6 +142,8 @@ public class VoltageLevelModificationEntity extends BasicEquipmentModificationEn
                         busbarSectionVMeasurements.stream()
                                 .map(BusbarSectionVMeasurementEntity::toInfos)
                                 .toList())
+                .invalidityOn(IAttributeModificationEmbeddable.toAttributeModification(getInvalidityOn()))
+                .invalidityType(IAttributeModificationEmbeddable.toAttributeModification(getInvalidityType()))
                 // properties
                 .properties(CollectionUtils.isEmpty(getProperties()) ? null :
                         getProperties().stream()

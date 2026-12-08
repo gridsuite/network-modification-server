@@ -291,7 +291,8 @@ public class NetworkStoreListener implements NetworkListener {
 
     @Override
     public void onExtensionAfterRemoval(Identifiable<?> identifiable, String extensionName) {
-        // FIXME: implement this method
+        addSimpleImpact(identifiable, SimpleImpactType.MODIFICATION);
+        addIndexationInfosForModifiedEquipment(identifiable, null);
     }
 
     @Override
