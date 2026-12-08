@@ -83,8 +83,9 @@ public class CompositeController {
     public ResponseEntity<UUID> createCompositeModificationByCopying(@Parameter(description = "Composite modifications name", required = true) @RequestParam("name") String name,
                                                                      @Parameter(description = "Root network tags of the study the copies come from")
                                                                      @RequestParam("rootNetworkTags") List<String> rootNetworkTags,
-                                                                     @RequestBody List<UUID> modificationUuids,
-                                                                     @Parameter(description = "Description of the composite modification") @RequestBody(required = false) String description) {
+                                                                     @Parameter(description = "Description of the composite modification")
+                                                                     @RequestParam(value = "description", required = false) String description,
+                                                                     @RequestBody List<UUID> modificationUuids) {
         return ResponseEntity.ok().body(networkModificationService.createCompositeModificationByCopying(name, modificationUuids, rootNetworkTags, description));
     }
 

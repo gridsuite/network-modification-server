@@ -224,6 +224,21 @@ class CompositeControllerTest {
     }
 
     @Test
+    void testCreateCompositeKeepsDescription() throws Exception {
+        List<UUID> modificationUuids = createSomeSwitchModifications(TEST_GROUP_ID, 1).stream().map(ModificationInfos::getUuid).toList();
+
+        MvcResult mvcResult = mockMvc.perform(post(URI_COMPOSITE_NETWORK_MODIF_BASE).queryParam("rootNetworkTags", "PH1")
+                        .queryParam("name", "composite name").queryParam("description", "composite description")
+                        .content(mapper.writeValueAsString(modificationUuids)).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk()).andReturn();
+        UUID compositeUuid = mapper.readValue(mvcResult.getResponse().getContentAsString(), UUID.class);
+
+        CompositeModificationInfos composite = (CompositeModificationInfos) networkModificationRepository.getModificationInfo(compositeUuid);
+        assertEquals("composite name", composite.getName());
+        assertEquals("composite description", composite.getDescription());
+    }
+
+    @Test
     void testInsert() throws Exception {
         // Insert some switch modifications in the group
         int modificationsNumber = 2;
