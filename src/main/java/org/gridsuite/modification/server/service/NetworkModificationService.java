@@ -304,14 +304,12 @@ public class NetworkModificationService {
      * containers or modifications refer to, are associated with the given root network tags: the user cannot add the
      * missing ones. The containers themselves are not checked, only their content: a composite passed as a container,
      * unlike a shared one, is left out.
-     * The {@code usedTags}, already used by other root networks of the study, play no part in the check: they are
-     * only left out of the allowed tags reported in the error, as they cannot be given again.
-     * The error also reports the missing tags: the ones among {@code rootNetworkTags} the shared modifications lack.
+     * The error reports the missing tags: the ones among {@code rootNetworkTags} the shared modifications lack.
      */
     @Transactional(readOnly = true)
     public void assertRootNetworkTagsAllowed(@NonNull List<UUID> containerUuids, @NonNull List<UUID> modificationUuids,
                                              @NonNull List<UUID> sharedUuids, @NonNull List<String> rootNetworkTags,
-                                             @NonNull List<String> usedTags, @NonNull String userId) {
+                                             @NonNull String userId) {
         if (rootNetworkTags.isEmpty()) {
             return;
         }
@@ -323,19 +321,16 @@ public class NetworkModificationService {
         List<String> allowedTags = networkModificationRepository.getCommonRootNetworkTags(notWritableUuids);
         List<String> missingTags = rootNetworkTags.stream().filter(tag -> !allowedTags.contains(tag)).distinct().sorted().toList();
         if (!missingTags.isEmpty()) {
-            List<String> givableTags = withoutUsedTags(allowedTags, usedTags);
             throw new NetworkModificationServerException(ROOT_NETWORK_TAGS_FORBIDDEN_BY_SHARED,
                     String.format(ROOT_NETWORK_TAGS_FORBIDDEN_BY_SHARED.messageTemplate(), missingTags, notWritableUuids, allowedTags),
-                    Map.of("allowedTags", String.join(", ", givableTags), "allowedTagsCount", givableTags.size(),
-                            "missingTags", String.join(", ", missingTags), "missingTagsCount", missingTags.size()));
+                    Map.of("missingTags", String.join(", ", missingTags), "missingTagsCount", missingTags.size()));
         }
     }
 
     /**
      * @return the root network tags the user may associate with the content of the given containers: when some of the
      * shared modifications it refers to cannot be written on by the user, only the tags all of these are already
-     * associated with, but the {@code usedTags}: the same tags as the ones reported when
-     * {@link #assertRootNetworkTagsAllowed(List, List, List, List, List, String)} refuses a tag for these containers
+     * associated with, but the {@code usedTags}
      */
     @Transactional(readOnly = true)
     public RestrictionsOnTags getRootNetworkTagsNamingRestrictions(@NonNull List<UUID> containerUuids, @NonNull List<String> usedTags,
