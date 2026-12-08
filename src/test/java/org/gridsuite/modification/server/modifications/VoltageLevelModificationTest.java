@@ -13,6 +13,7 @@ import com.powsybl.iidm.network.extensions.IdentifiableShortCircuit;
 import com.powsybl.iidm.network.extensions.IdentifiableShortCircuitAdder;
 import com.powsybl.iidm.network.extensions.Measurement;
 import com.powsybl.iidm.network.extensions.Measurements;
+import com.rte_france.powsybl.iidm.network.extensions.api.VoltageLevelInvalidity.InvalidityType;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
 import org.gridsuite.modification.server.utils.NetworkCreation;
@@ -88,6 +89,8 @@ class VoltageLevelModificationTest extends AbstractNetworkModificationTest {
                         .vMeasurementValue(new AttributeModification<>(380D, OperationType.SET))
                         .vMeasurementValidity(new AttributeModification<>(false, OperationType.SET))
                         .build()))
+                .invalidityOn(new AttributeModification<>(true, OperationType.SET))
+                .invalidityType(new AttributeModification<>(InvalidityType.ERRONEOUS_TOPOLOGY_PQ, OperationType.SET))
                 .build();
     }
 
