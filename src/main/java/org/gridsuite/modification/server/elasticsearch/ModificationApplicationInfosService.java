@@ -80,7 +80,11 @@ public class ModificationApplicationInfosService {
     }
 
     public void copyUnsharedModificationApplicationInfos(UUID sharedModificationId, ModificationEntity copiedModification) {
-        // elasticsearch
+        copyUnsharedModificationApplicationInfosToElasticsearch(sharedModificationId, copiedModification);
+        copyUnsharedModificationApplicationEntitiesToDatabase(sharedModificationId, copiedModification);
+    }
+
+    private void copyUnsharedModificationApplicationInfosToElasticsearch(UUID sharedModificationId, ModificationEntity copiedModification) {
         List<ModificationApplicationInfos> modificationApplicationInfos = modificationApplicationInfosRepository.findByModificationUuid(sharedModificationId);
         List<ModificationApplicationInfos> copiedModificationApplicationInfos = modificationApplicationInfos.stream()
             .map(sharedModificationApplicationInfos -> new ModificationApplicationInfos(
@@ -92,7 +96,9 @@ public class ModificationApplicationInfosService {
                     sharedModificationApplicationInfos.getDeletedEquipmentIds()
             )).toList();
         modificationApplicationInfosRepository.saveAll(copiedModificationApplicationInfos);
-        // postgres
+    }
+
+    private void copyUnsharedModificationApplicationEntitiesToDatabase(UUID sharedModificationId, ModificationEntity copiedModification) {
         List<ModificationApplicationEntity> modificationApplicationEntities = modificationApplicationRepository.findByModificationId(sharedModificationId);
         List<ModificationApplicationEntity> copiedModificationApplicationEntities = modificationApplicationEntities.stream()
             .map(sharedModificationApplicationEntity -> {
