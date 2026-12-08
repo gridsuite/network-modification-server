@@ -552,3 +552,9 @@ databaseChangeLog:
   - include :
       file: changesets/changelog_20261123T151525Z.xml
       relativeToChangelogFile: true
+  - include:
+      file: changesets/changelog_20261207T170305Z.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changesets/changelog_20261124T133158Z.xml
+      relativeToChangelogFile: true
