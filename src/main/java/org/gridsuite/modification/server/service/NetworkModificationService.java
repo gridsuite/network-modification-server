@@ -306,6 +306,7 @@ public class NetworkModificationService {
      * unlike a shared one, is left out.
      * The {@code usedTags}, already used by other root networks of the study, play no part in the check: they are
      * only left out of the allowed tags reported in the error, as they cannot be given again.
+     * The error also reports the missing tags: the ones among {@code rootNetworkTags} the shared modifications lack.
      */
     @Transactional(readOnly = true)
     public void assertRootNetworkTagsAllowed(@NonNull List<UUID> containerUuids, @NonNull List<UUID> modificationUuids,
@@ -320,12 +321,13 @@ public class NetworkModificationService {
             return;
         }
         List<String> allowedTags = networkModificationRepository.getCommonRootNetworkTags(notWritableUuids);
-        List<String> forbiddenTags = rootNetworkTags.stream().filter(tag -> !allowedTags.contains(tag)).distinct().toList();
-        if (!forbiddenTags.isEmpty()) {
+        List<String> missingTags = rootNetworkTags.stream().filter(tag -> !allowedTags.contains(tag)).distinct().sorted().toList();
+        if (!missingTags.isEmpty()) {
             List<String> givableTags = withoutUsedTags(allowedTags, usedTags);
             throw new NetworkModificationServerException(ROOT_NETWORK_TAGS_FORBIDDEN_BY_SHARED,
-                    String.format(ROOT_NETWORK_TAGS_FORBIDDEN_BY_SHARED.messageTemplate(), forbiddenTags, notWritableUuids, allowedTags),
-                    Map.of("allowedTags", String.join(", ", givableTags), "allowedTagsCount", givableTags.size()));
+                    String.format(ROOT_NETWORK_TAGS_FORBIDDEN_BY_SHARED.messageTemplate(), missingTags, notWritableUuids, allowedTags),
+                    Map.of("allowedTags", String.join(", ", givableTags), "allowedTagsCount", givableTags.size(),
+                            "missingTags", String.join(", ", missingTags), "missingTagsCount", missingTags.size()));
         }
     }
 

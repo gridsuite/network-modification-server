@@ -1677,15 +1677,21 @@ class CompositeControllerTest {
         mockMvc.perform(areRootNetworkTagsAllowed("containerUuids", TEST_GROUP2_ID, "A", "B")).andExpect(status().isOk());
 
         // C is not, the shared modification being associated with it but not its content: from the container, from the
-        // reference or from the shared modification itself
+        // reference or from the shared modification itself; only the tags the modifications lack are reported missing
         for (var request : List.of(areRootNetworkTagsAllowed("containerUuids", TEST_GROUP2_ID, "A", "C"),
                 areRootNetworkTagsAllowed("modificationUuids", referenceUuid, "C"),
                 areRootNetworkTagsAllowed("sharedUuids", sharedCompositeUuid, "C"))) {
             mockMvc.perform(request).andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.businessErrorCode").value("modification.rootNetworkTagsForbiddenByShared"))
                     .andExpect(jsonPath("$.businessErrorValues.allowedTags").value("A, B"))
-                    .andExpect(jsonPath("$.businessErrorValues.allowedTagsCount").value(2));
+                    .andExpect(jsonPath("$.businessErrorValues.allowedTagsCount").value(2))
+                    .andExpect(jsonPath("$.businessErrorValues.missingTags").value("C"))
+                    .andExpect(jsonPath("$.businessErrorValues.missingTagsCount").value(1));
         }
+        mockMvc.perform(areRootNetworkTagsAllowed("containerUuids", TEST_GROUP2_ID, "A", "C", "D"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.businessErrorValues.missingTags").value("C, D"))
+                .andExpect(jsonPath("$.businessErrorValues.missingTagsCount").value(2));
 
         // the tags already used are still allowed, but left out of the allowed tags reported on refusal
         mockMvc.perform(post("/v1/containers/root-network-tags/authorized")
