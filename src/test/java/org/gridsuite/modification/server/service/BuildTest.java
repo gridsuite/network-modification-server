@@ -583,7 +583,10 @@ class BuildTest {
         tapChangerStepCreationEmbeddables.add(new TapChangerStepCreationEmbeddable(TapChangerType.RATIO, 8, 1, 0, 0, 0, 0, null));
 
         entities2.add(ModificationEntity.fromDTO(EquipmentDeletionInfos.builder().equipmentId("v2shunt").equipmentType(IdentifiableType.SHUNT_COMPENSATOR).build()));
-        entities2.add(ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("network.getGenerator('idGenerator').targetP=55\n").build()));
+        entities2.add(ModificationEntity.fromDTO(GeneratorModificationInfos.builder()
+                .equipmentId("idGenerator")
+                .targetP(new AttributeModification<>(55., OperationType.SET))
+                .build()));
         entities2.add(ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("line2").action(OperatingStatusModificationInfos.ActionType.TRIP).build()));
         entities2.add(ModificationEntity.fromDTO(VoltageLevelCreationInfos.builder()
                 .equipmentId("vl9")

@@ -96,8 +96,6 @@ public final class EntityRegistry {
 
         register(VoltageInitModificationInfos.class, VoltageInitModificationEntity.class);
 
-        register(GroovyScriptInfos.class, GroovyScriptEntity.class);
-
         register(BalancesAdjustmentModificationInfos.class, BalancesAdjustmentEntity.class);
 
         register(NetworkReductionInfos.class, NetworkReductionEntity.class);
