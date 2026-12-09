@@ -15,7 +15,9 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.*;
 
 /**
@@ -290,7 +292,11 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
 
         String getType();
 
-        Instant getDate();
+        // Object instead of Instant because jpa converters for unmapped native
+        // queries don't have a converter OffsetDateTime -> Instant which is what
+        // is returned by h2 when using a column timestamptz (tests with liquibase 5.0.2+)
+        // UnsupportedOperation Cannot project java.time.OffsetDateTime to java.time.Instant; Target type is not an interface and no matching Converter found
+        Object getDate();
 
         Boolean getStashed();
 
@@ -303,7 +309,23 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
         String getDescription();
 
         default ModificationEntity toModificationEntity() {
-            return new ModificationEntity(getId(), getName(), getType(), getDate(), getStashed(), getActivated(), getMessageType(), getMessageValues(), getDescription());
+            return new ModificationEntity(getId(), getName(), getType(), getDateAsInstant(), getStashed(),
+                    getActivated(), getMessageType(), getMessageValues(), getDescription());
+        }
+
+        private Instant getDateAsInstant() {
+            Object date = getDate();
+            if (date instanceof Instant instant) {
+                return instant;
+            }
+            if (date instanceof OffsetDateTime offsetDateTime) {
+                return offsetDateTime.toInstant();
+            }
+            if (date instanceof Timestamp timestamp) {
+                return timestamp.toInstant();
+            }
+            throw new IllegalStateException("Unsupported modification date type: "
+                    + (date == null ? "null" : date.getClass().getName()));
         }
     }
 
