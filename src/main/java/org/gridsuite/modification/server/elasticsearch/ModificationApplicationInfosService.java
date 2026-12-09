@@ -79,13 +79,13 @@ public class ModificationApplicationInfosService {
             .forEach(modificationApplicationInfosRepository::deleteAllByGroupUuidIn);
     }
 
-    public void copyUnsharedModificationApplicationInfos(UUID sharedModificationId, ModificationEntity copiedModification) {
-        copyUnsharedModificationApplicationInfosToElasticsearch(sharedModificationId, copiedModification);
-        copyUnsharedModificationApplicationEntitiesToDatabase(sharedModificationId, copiedModification);
+    public void unsharedModificationApplication(UUID referenceModificationId, ModificationEntity copiedModification) {
+        unsharedModificationApplicationInfos(referenceModificationId, copiedModification);
+        unsharedModificationApplicationEntities(referenceModificationId, copiedModification);
     }
 
-    private void copyUnsharedModificationApplicationInfosToElasticsearch(UUID sharedModificationId, ModificationEntity copiedModification) {
-        List<ModificationApplicationInfos> modificationApplicationInfos = modificationApplicationInfosRepository.findByModificationUuid(sharedModificationId);
+    private void unsharedModificationApplicationInfos(UUID referenceModificationId, ModificationEntity copiedModification) {
+        List<ModificationApplicationInfos> modificationApplicationInfos = modificationApplicationInfosRepository.findByModificationUuid(referenceModificationId);
         List<ModificationApplicationInfos> copiedModificationApplicationInfos = modificationApplicationInfos.stream()
             .map(sharedModificationApplicationInfos -> new ModificationApplicationInfos(
                     copiedModification.getId(),
@@ -98,7 +98,7 @@ public class ModificationApplicationInfosService {
         modificationApplicationInfosRepository.saveAll(copiedModificationApplicationInfos);
     }
 
-    private void copyUnsharedModificationApplicationEntitiesToDatabase(UUID sharedModificationId, ModificationEntity copiedModification) {
+    private void unsharedModificationApplicationEntities(UUID sharedModificationId, ModificationEntity copiedModification) {
         List<ModificationApplicationEntity> modificationApplicationEntities = modificationApplicationRepository.findByModificationId(sharedModificationId);
         List<ModificationApplicationEntity> copiedModificationApplicationEntities = modificationApplicationEntities.stream()
             .map(sharedModificationApplicationEntity -> {

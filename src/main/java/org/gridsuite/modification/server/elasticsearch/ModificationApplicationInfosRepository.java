@@ -24,5 +24,5 @@ public interface ModificationApplicationInfosRepository extends ElasticsearchRep
 
     void deleteAllByNetworkUuid(UUID networkUuid);
 
-    List<ModificationApplicationInfos> findByModificationUuid(UUID sharedModificationId);
+    List<ModificationApplicationInfos> findByModificationUuid(UUID modificationId);
 }
