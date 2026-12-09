@@ -10,15 +10,16 @@ import com.powsybl.iidm.network.IdentifiableType;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.filter.utils.EquipmentType;
 import org.gridsuite.modification.dto.byfilter.assignment.AssignmentInfos;
-import org.gridsuite.modification.dto.byfilter.assignment.DoubleAssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.assignment.IntegerAssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.equipmentfield.ShuntCompensatorField;
+import org.gridsuite.modification.modifications.utils.factories.ByAssignmentModificationInfosFactory;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.*;
 import static org.gridsuite.modification.server.utils.NetworkUtil.createShuntCompensator;
 
 /**
@@ -53,34 +54,7 @@ class ShuntCompensatorModificationByAssignmentTest extends AbstractModificationB
 
     @Override
     protected List<AssignmentInfos<?>> getAssignmentInfos() {
-        IntegerAssignmentInfos assignmentInfos1 = IntegerAssignmentInfos.builder()
-                .editedField(ShuntCompensatorField.MAXIMUM_SECTION_COUNT.name())
-                .value(8)
-                .filters(List.of(filter1, filter2))
-                .build();
-
-        IntegerAssignmentInfos assignmentInfos2 = IntegerAssignmentInfos.builder()
-                .editedField(ShuntCompensatorField.SECTION_COUNT.name())
-                .value(2)
-                .filters(List.of(filter3))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos3 = DoubleAssignmentInfos.builder()
-                .editedField(ShuntCompensatorField.MAX_SUSCEPTANCE.name())
-                .value(5.)
-                .filters(List.of(filter4))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos4 = DoubleAssignmentInfos.builder()
-                .editedField(ShuntCompensatorField.MAX_Q_AT_NOMINAL_V.name())
-                .value(10.)
-                .filters(List.of(filter5))
-                .build();
-
-        List<AssignmentInfos<?>> infosList = super.getAssignmentInfos();
-        infosList.addAll(List.of(assignmentInfos1, assignmentInfos2, assignmentInfos3, assignmentInfos4));
-
-        return infosList;
+        return ByAssignmentModificationInfosFactory.buildShuntCompensatorModificationByAssignmentInfos();
     }
 
     @Override
@@ -88,13 +62,13 @@ class ShuntCompensatorModificationByAssignmentTest extends AbstractModificationB
         IntegerAssignmentInfos assignmentInfos1 = IntegerAssignmentInfos.builder()
                 .editedField(ShuntCompensatorField.MAXIMUM_SECTION_COUNT.name())
                 .value(150)
-                .filters(List.of(filter1, filter2))
+                .filters(List.of(FILTER1, FILTER2))
                 .build();
 
         IntegerAssignmentInfos assignmentInfos2 = IntegerAssignmentInfos.builder()
                 .editedField(ShuntCompensatorField.SECTION_COUNT.name())
                 .value(2)
-                .filters(List.of(filter3))
+                .filters(List.of(FILTER3))
                 .build();
         return List.of(assignmentInfos1, assignmentInfos2);
     }

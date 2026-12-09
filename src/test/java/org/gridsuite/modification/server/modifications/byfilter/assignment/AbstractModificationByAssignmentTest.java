@@ -12,9 +12,6 @@ import org.gridsuite.modification.dto.FilterInfos;
 import org.gridsuite.modification.dto.ModificationByAssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.assignment.AssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.assignment.DoubleAssignmentInfos;
-import org.gridsuite.modification.dto.byfilter.assignment.PropertyAssignmentInfos;
-import org.gridsuite.modification.dto.byfilter.equipmentfield.PropertyField;
-import org.gridsuite.modification.modifications.data.assignment.DataType;
 import org.gridsuite.modification.server.dto.NetworkModificationResult;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.impacts.AbstractBaseImpact;
@@ -31,14 +28,11 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.gridsuite.modification.server.impacts.TestImpactUtils.createCollectionElementImpact;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.spy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -49,19 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @Tag("IntegrationTest")
 abstract class AbstractModificationByAssignmentTest extends AbstractByFilterTest {
-    protected static final UUID FILTER_ID_1 = UUID.randomUUID();
-    protected static final UUID FILTER_ID_2 = UUID.randomUUID();
-    protected static final UUID FILTER_ID_3 = UUID.randomUUID();
-    protected static final UUID FILTER_ID_4 = UUID.randomUUID();
-    protected static final UUID FILTER_ID_5 = UUID.randomUUID();
-    protected static final UUID FILTER_ID_6 = UUID.randomUUID();
     protected static final UUID FILTER_WITH_ALL_WRONG_IDS = UUID.randomUUID();
-    protected final FilterInfos filter1 = new FilterInfos(FILTER_ID_1, "filter1");
-    protected final FilterInfos filter2 = new FilterInfos(FILTER_ID_2, "filter2");
-    protected final FilterInfos filter3 = new FilterInfos(FILTER_ID_3, "filter3");
-    protected final FilterInfos filter4 = new FilterInfos(FILTER_ID_4, "filter4");
-    protected final FilterInfos filter5 = new FilterInfos(FILTER_ID_5, "filter5");
-    protected final FilterInfos filter6 = new FilterInfos(FILTER_ID_6, "filter6");
 
     @Override
     protected void assertResultImpacts(List<AbstractBaseImpact> impacts) {
@@ -94,15 +76,6 @@ abstract class AbstractModificationByAssignmentTest extends AbstractByFilterTest
                 .filters(List.of())
                 .build();
         checkCreationApplicationStatus(List.of(assignmentWithNoEditedField), NetworkModificationResult.ApplicationStatus.WITH_ERRORS);
-    }
-
-    protected void checkCreateWithStatus(List<AssignmentInfos<?>> assignments, List<FilterStub> filterEquipments,
-                                         NetworkModificationResult.ApplicationStatus applicationStatus) throws Exception {
-        UUID stubId = stubStandaloneFilters(filterEquipments);
-
-        checkCreationApplicationStatus(assignments, applicationStatus);
-
-        verifyStandaloneFiltersRequest(stubId, filterEquipments.stream().map(FilterStub::id).collect(Collectors.toSet()));
     }
 
     @Test
@@ -190,16 +163,7 @@ abstract class AbstractModificationByAssignmentTest extends AbstractByFilterTest
 
     protected abstract void createEquipments();
 
-    protected List<AssignmentInfos<?>> getAssignmentInfos() {
-        PropertyAssignmentInfos spyAssignmentInfos = spy(PropertyAssignmentInfos.builder()
-                .editedField(PropertyField.FREE_PROPERTIES.name())
-                .propertyName("propertyName")
-                .value("propertyValue")
-                .filters(List.of(filter1))
-                .build());
-        doReturn(DataType.PROPERTY).when(spyAssignmentInfos).getDataType();
-        return new ArrayList<>(List.of(spyAssignmentInfos));
-    }
+    protected abstract List<AssignmentInfos<?>> getAssignmentInfos();
 
     protected abstract List<AssignmentInfos<?>> getUpdatedAssignmentInfos();
 
