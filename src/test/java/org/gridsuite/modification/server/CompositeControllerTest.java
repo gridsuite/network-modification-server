@@ -1677,15 +1677,19 @@ class CompositeControllerTest {
         mockMvc.perform(areRootNetworkTagsAllowed("containerUuids", TEST_GROUP2_ID, "A", "B")).andExpect(status().isOk());
 
         // C is not, the shared modification being associated with it but not its content: from the container, from the
-        // reference or from the shared modification itself
+        // reference or from the shared modification itself; only the tags the modifications lack are reported missing
         for (var request : List.of(areRootNetworkTagsAllowed("containerUuids", TEST_GROUP2_ID, "A", "C"),
                 areRootNetworkTagsAllowed("modificationUuids", referenceUuid, "C"),
                 areRootNetworkTagsAllowed("sharedUuids", sharedCompositeUuid, "C"))) {
             mockMvc.perform(request).andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.businessErrorCode").value("modification.rootNetworkTagsForbiddenByShared"))
-                    .andExpect(jsonPath("$.businessErrorValues.allowedTags").value("A, B"))
-                    .andExpect(jsonPath("$.businessErrorValues.allowedTagsCount").value(2));
+                    .andExpect(jsonPath("$.businessErrorValues.missingTags").value("C"))
+                    .andExpect(jsonPath("$.businessErrorValues.missingTagsCount").value(1));
         }
+        mockMvc.perform(areRootNetworkTagsAllowed("containerUuids", TEST_GROUP2_ID, "A", "C", "D"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.businessErrorValues.missingTags").value("C, D"))
+                .andExpect(jsonPath("$.businessErrorValues.missingTagsCount").value(2));
 
         // a user who can write on the shared modification may associate it with any tag
         when(directoryService.getElementsPermissions(any(), eq(TEST_USER_ID))).thenReturn(Map.of(sharedCompositeUuid, PermissionType.WRITE));
@@ -1695,6 +1699,39 @@ class CompositeControllerTest {
         clearInvocations(directoryService);
         mockMvc.perform(areRootNetworkTagsAllowed("containerUuids", TEST_GROUP_ID, "C")).andExpect(status().isOk());
         verifyNoInteractions(directoryService);
+    }
+
+    @Test
+    void testGetRootNetworkTagsNamingRestrictions() throws Exception {
+        UUID sharedCompositeUuid = insertSharedCompositeInSecondGroup();
+        UUID childUuid = ((CompositeModificationInfos) networkModificationRepository.getModificationInfo(sharedCompositeUuid))
+                .getModificationsInfos().getFirst().getUuid();
+        networkModificationRepository.updateRootNetworkApplicability(List.of(sharedCompositeUuid, childUuid), "B", true);
+        networkModificationRepository.updateRootNetworkApplicability(List.of(sharedCompositeUuid, childUuid), "A", false);
+        networkModificationRepository.updateRootNetworkApplicability(List.of(sharedCompositeUuid), "C", true);
+
+        // the user cannot write on the shared modification: only the tags it and all its content are associated with
+        when(directoryService.getElementsPermissions(any(), eq(TEST_USER_ID))).thenReturn(Map.of(sharedCompositeUuid, PermissionType.READ));
+        assertEquals(new RestrictionsOnTags(true, List.of("A", "B")), getRootNetworkTagsNamingRestrictions(TEST_GROUP2_ID));
+        // the tags already used are left out, as in the error values when a tag is refused
+        assertEquals(new RestrictionsOnTags(true, List.of("B")), getRootNetworkTagsNamingRestrictions(TEST_GROUP2_ID, "A"));
+
+        // a user who can write on it may use any tag
+        when(directoryService.getElementsPermissions(any(), eq(TEST_USER_ID))).thenReturn(Map.of(sharedCompositeUuid, PermissionType.WRITE));
+        assertEquals(RestrictionsOnTags.UNRESTRICTED, getRootNetworkTagsNamingRestrictions(TEST_GROUP2_ID));
+
+        // a container pointing at no shared modification does not even need the permission to be checked
+        clearInvocations(directoryService);
+        assertEquals(RestrictionsOnTags.UNRESTRICTED, getRootNetworkTagsNamingRestrictions(TEST_GROUP_ID));
+        verifyNoInteractions(directoryService);
+    }
+
+    private RestrictionsOnTags getRootNetworkTagsNamingRestrictions(UUID containerUuid, String... usedTags) throws Exception {
+        return mapper.readValue(mockMvc.perform(post("/v1/containers/root-network-tags/naming-restrictions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(new RootNetworkTagsNamingInfos(List.of(containerUuid), List.of(usedTags))))
+                        .header(HEADER_USER_ID, TEST_USER_ID))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), RestrictionsOnTags.class);
     }
 
     private MockHttpServletRequestBuilder areRootNetworkTagsAllowed(String uuidsField, UUID uuid, String... tags) throws Exception {
