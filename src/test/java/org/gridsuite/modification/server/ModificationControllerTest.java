@@ -1548,6 +1548,7 @@ class ModificationControllerTest {
             ),
             Set.of("s1")
         );
+        expectedImpacts.add(createModificationImpactType(IdentifiableType.SUBSTATION, "s1", Set.of("s1")));
         testMultipleDeletionImpacts(mvcResult.getResponse().getContentAsString(), expectedImpacts);
         testNetworkModificationsCount(TEST_GROUP_ID, 11);
 
@@ -1565,6 +1566,7 @@ class ModificationControllerTest {
             ),
             Set.of("s3")
         );
+        expectedImpacts.add(createModificationImpactType(IdentifiableType.SUBSTATION, "s3", Set.of("s3")));
         testMultipleDeletionImpacts(mvcResult.getResponse().getContentAsString(), expectedImpacts);
         testNetworkModificationsCount(TEST_GROUP_ID, 12);
 
@@ -1583,6 +1585,7 @@ class ModificationControllerTest {
             ),
             Set.of("s3")
         );
+        expectedImpacts.add(createModificationImpactType(IdentifiableType.SUBSTATION, "s3", Set.of("s3")));
         testMultipleDeletionImpacts(mvcResult.getResponse().getContentAsString(), expectedImpacts);
         testNetworkModificationsCount(TEST_GROUP_ID, 13);
 

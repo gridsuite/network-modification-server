@@ -100,10 +100,15 @@ public final class TestImpactUtils {
                                                       IdentifiableType connectableType, String connectableId,
                                                       String breakerId, String disconnectorId, String substationId) throws JsonProcessingException {
         NetworkModificationResult networkModificationResult = testNetworkModificationResult(mapper, resultAsString);
+        List<AbstractBaseImpact> expectedImpacts = new ArrayList<>();
+        if (connectableType == IdentifiableType.SHUNT_COMPENSATOR || connectableType == IdentifiableType.STATIC_VAR_COMPENSATOR) {
+            expectedImpacts.add(createModificationImpactType(IdentifiableType.SUBSTATION, substationId, Set.of(substationId)));
+        }
+        expectedImpacts.addAll(createConnectableDeletionImpacts(connectableType, connectableId, breakerId, disconnectorId, substationId));
         NetworkModificationResult resultExpected = NetworkModificationResult.builder()
             .applicationStatus(ApplicationStatus.ALL_OK)
             .lastGroupApplicationStatus(ApplicationStatus.ALL_OK)
-            .networkImpacts(createConnectableDeletionImpacts(connectableType, connectableId, breakerId, disconnectorId, substationId))
+            .networkImpacts(expectedImpacts)
             .build();
         assertThat(networkModificationResult).recursivelyEquals(resultExpected);
     }

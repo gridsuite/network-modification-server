@@ -8,6 +8,7 @@ package org.gridsuite.modification.server.modifications;
 
 import com.powsybl.iidm.network.*;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
+import com.powsybl.iidm.network.regulation.RegulationMode;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -43,17 +44,23 @@ class VoltageInitModificationTest extends AbstractNetworkModificationTest {
         createSwitch(v2, "brNewGen", null, SwitchKind.BREAKER, true, false, false, 18, 19);
 
         Generator newGen = network.getGenerator("newGen");
-        newGen.setTargetV(224.);
-        newGen.setVoltageRegulatorOn(true);
+        newGen.setLocalTargetV(224.)
+            .newVoltageRegulation()
+                .withMode(RegulationMode.VOLTAGE)
+                .withRegulating(true)
+                .build();
 
         ThreeWindingsTransformer transformer = network.getThreeWindingsTransformer("trf6");
         transformer.getLeg2().newRatioTapChanger()
             .setLowTapPosition(0)
             .setTapPosition(1)
             .setLoadTapChangingCapabilities(false)
-            .setRegulating(false)
-            .setTargetDeadband(1.0)
-            .setTargetV(220.0)
+            .newVoltageRegulation()
+                .withMode(RegulationMode.VOLTAGE)
+                .withRegulating(false)
+                .withTargetDeadband(1.0)
+                .withTargetValue(220.0)
+                .add()
             .beginStep()
             .setR(39.78473)
             .setX(39.784725)

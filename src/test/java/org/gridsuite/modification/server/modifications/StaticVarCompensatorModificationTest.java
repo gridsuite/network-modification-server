@@ -7,7 +7,7 @@
 package org.gridsuite.modification.server.modifications;
 
 import com.powsybl.iidm.network.Network;
-import com.powsybl.iidm.network.StaticVarCompensator;
+import com.powsybl.iidm.network.regulation.RegulationMode;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -38,7 +38,7 @@ class StaticVarCompensatorModificationTest extends AbstractInjectionModification
                 .equipmentName(new AttributeModification<>("newName", OperationType.SET))
                 .minSusceptance(new AttributeModification<>(1., OperationType.SET))
                 .maxSusceptance(new AttributeModification<>(40., OperationType.SET))
-                .regulationMode(new AttributeModification<>(StaticVarCompensator.RegulationMode.REACTIVE_POWER, OperationType.SET))
+                .regulationMode(new AttributeModification<>(RegulationMode.REACTIVE_POWER, OperationType.SET))
                 .regulating(new AttributeModification<>(true, OperationType.SET))
                 .voltageSetpoint(new AttributeModification<>(390., OperationType.SET))
                 .reactivePowerSetpoint(new AttributeModification<>(50., OperationType.SET))

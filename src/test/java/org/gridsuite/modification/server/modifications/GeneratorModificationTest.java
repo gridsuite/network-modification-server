@@ -438,7 +438,7 @@ class GeneratorModificationTest extends AbstractInjectionModificationTest {
             .andExpect(request().asyncStarted());
         mockMvc.perform(asyncDispatch(mockMvcResultActions.andReturn()))
             .andExpect(status().isOk());
-        assertEquals(Double.NaN, getNetwork().getGenerator("idGenerator").getTargetV());
+        assertEquals(Double.NaN, getNetwork().getGenerator("idGenerator").getRegulatingTargetV());
 
         //Unset TargetQ (voltage regulation needs to be turned on and voltage setpoint to have a value)
         generatorModificationInfos.setVoltageRegulationOn(new AttributeModification<>(true, OperationType.SET));
@@ -449,7 +449,7 @@ class GeneratorModificationTest extends AbstractInjectionModificationTest {
             .andExpect(request().asyncStarted());
         mockMvc.perform(asyncDispatch(mockMvcResultActions.andReturn()))
             .andExpect(status().isOk());
-        assertEquals(Double.NaN, getNetwork().getGenerator("idGenerator").getTargetQ());
+        assertEquals(Double.NaN, getNetwork().getGenerator("idGenerator").getLocalTargetQ());
 
     }
 
