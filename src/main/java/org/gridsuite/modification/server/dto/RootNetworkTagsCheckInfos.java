@@ -11,11 +11,14 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Modifications to check against root network tags.
+ * Data used to check whether the root network {@code tags} may be applied to the modifications given by
+ * {@code containerUuids}, {@code modificationUuids} and {@code sharedUuids}: the check fails when one of the shared
+ * modifications they lead to, that the user cannot write on, is not already associated with one of the {@code tags}.
  *
  * @param containerUuids groups or composites: only the shared modifications their content refers to are checked
  * @param modificationUuids modifications: only the shared modifications they and their content refer to are checked
  * @param sharedUuids shared modifications: checked themselves, along with the shared modifications their content refers to
+ * @param tags the root network tags to check
  * @author Florent MILLOT <florent.millot at rte-france.com>
  */
 public record RootNetworkTagsCheckInfos(List<UUID> containerUuids, List<UUID> modificationUuids, List<UUID> sharedUuids,

@@ -9,6 +9,7 @@ package org.gridsuite.modification.server.service;
 import com.powsybl.iidm.network.*;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import com.vladmihalcea.sql.SQLStatementCountValidator;
+import org.apache.commons.collections4.ListUtils;
 import org.gridsuite.modification.ModificationType;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
@@ -1540,8 +1541,11 @@ class ModificationRepositoryTest {
     private UUID insertComposite(UUID targetGroupUuid, boolean shared, String... equipmentIds) {
         List<ModificationInfos> modifications = networkModificationRepository.saveModifications(TEST_GROUP_ID,
                 Arrays.stream(equipmentIds).map(ModificationRepositoryTest::switchModification).toList());
-        UUID compositeUuid = networkModificationRepository.createNetworkCompositeModification(
-                modifications.stream().map(ModificationInfos::getUuid).toList(), "composite", List.of());
+        UUID compositeUuid = networkModificationRepository.createCompositeModificationByCopying(
+                "composite",
+                modifications.stream().map(ModificationInfos::getUuid).toList(),
+                List.of()
+        );
         return networkModificationRepository.insertCompositeModifications(targetGroupUuid,
                 List.of(new CompositeInfos(compositeUuid, "composite", shared, "description")), List.of()).getFirst().getUuid();
     }
@@ -1619,7 +1623,7 @@ class ModificationRepositoryTest {
 
         // copying a modification goes through its infos, which have to carry the applicabilities
         SQLStatementCountValidator.reset();
-        UUID compositeUuid = networkModificationRepository.createNetworkCompositeModification(List.of(modificationUuid), "composite", List.of());
+        UUID compositeUuid = networkModificationRepository.createCompositeModificationByCopying("composite", List.of(modificationUuid), List.of());
         SQLStatementCountValidator.assertSelectCount(2);
 
         CompositeModificationInfos composite = (CompositeModificationInfos) networkModificationRepository.getModificationInfo(compositeUuid);
@@ -1946,8 +1950,11 @@ class ModificationRepositoryTest {
         List<UUID> siblingUuids = networkModificationRepository.saveModifications(TEST_GROUP_ID_3,
                 List.of(switchModification("v2d1"), switchModification("v2d2"), switchModification("v2d3")))
                 .stream().map(ModificationInfos::getUuid).toList();
-        UUID compositeUuid = networkModificationRepository.createNetworkCompositeModification(
-                Stream.concat(Stream.of(innerUuid), siblingUuids.stream()).toList(), "source", List.of());
+        UUID compositeUuid = networkModificationRepository.createCompositeModificationByCopying(
+                "source",
+                Stream.concat(Stream.of(innerUuid), siblingUuids.stream()).toList(),
+                List.of()
+        );
 
         List<UUID> contentUuids = modificationUuidsInside(compositeUuid);
         List<UUID> innerUuids = modificationUuidsInside(contentUuids.get(0));
@@ -1966,7 +1973,7 @@ class ModificationRepositoryTest {
     void testExportingACompositeKeepsTheApplicabilitiesOfItsWholeTree() {
         UUID sourceUuid = compositeWithEveryApplicabilityCase();
 
-        UUID exportedUuid = networkModificationRepository.createNetworkCompositeModification(List.of(sourceUuid), "exported", List.of());
+        UUID exportedUuid = networkModificationRepository.createCompositeModificationByCopying("exported", List.of(sourceUuid), List.of());
 
         assertEquals(applicabilitiesInDepth(sourceUuid), applicabilitiesInDepth(exportedUuid),
                 "Exporting a composite carries the applicabilities of everything it holds, however deep");
@@ -2080,7 +2087,7 @@ class ModificationRepositoryTest {
         // an inner composite, copied into a group, then wrapped with a sibling into an outer one
         UUID innerCompositeUuid = insertComposite(TEST_GROUP_ID_3, false, "v1d1");
         UUID siblingUuid = networkModificationRepository.saveModifications(TEST_GROUP_ID_3, List.of(switchModification("v1d2"))).getFirst().getUuid();
-        UUID outerSourceUuid = networkModificationRepository.createNetworkCompositeModification(List.of(innerCompositeUuid, siblingUuid), "outer", List.of());
+        UUID outerSourceUuid = networkModificationRepository.createCompositeModificationByCopying("outer", List.of(innerCompositeUuid, siblingUuid), List.of());
         UUID outerCompositeUuid = networkModificationRepository.insertCompositeModifications(TEST_GROUP_ID_2,
                 List.of(new CompositeInfos(outerSourceUuid, "outer", false, "description")), List.of()).getFirst().getUuid();
 
@@ -2112,7 +2119,7 @@ class ModificationRepositoryTest {
         UUID siblingUuid = networkModificationRepository.saveModifications(TEST_GROUP_ID_3, List.of(switchModification("v1d2"))).getFirst().getUuid();
 
         // wrapping the reference with a sibling into a new composite resolves it to an independent copy, not a link
-        UUID outerCompositeUuid = networkModificationRepository.createNetworkCompositeModification(List.of(innerReferenceUuid, siblingUuid), "outer", List.of());
+        UUID outerCompositeUuid = networkModificationRepository.createCompositeModificationByCopying("outer", List.of(innerReferenceUuid, siblingUuid), List.of());
 
         CompositeModificationInfos outerComposite = (CompositeModificationInfos) networkModificationRepository.getModificationInfo(outerCompositeUuid);
         ModificationInfos innerCopy = outerComposite.getModificationsInfos().stream()
@@ -2141,7 +2148,7 @@ class ModificationRepositoryTest {
         networkModificationRepository.moveModifications(group,
                 new ModificationContainerInfos(outerUuid, ModificationContainerType.COMPOSITE), List.of(innerUuid), null);
 
-        UUID copyUuid = networkModificationRepository.createNetworkCompositeModification(List.of(outerUuid), "copy", List.of());
+        UUID copyUuid = networkModificationRepository.createCompositeModificationByCopying("copy", List.of(outerUuid), List.of());
 
         ModificationInfos nestedCopy = compositeInside(compositeInside(networkModificationRepository.getModificationInfo(copyUuid)));
         assertFalse(nestedCopy instanceof ModificationReferenceInfos, "a reference nested in the copied content must be stored as a copy, not a link");
@@ -2165,7 +2172,7 @@ class ModificationRepositoryTest {
     void testCreatingACompositeFromAnUnknownModificationThrows() {
         UUID unknownUuid = UUID.randomUUID();
         assertEquals(MODIFICATIONS_NOT_FOUND, assertThrows(NetworkModificationServerException.class,
-                () -> networkModificationRepository.createNetworkCompositeModification(List.of(unknownUuid), "outer", List.of())).getBusinessErrorCode());
+                () -> networkModificationRepository.createCompositeModificationByCopying("outer", List.of(unknownUuid), List.of())).getBusinessErrorCode());
     }
 
     @Test
@@ -2175,7 +2182,7 @@ class ModificationRepositoryTest {
         networkModificationRepository.deleteModifications(List.of(sharedModificationOf(referenceUuid)));
 
         assertEquals(MODIFICATIONS_NOT_FOUND, assertThrows(NetworkModificationServerException.class,
-                () -> networkModificationRepository.createNetworkCompositeModification(List.of(referenceUuid), "outer", List.of())).getBusinessErrorCode());
+                () -> networkModificationRepository.createCompositeModificationByCopying("outer", List.of(referenceUuid), List.of())).getBusinessErrorCode());
     }
 
     @Test
@@ -2322,12 +2329,39 @@ class ModificationRepositoryTest {
         networkModificationRepository.updateRootNetworkApplicability(List.of(ownedUuid), RENAMED_ROOT_NETWORK_TAG, false);
 
         // deleting several root networks at once drops all their tags in one go
-        networkModificationRepository.deleteRootNetworkTags(List.of(TEST_GROUP_ID_2, TEST_GROUP_ID_3), List.of(ROOT_NETWORK_TAG, OTHER_ROOT_NETWORK_TAG));
+        networkModificationRepository.deleteRootNetworkTags(List.of(TEST_GROUP_ID_2, TEST_GROUP_ID_3), List.of(), List.of(ROOT_NETWORK_TAG, OTHER_ROOT_NETWORK_TAG));
 
         assertEquals(Map.of(RENAMED_ROOT_NETWORK_TAG, false), getApplicabilities(TEST_GROUP_ID_3).get(ownedUuid),
                 "The deleted root networks take their own applicabilities away, and only those");
         assertEquals(Map.of(ROOT_NETWORK_TAG, false), getApplicabilities(TEST_GROUP_ID_2).get(referenceUuid),
                 "Another group may name a root network with that very tag, so a shared modification is never cleaned");
+    }
+
+    @Test
+    void testDeleteRootNetworkTagsOfACompositeDropsThemFromItsContentToo() {
+        UUID compositeUuid = sharedModificationOf(insertComposite(TEST_GROUP_ID_2, true, "v1d1", "v1d2"));
+        List<UUID> contentUuids = modificationUuidsInside(compositeUuid);
+        UUID nestedReferenceUuid = insertComposite(TEST_GROUP_ID_3, true, "v1d4");
+        UUID nestedSharedUuid = sharedModificationOf(nestedReferenceUuid);
+        List<UUID> applicabilityHoldersUuids = ListUtils.union(List.of(compositeUuid, nestedSharedUuid), contentUuids);
+        networkModificationRepository.updateRootNetworkApplicability(applicabilityHoldersUuids, ROOT_NETWORK_TAG, false);
+        networkModificationRepository.updateRootNetworkApplicability(applicabilityHoldersUuids, OTHER_ROOT_NETWORK_TAG, false);
+        networkModificationRepository.moveModifications(
+                new ModificationContainerInfos(TEST_GROUP_ID_3, ModificationContainerType.GROUP),
+                new ModificationContainerInfos(compositeUuid, ModificationContainerType.COMPOSITE),
+                List.of(nestedReferenceUuid), null);
+
+        networkModificationRepository.deleteRootNetworkTags(List.of(), List.of(compositeUuid), List.of(ROOT_NETWORK_TAG));
+
+        assertEquals(Map.of(OTHER_ROOT_NETWORK_TAG, false),
+                networkModificationRepository.getModificationInfo(compositeUuid).getApplicabilityByRootNetworkTag(),
+                "The composite loses the applicability of the deleted tag, and only that one");
+        Map<UUID, Map<String, Boolean>> contentApplicabilities = getApplicabilitiesByModificationsInside(compositeUuid);
+        contentUuids.forEach(contentUuid -> assertEquals(Map.of(OTHER_ROOT_NETWORK_TAG, false), contentApplicabilities.get(contentUuid),
+                "Its content loses it too"));
+        assertEquals(Map.of(ROOT_NETWORK_TAG, false, OTHER_ROOT_NETWORK_TAG, false),
+                networkModificationRepository.getModificationInfo(nestedSharedUuid).getApplicabilityByRootNetworkTag(),
+                "A shared modification the composite refers to may be used elsewhere with that tag, so it is never cleaned");
     }
 
     @Test
@@ -2363,7 +2397,7 @@ class ModificationRepositoryTest {
     void testInsertedCompositesGetADefaultApplicabilityDownToTheSharedModifications() {
         List<UUID> contentUuids = networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(switchModification("v1d1")))
                 .stream().map(ModificationInfos::getUuid).toList();
-        UUID sourceUuid = networkModificationRepository.createNetworkCompositeModification(contentUuids, "composite", List.of());
+        UUID sourceUuid = networkModificationRepository.createCompositeModificationByCopying("composite", contentUuids, List.of());
 
         List<ModificationInfos> inserted = networkModificationRepository.insertCompositeModifications(TEST_GROUP_ID_3, List.of(
                 new CompositeInfos(sourceUuid, "copy", false, "description"),
@@ -2439,8 +2473,7 @@ class ModificationRepositoryTest {
         UUID ownedUuid = networkModificationRepository.saveModificationInfos(TEST_GROUP_ID_2, List.of(switchInfos("v1d2")),
                 List.of(ROOT_NETWORK_TAG, OTHER_ROOT_NETWORK_TAG)).getFirst().getUuid();
 
-        UUID exportedUuid = networkModificationRepository.createNetworkCompositeModification(List.of(referenceUuid, ownedUuid), "exported",
-                List.of(ROOT_NETWORK_TAG));
+        UUID exportedUuid = networkModificationRepository.createCompositeModificationByCopying("exported", List.of(referenceUuid, ownedUuid), List.of(ROOT_NETWORK_TAG));
 
         // one map per modification, depth first: the copy of the shared modification, its content, then the owned modification
         assertEquals(List.of(Map.of(ROOT_NETWORK_TAG, false), Map.of(ROOT_NETWORK_TAG, false), Map.of(ROOT_NETWORK_TAG, true)),
@@ -2459,8 +2492,7 @@ class ModificationRepositoryTest {
         networkModificationRepository.updateRootNetworkApplicability(List.of(sharedUuid), ROOT_NETWORK_TAG, false);
         networkModificationRepository.updateRootNetworkApplicability(List.of(sharedUuid), OTHER_ROOT_NETWORK_TAG, false);
 
-        UUID exportedUuid = networkModificationRepository.createNetworkCompositeModification(List.of(referenceUuid), "exported",
-                List.of(ROOT_NETWORK_TAG));
+        UUID exportedUuid = networkModificationRepository.createCompositeModificationByCopying("exported", List.of(referenceUuid), List.of(ROOT_NETWORK_TAG));
 
         assertEquals(Map.of(ROOT_NETWORK_TAG, false), networkModificationRepository.getModificationInfo(exportedUuid).getApplicabilityByRootNetworkTag(),
                 "The exported composite takes the place of the shared modification, and keeps its applicabilities on the root networks of the study");
@@ -2498,7 +2530,7 @@ class ModificationRepositoryTest {
         // gets the union of the tags of its content, an association being the presence of an applicability, whatever its value
         networkModificationRepository.updateRootNetworkApplicability(List.of(modificationUuids.get(1)), OTHER_ROOT_NETWORK_TAG, false);
 
-        UUID compositeUuid = networkModificationRepository.assembleNetworkModificationsIntoNewComposite(modificationUuids).getId();
+        UUID compositeUuid = networkModificationRepository.createCompositeModificationByAssembling(modificationUuids);
 
         assertEquals(Map.of(ROOT_NETWORK_TAG, true, OTHER_ROOT_NETWORK_TAG, true), getApplicabilities(TEST_GROUP_ID_3).get(compositeUuid),
                 "The new composite is applicable on every root network its content is associated with");

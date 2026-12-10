@@ -6,16 +6,8 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.*;
-import com.powsybl.iidm.network.extensions.ActivePowerControl;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
-import com.powsybl.iidm.network.extensions.GeneratorShortCircuit;
-import com.powsybl.iidm.network.extensions.GeneratorStartup;
-import com.powsybl.iidm.network.extensions.Measurement;
-import com.powsybl.iidm.network.extensions.Measurements;
-import com.powsybl.iidm.network.regulation.RegulationMode;
-import org.assertj.core.api.Assertions;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationExceptionType;
 import org.gridsuite.modification.server.utils.NetworkCreation;
@@ -25,7 +17,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.util.CollectionUtils;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 
@@ -33,7 +28,7 @@ import static org.gridsuite.modification.server.report.NetworkModificationServer
 import static org.gridsuite.modification.server.utils.NetworkUtil.*;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
 import static org.gridsuite.modification.server.utils.assertions.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -122,47 +117,6 @@ class GeneratorModificationTest extends AbstractInjectionModificationTest {
                 .plannedOutageRate(new AttributeModification<>(.45, OperationType.SET))
                 .forcedOutageRate(new AttributeModification<>(.66, OperationType.SET))
                 .build();
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        Generator modifiedGenerator = getNetwork().getGenerator("idGenerator");
-        assertEquals("newV1Generator", modifiedGenerator.getNameOrId());
-        assertEquals(EnergySource.SOLAR, modifiedGenerator.getEnergySource());
-        assertEquals(80.0, modifiedGenerator.getTargetP());
-        assertEquals(40.0, modifiedGenerator.getLocalTargetQ());
-        assertEquals(48.0, modifiedGenerator.getRegulatingTargetV());
-        assertFalse(modifiedGenerator.isRegulatingWithMode(RegulationMode.VOLTAGE));
-        assertEquals(0., modifiedGenerator.getMinP());
-        assertEquals(100., modifiedGenerator.getMaxP());
-        assertEquals(220., modifiedGenerator.getRatedS());
-        assertEquals(0.1, modifiedGenerator.getExtension(GeneratorStartup.class).getMarginalCost());
-        assertEquals(10., modifiedGenerator.getExtension(GeneratorStartup.class).getPlannedActivePowerSetpoint());
-        assertEquals(0.30, modifiedGenerator.getExtension(GeneratorStartup.class).getPlannedOutageRate());
-        assertEquals(0.40, modifiedGenerator.getExtension(GeneratorStartup.class).getForcedOutageRate());
-        assertEquals(0.1f, modifiedGenerator.getExtension(ActivePowerControl.class).getDroop());
-        assertTrue(modifiedGenerator.getExtension(ActivePowerControl.class).isParticipate());
-        assertEquals(0.1, modifiedGenerator.getExtension(GeneratorShortCircuit.class).getDirectTransX());
-        assertEquals(0.1, modifiedGenerator.getExtension(GeneratorShortCircuit.class).getStepUpTransformerX());
-        assertEquals(ReactiveLimitsKind.CURVE, modifiedGenerator.getReactiveLimits().getKind());
-        assertEquals(PROPERTY_VALUE, modifiedGenerator.getProperty(PROPERTY_NAME));
-        assertMeasurements(modifiedGenerator);
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        Generator generator = getNetwork().getGenerator("idGenerator");
-        assertEquals("idGenerator", generator.getNameOrId());
-        assertEquals(EnergySource.OTHER, generator.getEnergySource());
-        assertEquals(42.1, generator.getTargetP());
-        assertEquals(1.0, generator.getLocalTargetQ());
-        assertEquals(Double.NaN, generator.getRegulatingTargetV());
-        assertFalse(generator.isRegulatingWithMode(RegulationMode.VOLTAGE));
-        assertEquals(-1.1, generator.getMinP());
-        assertEquals(1000.0, generator.getMaxP());
-        assertEquals(Double.NaN, generator.getRatedS());
-        assertEquals(ReactiveLimitsKind.MIN_MAX, generator.getReactiveLimits().getKind());
-        assertNull(generator.getProperty(PROPERTY_NAME));
     }
 
     @Test
@@ -519,20 +473,6 @@ class GeneratorModificationTest extends AbstractInjectionModificationTest {
         assertEquals(1, generatorModificationInfos.getConnectionPosition().getValue());
     }
 
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("GENERATOR_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("idGenerator", createdValues.get("equipmentId"));
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("GENERATOR_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("idGeneratorEdited", createdValues.get("equipmentId"));
-    }
-
     @Test
     void testDisconnection() throws Exception {
         assertChangeConnectionState(getNetwork().getGenerator("idGenerator"), false);
@@ -543,15 +483,4 @@ class GeneratorModificationTest extends AbstractInjectionModificationTest {
         assertChangeConnectionState(getNetwork().getGenerator("idGenerator"), true);
     }
 
-    private void assertMeasurements(Generator generator) {
-        Measurements<?> measurements = (Measurements<?>) generator.getExtension(Measurements.class);
-        assertNotNull(measurements);
-        Collection<Measurement> activePowerMeasurements = measurements.getMeasurements(Measurement.Type.ACTIVE_POWER).stream().toList();
-        assertNotNull(activePowerMeasurements);
-        assertFalse(org.apache.commons.collections4.CollectionUtils.isEmpty(activePowerMeasurements));
-        Assertions.assertThat(activePowerMeasurements).allMatch(m -> m.getValue() == MEASUREMENT_P_VALUE && m.isValid() == MEASUREMENT_P_VALID);
-        Collection<Measurement> reactivePowerMeasurements = measurements.getMeasurements(Measurement.Type.REACTIVE_POWER).stream().toList();
-        assertFalse(org.apache.commons.collections4.CollectionUtils.isEmpty(reactivePowerMeasurements));
-        Assertions.assertThat(reactivePowerMeasurements).allMatch(m -> m.getValue() == MEASUREMENT_Q_VALUE && m.isValid() == MEASUREMENT_Q_VALID);
-    }
 }

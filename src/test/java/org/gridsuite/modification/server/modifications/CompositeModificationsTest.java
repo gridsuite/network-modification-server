@@ -23,17 +23,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static com.vladmihalcea.sql.SQLStatementCountValidator.assertSelectCount;
 import static org.gridsuite.modification.server.utils.TestUtils.assertRequestsCount;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -79,30 +75,6 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         return buildModification();
     }
 
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        assertNotNull(getNetwork().getGenerator("idGeneratorComposite"));
-        assertNotNull(getNetwork().getLoad("idLoadComposite"));
-        assertNotNull(getNetwork().getBattery("idBatteryComposite"));
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        assertNull(getNetwork().getGenerator("idGeneratorComposite"));
-        assertNull(getNetwork().getLoad("idLoadComposite"));
-        assertNull(getNetwork().getBattery("idBatteryComposite"));
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertNotNull(ModificationType.COMPOSITE_MODIFICATION.name(), modificationInfos.getMessageType());
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertNotNull(ModificationType.COMPOSITE_MODIFICATION.name(), modificationInfos.getMessageType());
-    }
-
     @Test
     void testCheckSqlRequestsCount() throws Exception {
         UUID modificationUuid = saveModification(buildModification());
@@ -142,7 +114,7 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         assertRequestsCount(9, 0, 0, 0);
 
         SQLStatementCountValidator.reset();
-        List<UUID> uuids = networkModificationRepository.findAllChildrenUuids(List.of(modifications.get(0).getUuid()));
+        List<UUID> uuids = networkModificationRepository.getAllChildrenUuids(List.of(modifications.get(0).getUuid()));
         assertEquals(uuids.size(), uuids.stream().collect(Collectors.toSet()).size());
         assertEquals(8 + compositeInfos.size(), uuids.size());
     }

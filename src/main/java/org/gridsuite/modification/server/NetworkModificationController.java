@@ -368,11 +368,23 @@ public class NetworkModificationController {
         return ResponseEntity.ok().build();
     }
 
-    @PutMapping(value = "/network-modifications", produces = MediaType.APPLICATION_JSON_VALUE, params = "active")
+    // POST as the uuids of a whole study tree would exceed the url length limit
+    @PostMapping(value = "/containers/root-network-tags/naming-restrictions", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Get the root network tags the user may associate with the content of the containers, restricted" +
+        " when it refers to shared modifications the user cannot write on")
+    @ApiResponse(responseCode = "200", description = "The root network tags naming restrictions were returned")
+    public ResponseEntity<RestrictionsOnTags> getRootNetworkTagsNamingRestrictions(
+            @Parameter(description = "Container UUIDs and tags already used, left out of the allowed tags") @RequestBody RootNetworkTagsNamingInfos rootNetworkTagsInfos,
+            @RequestHeader(HEADER_USER_ID) String userId) {
+        return ResponseEntity.ok().body(networkModificationService.getRootNetworkTagsNamingRestrictions(rootNetworkTagsInfos.containerUuids(),
+                rootNetworkTagsInfos.usedTags(), userId));
+    }
+
+    @PutMapping(value = "/network-modifications/activation", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Updates the activation of network modifications")
     @ApiResponse(responseCode = "200", description = "The activation of the network modifications has been successfully updated")
     public ResponseEntity<Void> updateNetworkModificationActivation(
-            @Parameter(description = "Network modifications UUIDs") @RequestParam("uuids") List<UUID> networkModificationUuids,
+            @Parameter(description = "Network modifications UUIDs") @RequestBody List<UUID> networkModificationUuids,
             @RequestParam("active") boolean active,
             @RequestHeader(HEADER_USER_ID) String userId) {
         networkModificationService.updateNetworkModificationActivation(networkModificationUuids, active, userId);
@@ -408,11 +420,11 @@ public class NetworkModificationController {
         return ResponseEntity.ok().build();
     }
 
-    @PutMapping(value = "/network-modifications/root-network-applicability")
+    @PutMapping(value = "/network-modifications/root-network-applicability", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Updates the applicability of network modifications for a root network tag")
     @ApiResponse(responseCode = "200", description = "The applicability of the network modifications has been successfully updated")
     public ResponseEntity<Void> updateRootNetworkApplicability(
-            @Parameter(description = "Network modifications UUIDs") @RequestParam("uuids") List<UUID> networkModificationUuids,
+            @Parameter(description = "Network modifications UUIDs") @RequestBody List<UUID> networkModificationUuids,
             @Parameter(description = "Root network tag") @RequestParam("rootNetworkTag") String rootNetworkTag,
             @Parameter(description = "Applicability on this root network tag") @RequestParam("applicable") boolean applicable,
             @RequestHeader(HEADER_USER_ID) String userId) {
@@ -443,12 +455,13 @@ public class NetworkModificationController {
     }
 
     @DeleteMapping(value = "/network-modifications/root-network-tag")
-    @Operation(summary = "Deletes root network tags from the applicabilities of the modifications of the given groups")
+    @Operation(summary = "Deletes root network tags from the applicabilities of the modifications of the given groups, and of the given modifications with their content")
     @ApiResponse(responseCode = "200", description = "The root network tags have been successfully deleted")
     public ResponseEntity<Void> deleteRootNetworkTags(
-            @Parameter(description = "Modification groups UUIDs") @RequestParam("groupUuids") List<UUID> groupUuids,
+            @Parameter(description = "Modification groups UUIDs") @RequestParam(name = "groupUuids", required = false) Optional<List<UUID>> groupUuids,
+            @Parameter(description = "Network modifications UUIDs, including the composites content") @RequestParam(name = "uuids", required = false) Optional<List<UUID>> modificationUuids,
             @Parameter(description = "Root network tags") @RequestParam("rootNetworkTags") List<String> rootNetworkTags) {
-        networkModificationService.deleteRootNetworkTags(groupUuids, rootNetworkTags);
+        networkModificationService.deleteRootNetworkTags(groupUuids.orElse(List.of()), modificationUuids.orElse(List.of()), rootNetworkTags);
         return ResponseEntity.ok().build();
     }
 

@@ -6,7 +6,6 @@
  */
 package org.gridsuite.modification.server.modifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.OperatingStatus;
 import org.gridsuite.modification.dto.ModificationInfos;
@@ -15,18 +14,14 @@ import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.gridsuite.modification.server.utils.TestUtils;
 import org.junit.jupiter.api.Tag;
 
-import java.util.Map;
 import java.util.UUID;
 
-import static com.powsybl.iidm.network.extensions.OperatingStatus.Status.FORCED_OUTAGE;
 import static com.powsybl.iidm.network.extensions.OperatingStatus.Status.PLANNED_OUTAGE;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Tag("IntegrationTest")
 class OperatingStatusModificationTrip2WTransformerTest extends AbstractNetworkModificationTest {
     private static final String TARGET_BRANCH_ID = "trf1";
     private static final String UPDATE_BRANCH_ID = "trf1Edited";
-    private static final OperatingStatus.Status TARGET_BRANCH_STATUS = FORCED_OUTAGE;
     private static final OperatingStatus.Status OTHER_BRANCH_STATUS = PLANNED_OUTAGE;
 
     @Override
@@ -55,32 +50,4 @@ class OperatingStatusModificationTrip2WTransformerTest extends AbstractNetworkMo
                 .action(OperatingStatusModificationInfos.ActionType.SWITCH_ON).build();
     }
 
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        TestUtils.assertOperatingStatus(getNetwork(), TARGET_BRANCH_ID, TARGET_BRANCH_STATUS);
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        // back to init status
-        TestUtils.assertOperatingStatus(getNetwork(), TARGET_BRANCH_ID, OTHER_BRANCH_STATUS);
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("OPERATING_STATUS_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("energizedVoltageLevelId", createdValues.get("energizedVoltageLevelId"));
-        assertEquals("TRIP", createdValues.get("action"));
-        assertEquals("trf1", createdValues.get("equipmentId"));
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals("OPERATING_STATUS_MODIFICATION", modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals("energizedVoltageLevelIdEdited", updatedValues.get("energizedVoltageLevelId"));
-        assertEquals("SWITCH_ON", updatedValues.get("action"));
-        assertEquals("trf1Edited", updatedValues.get("equipmentId"));
-    }
 }
