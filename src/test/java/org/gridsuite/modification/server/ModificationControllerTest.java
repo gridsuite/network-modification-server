@@ -228,8 +228,9 @@ class ModificationControllerTest {
                         "nameLoad",
                         "1.1",
                         LoadType.UNDEFINED)),
-                Arguments.of(GroovyScriptInfos.builder()
-                        .script("network.getGenerator('idGenerator').targetP=10")
+                Arguments.of(GeneratorModificationInfos.builder()
+                        .equipmentId("idGenerator")
+                        .targetP(new AttributeModification<>(10., OperationType.SET))
                         .build())
         );
     }
@@ -807,34 +808,36 @@ class ModificationControllerTest {
     @Test
     void testNetworkModificationsWithErrorOnNetworkFlush() throws Exception {
 
-        GroovyScriptInfos groovyScriptInfos = GroovyScriptInfos.builder()
-                .script("network.getGenerator('idGenerator').targetP=10\nnetwork.getGenerator('idGenerator').targetP=20\n")
+        GeneratorModificationInfos generatorModificationInfos = GeneratorModificationInfos.builder()
+                .equipmentId("idGenerator")
+                .targetP(new AttributeModification<>(10., OperationType.SET))
                 .build();
-        String groovyScriptInfosJson = TestUtils.getJsonBody(groovyScriptInfos, TEST_NETWORK_WITH_FLUSH_ERROR_ID, NetworkCreation.VARIANT_ID);
-        runRequestAsync(mockMvc, post(NETWORK_MODIFICATION_URI).content(groovyScriptInfosJson).contentType(MediaType.APPLICATION_JSON), status().is5xxServerError());
+        String generatorModificationInfosJson = TestUtils.getJsonBody(generatorModificationInfos, TEST_NETWORK_WITH_FLUSH_ERROR_ID, NetworkCreation.VARIANT_ID);
+        runRequestAsync(mockMvc, post(NETWORK_MODIFICATION_URI).content(generatorModificationInfosJson).contentType(MediaType.APPLICATION_JSON), status().is5xxServerError());
 
         assertEquals(1, modificationRepository.getModifications(TEST_GROUP_ID, true).size());
     }
 
     @Test
-    void testMultipleModificationsWithError() throws Exception {
-        GroovyScriptInfos groovyScriptInfos = GroovyScriptInfos.builder()
-                .script("network.getGenerator('idGenerator').targetP=10\nnetwork.getGenerator('idGenerator').targetP=20\n")
+    void testModificationWithError() throws Exception {
+        GeneratorModificationInfos generatorModificationInfos = GeneratorModificationInfos.builder()
+                .equipmentId("idGenerator")
+                .targetP(new AttributeModification<>(20., OperationType.SET))
                 .build();
-        String groovyScriptInfosJson = TestUtils.getJsonBody(groovyScriptInfos, TEST_NETWORK_ID, NetworkCreation.VARIANT_ID);
-        // apply groovy script without error
-        MvcResult mvcResult = runRequestAsync(mockMvc, post(NETWORK_MODIFICATION_URI).content(groovyScriptInfosJson).contentType(MediaType.APPLICATION_JSON), status().isOk());
+        String generatorModificationInfosJson = TestUtils.getJsonBody(generatorModificationInfos, TEST_NETWORK_ID, NetworkCreation.VARIANT_ID);
+        MvcResult mvcResult = runRequestAsync(mockMvc, post(NETWORK_MODIFICATION_URI).content(generatorModificationInfosJson).contentType(MediaType.APPLICATION_JSON), status().isOk());
         assertApplicationStatusOK(mvcResult);
         assertEquals(1, modificationRepository.getModifications(TEST_GROUP_ID, true).size());
 
-        // apply groovy script with error on the second
-        groovyScriptInfos.setScript("network.getGenerator('there is no generator').targetP=30\nnetwork.getGenerator('idGenerator').targetP=40\n");
-        groovyScriptInfosJson = TestUtils.getJsonBody(groovyScriptInfos, TEST_NETWORK_ID, NetworkCreation.VARIANT_ID);
-        mockMvc.perform(post(NETWORK_MODIFICATION_URI).content(groovyScriptInfosJson).contentType(MediaType.APPLICATION_JSON))
+        // apply a modification to a generator that does not exist
+        generatorModificationInfos.setEquipmentId("unfound_generator");
+        generatorModificationInfos.setTargetP(new AttributeModification<>(30., OperationType.SET));
+        generatorModificationInfosJson = TestUtils.getJsonBody(generatorModificationInfos, TEST_NETWORK_ID, NetworkCreation.VARIANT_ID);
+        mockMvc.perform(post(NETWORK_MODIFICATION_URI).content(generatorModificationInfosJson).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
         assertNotNull(network.getGenerator("idGenerator"));
         assertEquals(20, network.getGenerator("idGenerator").getTargetP(), 0.1);
-        assertLogMessage("Technical error: java.lang.NullPointerException: Cannot set property 'targetP' on null object",
+        assertLogMessage("The generator could not be found : Generator unfound_generator does not exist in network",
                 ERROR_MESSAGE_KEY, reportService);
 
         assertEquals(2, modificationRepository.getModifications(TEST_GROUP_ID, true).size());
