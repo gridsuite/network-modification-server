@@ -173,13 +173,6 @@
             <artifactId>gridsuite-network-modification</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.gridsuite</groupId>
-            <artifactId>gridsuite-network-modification</artifactId>
-            <version>${network-modification.version}</version>
-            <type>test-jar</type>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
             <groupId>com.powsybl</groupId>
             <artifactId>powsybl-iidm-api</artifactId>
         </dependency>
@@ -292,6 +285,13 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.gridsuite</groupId>
+            <artifactId>gridsuite-network-modification</artifactId>
+            <version>${network-modification.version}</version>
+            <type>test-jar</type>
             <scope>test</scope>
         </dependency>
         <dependency>
