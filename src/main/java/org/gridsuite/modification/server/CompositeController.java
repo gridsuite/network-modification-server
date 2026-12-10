@@ -112,8 +112,8 @@ public class CompositeController {
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The duplicated modifications uuids mapped with their source uuid")})
     public ResponseEntity<Map<UUID, UUID>> duplicateCompositeModifications(
             @Parameter(description = "source modifications uuids to duplicate, mapped with the name of their duplicate (null to keep the source name)")
-            @RequestBody Map<UUID, String> namesBySourceModificationUuid) {
-        return ResponseEntity.ok().body(networkModificationService.duplicateCompositeModifications(namesBySourceModificationUuid));
+            @RequestBody Map<UUID, String> modificationNamesByOriginalUuid) {
+        return ResponseEntity.ok().body(networkModificationService.duplicateCompositeModifications(modificationNamesByOriginalUuid));
     }
 
     /**
