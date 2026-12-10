@@ -1011,7 +1011,9 @@ public class NetworkModificationRepository {
         // put the new copied composite and delete the reference
         AbstractModificationContainerEntity containerEntity = referenceEntity.getContainer();
         containerEntity.addModification(copiedComposite, referenceEntity.getModificationsOrder());
-        modificationRepository.save(copiedComposite);
+        ModificationEntity copiedModification = modificationRepository.save(copiedComposite);
+        // copy the unshare modification info to elasticsearch
+        modificationApplicationInfosService.unshareModificationApplication(referenceEntity.getId(), copiedModification);
         return deleteModifications(List.of(referenceEntity));
     }
 
