@@ -336,15 +336,15 @@ public class NetworkModificationRepository {
      */
     @Transactional
     public Map<UUID, UUID> duplicateCompositeModifications(Map<UUID, String> modificationNamesByOriginalUuid) {
-        List<ModificationEntity> sourceEntities = modificationRepository.findAllById(modificationNamesByOriginalUuid.keySet());
+        List<ModificationEntity> originalEntities = modificationRepository.findAllById(modificationNamesByOriginalUuid.keySet());
         // findAllById does not keep the source uuids order, but
-        // sourceEntities, sourceInfos, copyEntities, newEntities have the same order.
-        List<ModificationInfos> originalModificationsWithApplicabilities = toModificationsInfosWithApplicabilities(sourceEntities);
+        // originalEntities, sourceInfos, copyEntities, newEntities have the same order.
+        List<ModificationInfos> originalModificationsWithApplicabilities = toModificationsInfosWithApplicabilities(originalEntities);
         List<ModificationEntity> copyEntities = new ArrayList<>(originalModificationsWithApplicabilities.size());
         for (int i = 0; i < originalModificationsWithApplicabilities.size(); i++) {
             ModificationInfos copyInfos = originalModificationsWithApplicabilities.get(i);
             // the duplicate is created directly with its new name, if one is given
-            String newName = modificationNamesByOriginalUuid.get(sourceEntities.get(i).getId());
+            String newName = modificationNamesByOriginalUuid.get(originalEntities.get(i).getId());
             if (newName != null) {
                 copyInfos.setName(newName);
             }
@@ -352,9 +352,9 @@ public class NetworkModificationRepository {
         }
         List<ModificationEntity> newEntities = modificationRepository.saveAll(copyEntities);
 
-        // Iterate through sourceEntities and newEntities collections simultaneously to map sourceId -> newId
+        // Iterate through originalEntities and newEntities collections simultaneously to map sourceId -> newId
         Map<UUID, UUID> ids = new HashMap<>();
-        Iterator<ModificationEntity> sourceIterator = sourceEntities.iterator();
+        Iterator<ModificationEntity> sourceIterator = originalEntities.iterator();
         Iterator<ModificationEntity> newIterator = newEntities.iterator();
         while (sourceIterator.hasNext() && newIterator.hasNext()) {
             ids.put(sourceIterator.next().getId(), newIterator.next().getId());

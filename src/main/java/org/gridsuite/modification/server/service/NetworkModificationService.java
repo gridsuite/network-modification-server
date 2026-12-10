@@ -759,11 +759,11 @@ public class NetworkModificationService {
     }
 
     /**
-     * @param namesBySourceModificationUuid source composite uuids mapped with the name of their duplicate, null to keep the source name
+     * @param modificationNamesByOriginalUuid source composite uuids mapped with the name of their duplicate, null to keep the source name
      * @return the duplicated composite uuids mapped with their source uuid
      */
-    public Map<UUID, UUID> duplicateCompositeModifications(Map<UUID, String> namesBySourceModificationUuid) {
-        return networkModificationRepository.duplicateCompositeModifications(namesBySourceModificationUuid);
+    public Map<UUID, UUID> duplicateCompositeModifications(Map<UUID, String> modificationNamesByOriginalUuid) {
+        return networkModificationRepository.duplicateCompositeModifications(modificationNamesByOriginalUuid);
     }
 
     public void updateModificationNameAndDescription(@NonNull UUID modificationUuid, ModificationMetadata modificationMetadata, String userId) {
