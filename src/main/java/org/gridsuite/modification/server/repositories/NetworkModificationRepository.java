@@ -345,7 +345,9 @@ public class NetworkModificationRepository {
             ModificationInfos copyInfos = sourceInfos.get(i);
             // the duplicate is created directly with its new name, if one is given
             String newName = modificationNamesBySourceUuid.get(sourceEntities.get(i).getId());
-            copyInfos.setName(newName);
+            if (newName != null) {
+                copyInfos.setName(newName);
+            }
             copyEntities.add(ModificationEntity.fromDTO(copyInfos));
         }
         List<ModificationEntity> newEntities = modificationRepository.saveAll(copyEntities);
