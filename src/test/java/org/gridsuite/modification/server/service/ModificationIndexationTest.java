@@ -307,7 +307,7 @@ class ModificationIndexationTest {
         UUID compositeUuid = networkModificationService.createCompositeModificationByCopying(
             "composite name",
             modifications.stream().map(ModificationInfos::getUuid).toList(),
-            List.of()
+            List.of(), null
         );
 
         // Need to remove the listener created in the last modifications application
