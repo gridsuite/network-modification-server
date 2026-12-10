@@ -331,20 +331,20 @@ public class NetworkModificationRepository {
     }
 
     /**
-     * @param modificationNamesBySourceUuid source composite uuids mapped with the name of their duplicate, null to keep the source name
+     * @param modificationNamesByOriginalUuid source composite uuids mapped with the name of their duplicate, null to keep the source name
      * @return the duplicated composite uuids mapped with their source uuid
      */
     @Transactional
-    public Map<UUID, UUID> duplicateCompositeModifications(Map<UUID, String> modificationNamesBySourceUuid) {
-        List<ModificationEntity> sourceEntities = modificationRepository.findAllById(modificationNamesBySourceUuid.keySet());
+    public Map<UUID, UUID> duplicateCompositeModifications(Map<UUID, String> modificationNamesByOriginalUuid) {
+        List<ModificationEntity> sourceEntities = modificationRepository.findAllById(modificationNamesByOriginalUuid.keySet());
         // findAllById does not keep the source uuids order, but
         // sourceEntities, sourceInfos, copyEntities, newEntities have the same order.
-        List<ModificationInfos> sourceInfos = toModificationsInfosWithApplicabilities(sourceEntities);
-        List<ModificationEntity> copyEntities = new ArrayList<>(sourceInfos.size());
-        for (int i = 0; i < sourceInfos.size(); i++) {
-            ModificationInfos copyInfos = sourceInfos.get(i);
+        List<ModificationInfos> originalModificationsWithApplicabilities = toModificationsInfosWithApplicabilities(sourceEntities);
+        List<ModificationEntity> copyEntities = new ArrayList<>(originalModificationsWithApplicabilities.size());
+        for (int i = 0; i < originalModificationsWithApplicabilities.size(); i++) {
+            ModificationInfos copyInfos = originalModificationsWithApplicabilities.get(i);
             // the duplicate is created directly with its new name, if one is given
-            String newName = modificationNamesBySourceUuid.get(sourceEntities.get(i).getId());
+            String newName = modificationNamesByOriginalUuid.get(sourceEntities.get(i).getId());
             if (newName != null) {
                 copyInfos.setName(newName);
             }
