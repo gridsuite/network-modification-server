@@ -331,12 +331,12 @@ public class NetworkModificationRepository {
     }
 
     /**
-     * @param namesBySourceModificationUuid source composite uuids mapped with the name of their duplicate, null to keep the source name
+     * @param modificationNamesBySourceUuid source composite uuids mapped with the name of their duplicate, null to keep the source name
      * @return the duplicated composite uuids mapped with their source uuid
      */
     @Transactional
-    public Map<UUID, UUID> duplicateCompositeModifications(Map<UUID, String> namesBySourceModificationUuid) {
-        List<ModificationEntity> sourceEntities = modificationRepository.findAllById(namesBySourceModificationUuid.keySet());
+    public Map<UUID, UUID> duplicateCompositeModifications(Map<UUID, String> modificationNamesBySourceUuid) {
+        List<ModificationEntity> sourceEntities = modificationRepository.findAllById(modificationNamesBySourceUuid.keySet());
         // findAllById does not keep the source uuids order, but
         // sourceEntities, sourceInfos, copyEntities, newEntities have the same order.
         List<ModificationInfos> sourceInfos = toModificationsInfosWithApplicabilities(sourceEntities);
@@ -344,10 +344,8 @@ public class NetworkModificationRepository {
         for (int i = 0; i < sourceInfos.size(); i++) {
             ModificationInfos copyInfos = sourceInfos.get(i);
             // the duplicate is created directly with its new name, if one is given
-            String newName = namesBySourceModificationUuid.get(sourceEntities.get(i).getId());
-            if (newName != null && copyInfos instanceof CompositeModificationInfos compositeInfos) {
-                compositeInfos.setName(newName);
-            }
+            String newName = modificationNamesBySourceUuid.get(sourceEntities.get(i).getId());
+            copyInfos.setName(newName);
             copyEntities.add(ModificationEntity.fromDTO(copyInfos));
         }
         List<ModificationEntity> newEntities = modificationRepository.saveAll(copyEntities);
