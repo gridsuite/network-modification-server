@@ -79,12 +79,12 @@ public class ModificationApplicationInfosService {
             .forEach(modificationApplicationInfosRepository::deleteAllByGroupUuidIn);
     }
 
-    public void unsharedModificationApplication(UUID referenceModificationId, ModificationEntity copiedModification) {
-        unsharedModificationApplicationInfos(referenceModificationId, copiedModification);
-        unsharedModificationApplicationEntities(referenceModificationId, copiedModification);
+    public void unshareModificationApplication(UUID referenceModificationId, ModificationEntity copiedModification) {
+        unshareModificationApplicationInfos(referenceModificationId, copiedModification);
+        unshareModificationApplicationEntities(referenceModificationId, copiedModification);
     }
 
-    private void unsharedModificationApplicationInfos(UUID referenceModificationId, ModificationEntity copiedModification) {
+    private void unshareModificationApplicationInfos(UUID referenceModificationId, ModificationEntity copiedModification) {
         List<ModificationApplicationInfos> modificationApplicationInfos = modificationApplicationInfosRepository.findByModificationUuid(referenceModificationId);
         List<ModificationApplicationInfos> copiedModificationApplicationInfos = modificationApplicationInfos.stream()
             .map(sharedModificationApplicationInfos -> new ModificationApplicationInfos(
@@ -98,7 +98,7 @@ public class ModificationApplicationInfosService {
         modificationApplicationInfosRepository.saveAll(copiedModificationApplicationInfos);
     }
 
-    private void unsharedModificationApplicationEntities(UUID sharedModificationId, ModificationEntity copiedModification) {
+    private void unshareModificationApplicationEntities(UUID sharedModificationId, ModificationEntity copiedModification) {
         List<ModificationApplicationEntity> modificationApplicationEntities = modificationApplicationRepository.findByModificationId(sharedModificationId);
         List<ModificationApplicationEntity> copiedModificationApplicationEntities = modificationApplicationEntities.stream()
             .map(sharedModificationApplicationEntity -> {

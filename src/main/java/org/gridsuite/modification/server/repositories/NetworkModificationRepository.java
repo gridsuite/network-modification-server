@@ -998,7 +998,7 @@ public class NetworkModificationRepository {
         containerEntity.addModification(copiedComposite, referenceEntity.getModificationsOrder());
         ModificationEntity copiedModification = modificationRepository.save(copiedComposite);
         // copy the unshare modification info to elasticsearch
-        modificationApplicationInfosService.unsharedModificationApplication(referenceEntity.getId(), copiedModification);
+        modificationApplicationInfosService.unshareModificationApplication(referenceEntity.getId(), copiedModification);
         return deleteModifications(List.of(referenceEntity));
     }
 
