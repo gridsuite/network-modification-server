@@ -8,7 +8,7 @@ package org.gridsuite.modification.server.modifications;
 
 import com.powsybl.iidm.network.LoadType;
 import com.powsybl.iidm.network.Network;
-import com.vladmihalcea.sql.SQLStatementCountValidator;
+import io.hypersistence.utils.jdbc.validator.SQLStatementCountValidator;
 import net.ttddyy.dsproxy.QueryCountHolder;
 import org.gridsuite.modification.ModificationType;
 import org.gridsuite.modification.dto.*;
@@ -27,7 +27,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import static com.vladmihalcea.sql.SQLStatementCountValidator.assertSelectCount;
+import static io.hypersistence.utils.jdbc.validator.SQLStatementCountValidator.assertSelectCount;
 import static org.gridsuite.modification.server.utils.TestUtils.assertRequestsCount;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -88,7 +88,7 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         SQLStatementCountValidator.reset();
         mockMvc.perform(get("/v1/containers/{containerUuid}/network-modifications", getGroupId()))
             .andExpect(status().isOk());
-        SQLStatementCountValidator.assertSelectCount(9);
+        assertSelectCount(9);
     }
 
     @Test

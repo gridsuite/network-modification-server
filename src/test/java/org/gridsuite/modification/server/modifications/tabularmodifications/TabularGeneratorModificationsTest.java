@@ -10,6 +10,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.StaticVarCompensator;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
+import io.hypersistence.utils.jdbc.validator.SQLStatementCountValidator;
 import org.gridsuite.modification.ModificationType;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
@@ -39,8 +40,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import static com.vladmihalcea.sql.SQLStatementCountValidator.assertSelectCount;
-import static com.vladmihalcea.sql.SQLStatementCountValidator.reset;
+import static io.hypersistence.utils.jdbc.validator.SQLStatementCountValidator.assertSelectCount;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
 import static org.junit.Assert.assertNotNull;
@@ -100,13 +100,13 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
     @Test
     void testSqlRequestsCountOnGetModification() throws Exception {
         Pair<UUID, ModificationInfos> tabularWith1Modification = createTabularGeneratorModification(1);
-        reset();
+        SQLStatementCountValidator.reset();
         ModificationInfos tabularWith1ModificationInfos = ApiUtils.getModification(mockMvc, tabularWith1Modification.getLeft()); // Getting one tabular modification with one sub-modification
         assertSelectCount(6);
         assertTabularModificationsEquals(tabularWith1Modification.getRight(), tabularWith1ModificationInfos);
 
         Pair<UUID, ModificationInfos> tabularWith3Modification = createTabularGeneratorModification(3);
-        reset();
+        SQLStatementCountValidator.reset();
         ModificationInfos tabularWith3ModificationInfos = ApiUtils.getModification(mockMvc, tabularWith3Modification.getLeft()); // Getting one tabular modification with three sub-modifications
         assertSelectCount(6);
         assertTabularModificationsEquals(tabularWith3Modification.getRight(), tabularWith3ModificationInfos);
@@ -116,7 +116,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
     void testSqlRequestsCountOnGetGroupModifications() throws Exception {
         List<Pair<UUID, ModificationInfos>> modifications = createFewTabularModifications();
 
-        reset();
+        SQLStatementCountValidator.reset();
         List<ModificationInfos> tabularModifications = ApiUtils.getGroupModifications(mockMvc, getGroupId()); // Getting two tabular modifications with respectively one and three sub-modifications
         assertSelectCount(11);
         assertTabularModificationsEquals(modifications.stream().map(Pair::getRight).toList(), tabularModifications);
@@ -158,7 +158,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         List<Pair<UUID, ModificationInfos>> modifications = createFewTabularModifications();
         UUID targetGroupUuid = UUID.randomUUID();
 
-        reset();
+        SQLStatementCountValidator.reset();
         ApiUtils.postGroups(mockMvc, getGroupId(), targetGroupUuid);
         TestUtils.assertRequestsCount(13, 10, 2, 0);
         assertTabularModificationsEquals(modifications, targetGroupUuid);
@@ -169,7 +169,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         List<Pair<UUID, ModificationInfos>> modifications = createMoreTabularModifications();
         UUID targetGroupUuid = UUID.randomUUID();
 
-        reset();
+        SQLStatementCountValidator.reset();
         ApiUtils.postGroups(mockMvc, getGroupId(), targetGroupUuid);
         // (95, 10, 2, 0) before improvements, why one additional insert ? It feels batch_size is limited at 100 for insertions and is it reached for reactive_capability_curve_points
         TestUtils.assertRequestsCount(21, 10, 2, 0);
@@ -212,7 +212,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         List<Pair<UUID, ModificationInfos>> modifications = createFewTabularModifications();
         UUID targetGroupUuid = UUID.randomUUID();
 
-        reset();
+        SQLStatementCountValidator.reset();
         ApiUtils.putGroupsDuplications(mockMvc, getGroupId(), targetGroupUuid, getNetworkId());
 
         TestUtils.assertRequestsCount(14, 9, 2, 0);
@@ -224,7 +224,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         List<Pair<UUID, ModificationInfos>> modifications = createMoreTabularModifications();
         UUID targetGroupUuid = UUID.randomUUID();
 
-        reset();
+        SQLStatementCountValidator.reset();
         ApiUtils.putGroupsDuplications(mockMvc, getGroupId(), targetGroupUuid, getNetworkId());
         // (107, 10, 2, 0) before improvements, why one additional insert ? It feels batch_size is limited at 100 for
         // insertions and is it reached for reactive_capability_curve_points
@@ -267,7 +267,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         List<Pair<UUID, ModificationInfos>> modifications = createFewTabularModifications();
         UUID targetGroupUuid = UUID.randomUUID();
 
-        reset();
+        SQLStatementCountValidator.reset();
         ApiUtils.putGroupsWithCopy(mockMvc, targetGroupUuid, modifications.stream().map(Pair::getLeft).toList(), getNetworkId());
         TestUtils.assertRequestsCount(13, 9, 2, 0);
         assertTabularModificationsEquals(modifications, targetGroupUuid);
@@ -278,7 +278,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         List<Pair<UUID, ModificationInfos>> modifications = createMoreTabularModifications();
         UUID targetGroupUuid = UUID.randomUUID();
 
-        reset();
+        SQLStatementCountValidator.reset();
         ApiUtils.putGroupsWithCopy(mockMvc, targetGroupUuid, modifications.stream().map(Pair::getLeft).toList(), getNetworkId());
         // (26, 10, 2, 0) before improvements, why one additional insert ? It feels batch_size is limited at 100 for
         // insertions and is it reached for reactive_capability_curve_points
@@ -318,7 +318,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
     void testSqlRequestsCountOnPostNetworkModificationsDuplicate() throws Exception {
         List<Pair<UUID, ModificationInfos>> modifications = createFewTabularModifications();
 
-        reset();
+        SQLStatementCountValidator.reset();
         Map<UUID, UUID> idsMapping = ApiUtils.postNetworkModificationsDuplicate(mockMvc, modifications.stream().map(Pair::getLeft).toList());
         TestUtils.assertRequestsCount(10, 8, 2, 0);
         assertTabularModificationsEquals(modifications, idsMapping);
@@ -328,7 +328,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
     void testSqlRequestsCountOnPostNetworkModificationsDuplicate2() throws Exception {
         List<Pair<UUID, ModificationInfos>> modifications = createMoreTabularModifications();
 
-        reset();
+        SQLStatementCountValidator.reset();
         Map<UUID, UUID> idsMapping = ApiUtils.postNetworkModificationsDuplicate(mockMvc, modifications.stream().map(Pair::getLeft).toList());
         TestUtils.assertRequestsCount(18, 8, 2, 0); // why one additional insert ? Maybe insertion batch size limit but not sure
         assertTabularModificationsEquals(modifications, idsMapping);
@@ -358,7 +358,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         createFewTabularModifications();
         assertEquals(2, tabularPropertyRepository.count());
 
-        reset();
+        SQLStatementCountValidator.reset();
         ApiUtils.deleteGroup(mockMvc, getGroupId());
         // It is actually (9, 0, 0, 15) because deletes made in the native query are not counted
         TestUtils.assertRequestsCount(7, 0, 1, 1);
@@ -370,7 +370,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
     void testSqlRequestsCountOnDeleteGroup2() throws Exception {
         createMoreTabularModifications();
 
-        reset();
+        SQLStatementCountValidator.reset();
         ApiUtils.deleteGroup(mockMvc, getGroupId());
         // It is actually (12, 0, 0, 29) because deletes made in the native query are not counted
         TestUtils.assertRequestsCount(11, 0, 1, 1);
@@ -399,7 +399,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         List<Pair<UUID, ModificationInfos>> modifications = createFewTabularModifications();
         ApiUtils.stashNetworkModifications(mockMvc, modifications.stream().map(Pair::getLeft).toList());
 
-        reset();
+        SQLStatementCountValidator.reset();
         ApiUtils.deleteStashedInGroup(mockMvc, getGroupId());
         // It is actually (5, 0, 0, 14) because deletes made in the native query are not counted
         TestUtils.assertRequestsCount(6, 0, 1, 0);
@@ -411,7 +411,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         List<Pair<UUID, ModificationInfos>> modifications = createMoreTabularModifications();
         ApiUtils.stashNetworkModifications(mockMvc, modifications.stream().map(Pair::getLeft).toList());
 
-        reset();
+        SQLStatementCountValidator.reset();
         ApiUtils.deleteStashedInGroup(mockMvc, getGroupId());
         // It is actually (9, 0, 0, 21) because deletes made in the native query are not counted
         TestUtils.assertRequestsCount(10, 0, 1, 0);
@@ -440,7 +440,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
     void testSqlRequestsCountOnDeleteNetworkModificationsByIdsInGroup() throws Exception {
         List<Pair<UUID, ModificationInfos>> modifications = createFewTabularModifications();
 
-        reset();
+        SQLStatementCountValidator.reset();
         // removing only first tabular modification in the group
         ApiUtils.deleteNetworkModifications(mockMvc, List.of(modifications.getFirst().getLeft()));
         // It is actually (4, 0, 1, 7) because deletes made in the native query are not counted
@@ -452,7 +452,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
     void testSqlRequestsCountOnDeleteNetworkModificationsByIdsInGroup2() throws Exception {
         List<Pair<UUID, ModificationInfos>> modifications = createMoreTabularModifications();
 
-        reset();
+        SQLStatementCountValidator.reset();
         // removing only 3 first tabular modifications in the group
         ApiUtils.deleteNetworkModifications(mockMvc, modifications.subList(0, 3).stream().map(Pair::getLeft).toList());
         // It is actually (8, 0, 1, 21) because deletes made in the native query are not counted
@@ -483,7 +483,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         List<Pair<UUID, ModificationInfos>> modifications = createFewTabularModifications();
         Map<UUID, UUID> idsMapping = ApiUtils.postNetworkModificationsDuplicate(mockMvc, modifications.stream().map(Pair::getLeft).toList());
 
-        reset();
+        SQLStatementCountValidator.reset();
         // remove duplicates
         ApiUtils.deleteNetworkModifications(mockMvc, idsMapping.values().stream().toList());
         // It is actually (6, 0, 0, 14) because deletes made in the native query are not counted
@@ -497,7 +497,7 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
         List<UUID> sourceModifications = modifications.stream().map(Pair::getLeft).toList();
         Map<UUID, UUID> idsMapping = ApiUtils.postNetworkModificationsDuplicate(mockMvc, sourceModifications);
 
-        reset();
+        SQLStatementCountValidator.reset();
         // remove duplicates
         ApiUtils.deleteNetworkModifications(mockMvc, idsMapping.values().stream().toList());
         // It is actually (10, 0, 0, 28) because deletes made in the native query are not counted
