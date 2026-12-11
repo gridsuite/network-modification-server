@@ -44,11 +44,11 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
     List<ModificationEntity> findAllActiveModificationsByContainerId(@Param("containerId") UUID containerId,
                                                                     @Param("rootNetworkTag") String rootNetworkTag);
 
-    @Query(value = "SELECT new ModificationEntity(m.id, m.type, m.date, m.stashed, m.activated, m.messageType, m.messageValues, m.description) "
+    @Query(value = "SELECT new ModificationEntity(m.id, m.name, m.type, m.date, m.stashed, m.activated, m.messageType, m.messageValues, m.description) "
             + "FROM ModificationEntity m WHERE m.id IN (?1) order by m.modificationsOrder")
     List<ModificationEntity> findMetadataByIdIn(List<UUID> uuids);
 
-    @Query(value = "SELECT new ModificationEntity(m.id, m.description, m.type) FROM ModificationEntity m WHERE m.id IN (?1)")
+    @Query(value = "SELECT new ModificationEntity(m.id, m.name, m.description, m.type) FROM ModificationEntity m WHERE m.id IN (?1)")
     List<ModificationEntity> findBaseByIdIn(List<UUID> uuids);
 
     @Query(value = "SELECT m FROM ModificationEntity m WHERE m.id IN (?1) ORDER BY m.modificationsOrder")
@@ -286,6 +286,8 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
 
         UUID getId();
 
+        String getName();
+
         String getType();
 
         Instant getDate();
@@ -301,7 +303,7 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
         String getDescription();
 
         default ModificationEntity toModificationEntity() {
-            return new ModificationEntity(getId(), getType(), getDate(), getStashed(), getActivated(), getMessageType(), getMessageValues(), getDescription());
+            return new ModificationEntity(getId(), getName(), getType(), getDate(), getStashed(), getActivated(), getMessageType(), getMessageValues(), getDescription());
         }
     }
 
@@ -311,24 +313,27 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
      * @return the ordered metadata of every child of the given container at any depth, each with its container: the children of
      * a composite are its unstashed content, and a reference contains the shared modification it points to.
      */
-    @NativeQuery("""
-        WITH RECURSIVE tree(container_id, id, type, date, stashed, activated, message_type, message_values, description, modifications_order) AS (
-            SELECT m.container_id, m.id, m.type, m.date, m.stashed, m.activated, m.message_type, m.message_values,
-                   CAST(m.description AS VARCHAR), m.modifications_order
-              FROM modification m
-             WHERE m.container_id = :containerId
+    @Query("""
+        WITH tree AS (
+            SELECT m.container.id AS container_id, m.id AS id, m.name AS name, m.type AS type, m.date AS date,
+                   m.stashed AS stashed, m.activated AS activated, m.messageType AS message_type,
+                   m.messageValues AS message_values, CAST(m.description AS String) AS description,
+                   m.modificationsOrder AS modifications_order
+              FROM ModificationEntity m
+             WHERE m.container.id = :containerId
                AND (:stashed IS NULL OR m.stashed = :stashed)
             UNION
-            SELECT t.id, m.id, m.type, m.date, m.stashed, m.activated, m.message_type, m.message_values,
-                   CAST(m.description AS VARCHAR), m.modifications_order
+            SELECT t.id, m.id, m.name, m.type, m.date, m.stashed, m.activated, m.messageType, m.messageValues,
+                   CAST(m.description AS String), m.modificationsOrder
               FROM tree t
-              LEFT JOIN modification_reference r ON r.id = t.id
-              JOIN modification m ON (m.container_id = t.id AND m.stashed = false) OR m.id = r.referenced_id
+              LEFT JOIN ModificationReferenceEntity r ON r.id = t.id
+              JOIN ModificationEntity m ON (m.container.id = t.id AND m.stashed = false) OR m.id = r.referencedId
         )
-        SELECT CAST(container_id AS VARCHAR) AS containerId, CAST(id AS VARCHAR) AS id, type, date, stashed, activated,
-               message_type AS messageType, message_values AS messageValues, description
-          FROM tree
-         ORDER BY container_id, modifications_order
+        SELECT CAST(t.container_id AS String) AS containerId, CAST(t.id AS String) AS id, t.name AS name, t.type AS type, t.date AS date,
+               t.stashed AS stashed, t.activated AS activated, t.message_type AS messageType,
+               t.message_values AS messageValues, t.description AS description
+          FROM tree t
+         ORDER BY t.container_id, t.modifications_order
         """)
     List<ChildModificationMetadata> findAllChildrenMetadata(@Param("containerId") UUID containerId, @Param("stashed") Boolean stashed);
 

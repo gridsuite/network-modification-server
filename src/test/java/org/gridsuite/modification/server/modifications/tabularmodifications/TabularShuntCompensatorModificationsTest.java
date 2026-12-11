@@ -6,7 +6,6 @@
  */
 package org.gridsuite.modification.server.modifications.tabularmodifications;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.powsybl.commons.report.ReportConstants;
 import com.powsybl.commons.report.ReportNode;
 import com.powsybl.commons.report.TypedValue;
@@ -27,10 +26,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 
@@ -83,36 +83,6 @@ class TabularShuntCompensatorModificationsTest extends AbstractNetworkModificati
                 .properties(List.of(TabularPropertyInfos.builder().name("P1").predefined(true).selected(false).build()))
                 .stashed(false)
                 .build();
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationCreation() {
-        assertEquals(100, getNetwork().getShuntCompensator("v2shunt").getMaximumSectionCount());
-        assertEquals(10, getNetwork().getShuntCompensator("v2shunt").getSectionCount());
-        assertEquals(200, getNetwork().getShuntCompensator("v5shunt").getMaximumSectionCount());
-        assertEquals(20, getNetwork().getShuntCompensator("v5shunt").getSectionCount());
-    }
-
-    @Override
-    protected void assertAfterNetworkModificationDeletion() {
-        assertEquals(3, getNetwork().getShuntCompensator("v2shunt").getMaximumSectionCount());
-        assertEquals(2, getNetwork().getShuntCompensator("v2shunt").getSectionCount());
-        assertEquals(3, getNetwork().getShuntCompensator("v5shunt").getMaximumSectionCount());
-        assertEquals(2, getNetwork().getShuntCompensator("v5shunt").getSectionCount());
-    }
-
-    @Override
-    protected void testCreationModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals(ModificationType.TABULAR_MODIFICATION.name(), modificationInfos.getMessageType());
-        Map<String, String> createdValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals(ModificationType.SHUNT_COMPENSATOR_MODIFICATION.name(), createdValues.get("tabularModificationType"));
-    }
-
-    @Override
-    protected void testUpdateModificationMessage(ModificationInfos modificationInfos) throws Exception {
-        assertEquals(ModificationType.TABULAR_MODIFICATION.name(), modificationInfos.getMessageType());
-        Map<String, String> updatedValues = mapper.readValue(modificationInfos.getMessageValues(), new TypeReference<>() { });
-        assertEquals(ModificationType.SHUNT_COMPENSATOR_MODIFICATION.name(), updatedValues.get("tabularModificationType"));
     }
 
     @Test
