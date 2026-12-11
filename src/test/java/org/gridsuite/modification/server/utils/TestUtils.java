@@ -37,7 +37,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import static com.vladmihalcea.sql.SQLStatementCountValidator.*;
+import static io.hypersistence.utils.jdbc.validator.SQLStatementCountValidator.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
@@ -104,14 +104,14 @@ public final class TestUtils {
         assertNull(httpRequest, "Should not be any http requests :");
     }
 
-    public static void assertRequestsCount(long select, long insert, long update, long delete) {
+    public static void assertRequestsCount(int select, int insert, int update, int delete) {
         assertSelectCount(select);
         assertInsertCount(insert);
         assertUpdateCount(update);
         assertDeleteCount(delete);
     }
 
-    public static void assertRequestsCount(long select, long insert, long update) {
+    public static void assertRequestsCount(int select, int insert, int update) {
         assertSelectCount(select);
         assertInsertCount(insert);
         assertUpdateCount(update);

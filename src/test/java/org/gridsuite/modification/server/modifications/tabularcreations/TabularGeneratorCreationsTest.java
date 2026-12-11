@@ -12,6 +12,7 @@ import com.powsybl.iidm.network.EnergySource;
 import com.powsybl.iidm.network.IdentifiableType;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
+import io.hypersistence.utils.jdbc.validator.SQLStatementCountValidator;
 import org.gridsuite.modification.ModificationType;
 import org.gridsuite.modification.dto.FreePropertyInfos;
 import org.gridsuite.modification.dto.GeneratorCreationInfos;
@@ -32,8 +33,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.util.List;
 import java.util.UUID;
 
-import static com.vladmihalcea.sql.SQLStatementCountValidator.assertSelectCount;
-import static com.vladmihalcea.sql.SQLStatementCountValidator.reset;
+import static io.hypersistence.utils.jdbc.validator.SQLStatementCountValidator.assertSelectCount;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.gridsuite.modification.server.impacts.TestImpactUtils.createCollectionElementImpact;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
@@ -152,7 +152,7 @@ class TabularGeneratorCreationsTest extends AbstractNetworkModificationTest {
     @Test
     void testCheckSqlRequestsCount() throws Exception {
         UUID modificationUuid = saveModification(buildModification());
-        reset();
+        SQLStatementCountValidator.reset();
 
         mockMvc.perform(get("/v1/network-modifications/{uuid}", modificationUuid)).andExpectAll(
                         status().isOk(), content().contentType(MediaType.APPLICATION_JSON))
@@ -178,14 +178,14 @@ class TabularGeneratorCreationsTest extends AbstractNetworkModificationTest {
                 .modifications(creations)
                 .build();
         modificationUuid = saveModification(creationInfos);
-        reset();
+        SQLStatementCountValidator.reset();
 
         mockMvc.perform(get("/v1/network-modifications/{uuid}", modificationUuid)).andExpectAll(
                         status().isOk(), content().contentType(MediaType.APPLICATION_JSON))
                 .andReturn();
         // We check that the request count is not dependent on the number of sub creations of the tabular creation (the JPA N+1 problem is correctly solved)
         assertSelectCount(6);
-        reset();
+        SQLStatementCountValidator.reset();
 
         // We get the modifications of the group (so the 2 tabular creations)
         mockMvc.perform(get("/v1/containers/{containerUuid}/network-modifications", getGroupId()))

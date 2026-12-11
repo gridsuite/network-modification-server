@@ -51,7 +51,8 @@
         <maven.jib.version>3.5.1</maven.jib.version>
         <jib.from.image>powsybl/java:4.0.0</jib.from.image>
         <gridsuite-dependencies.version>51.1.0</gridsuite-dependencies.version>
-        <db-util.version>1.0.5</db-util.version>
+        <hypersistence-utils.version>3.16.0</hypersistence-utils.version>
+        <datasource-proxy.version>1.11.0</datasource-proxy.version>
         <mockwebserver3.version>5.5.1</mockwebserver3.version>
         <liquibase-hibernate-package>org.gridsuite.modification.server</liquibase-hibernate-package>
         <sonar.coverage.exclusions>**/migration/**/*</sonar.coverage.exclusions>
@@ -144,13 +145,6 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-
-            <!-- project specific dependencies -->
-            <dependency>
-                <groupId>com.vladmihalcea</groupId>
-                <artifactId>db-util</artifactId>
-                <version>${db-util.version}</version>
-            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -223,6 +217,11 @@
             <groupId>org.springframework.data</groupId>
             <artifactId>spring-data-elasticsearch</artifactId>
         </dependency>
+        <dependency>
+            <groupId>io.hypersistence</groupId>
+            <artifactId>hypersistence-utils-hibernate-63</artifactId>
+            <version>${hypersistence-utils.version}</version>
+        </dependency>
 
         <!-- Runtime dependencies -->
 
@@ -278,8 +277,9 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>com.vladmihalcea</groupId>
-            <artifactId>db-util</artifactId>
+            <groupId>net.ttddyy</groupId>
+            <artifactId>datasource-proxy</artifactId>
+            <version>${datasource-proxy.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
