@@ -7,19 +7,16 @@
 package org.gridsuite.modification.server.modifications;
 
 import com.powsybl.iidm.network.Network;
-import com.powsybl.iidm.network.StaticVarCompensator;
-import com.powsybl.iidm.network.extensions.ConnectablePosition;
-import org.gridsuite.modification.dto.FreePropertyInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.StaticVarCompensatorCreationInfos;
 import org.gridsuite.modification.dto.VoltageRegulationType;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentCreationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.BUS_NOT_FOUND;
@@ -34,8 +31,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @Tag("IntegrationTest")
 class StaticVarCompensatorCreationInBusBreakerTest extends AbstractNetworkModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -44,34 +39,7 @@ class StaticVarCompensatorCreationInBusBreakerTest extends AbstractNetworkModifi
 
     @Override
     protected ModificationInfos buildModification() {
-        return StaticVarCompensatorCreationInfos.builder()
-                .stashed(false)
-                .equipmentId("idStaticVarCompensator2")
-                .equipmentName("nameStaticVarCompensator2")
-                .voltageLevelId("v1")
-                .busOrBusbarSectionId("bus1")
-                .connectionName("top")
-                .connectionDirection(ConnectablePosition.Direction.TOP)
-                .maxSusceptance(null)
-                .minSusceptance(null)
-                .maxQAtNominalV(224.0)
-                .minQAtNominalV(200.0)
-                .regulationMode(StaticVarCompensator.RegulationMode.VOLTAGE)
-                .voltageSetpoint(120.0)
-                .reactivePowerSetpoint(300.0)
-                .voltageRegulationType(VoltageRegulationType.DISTANT)
-                .regulatingTerminalVlId("v1")
-                .regulatingTerminalId("idGenerator1")
-                .regulatingTerminalType("GENERATOR")
-                .standbyAutomatonOn(true)
-                .standby(true)
-                .b0(221.0)
-                .lowVoltageSetpoint(200.0)
-                .highVoltageSetpoint(400.0)
-                .lowVoltageThreshold(250.0)
-                .highVoltageThreshold(300.0)
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .build();
+        return EquipmentCreationInfosFactory.buildStaticVarCompensatorCreationInBusBreaker();
     }
 
     @Override

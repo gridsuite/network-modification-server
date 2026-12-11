@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_1;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_2;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -30,10 +32,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 abstract class AbstractByFilterDeletionTest extends AbstractByFilterTest {
-    protected static final UUID FILTER_ID_1 = UUID.randomUUID();
-    protected static final UUID FILTER_ID_2 = UUID.randomUUID();
-    protected static final UUID FILTER_ID_3 = UUID.randomUUID();
-
     protected static final String EQUIPMENT_WRONG_ID_1 = "wrongId1";
 
     @BeforeEach
