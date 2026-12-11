@@ -749,8 +749,8 @@ public class NetworkModificationService {
     }
 
     @Transactional
-    public UUID createCompositeModificationByCopying(@NonNull String name, @NonNull List<UUID> modificationUuids, @NonNull Collection<String> rootNetworkTags) {
-        return networkModificationRepository.createCompositeModificationByCopying(name, modificationUuids, rootNetworkTags);
+    public UUID createCompositeModificationByCopying(@NonNull String name, @NonNull List<UUID> modificationUuids, @NonNull Collection<String> rootNetworkTags, String description) {
+        return networkModificationRepository.createCompositeModificationByCopying(name, modificationUuids, rootNetworkTags, description);
     }
 
     @Transactional
@@ -758,8 +758,12 @@ public class NetworkModificationService {
         return networkModificationRepository.shareCompositeModification(groupUuid, modificationUuid, name, description);
     }
 
-    public Map<UUID, UUID> duplicateCompositeModifications(List<UUID> sourceModificationUuids) {
-        return networkModificationRepository.duplicateCompositeModifications(sourceModificationUuids);
+    /**
+     * @param modificationNamesByOriginalUuid source composite uuids mapped with the name of their duplicate, null to keep the source name
+     * @return the duplicated composite uuids mapped with their source uuid
+     */
+    public Map<UUID, UUID> duplicateCompositeModifications(Map<UUID, String> modificationNamesByOriginalUuid) {
+        return networkModificationRepository.duplicateCompositeModifications(modificationNamesByOriginalUuid);
     }
 
     public void updateModificationNameAndDescription(@NonNull UUID modificationUuid, ModificationMetadata modificationMetadata, String userId) {
