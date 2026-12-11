@@ -13,8 +13,11 @@ import org.gridsuite.filter.utils.EquipmentType;
 import org.gridsuite.modification.dto.byfilter.assignment.AssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.assignment.DoubleAssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.equipmentfield.VoltageLevelField;
+import org.gridsuite.modification.modifications.utils.factories.ByAssignmentModificationInfosFactory;
 
 import java.util.*;
+
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.*;
 
 /**
  * @author Thang PHAM <quyet-thang.pham at rte-france.com>
@@ -88,62 +91,7 @@ class VoltageLevelModificationByAssignmentTest extends AbstractModificationByAss
 
     @Override
     protected List<AssignmentInfos<?>> getAssignmentInfos() {
-        DoubleAssignmentInfos assignmentInfos1 = DoubleAssignmentInfos.builder()
-            .editedField(VoltageLevelField.LOW_VOLTAGE_LIMIT.name())
-            .value(10.)
-            .filters(List.of(filter1, filter2))
-            .build();
-
-        DoubleAssignmentInfos assignmentInfos2 = DoubleAssignmentInfos.builder()
-            .editedField(VoltageLevelField.HIGH_VOLTAGE_LIMIT.name())
-            .value(120.)
-            .filters(List.of(filter3))
-            .build();
-
-        DoubleAssignmentInfos assignmentInfos3 = DoubleAssignmentInfos.builder()
-            .editedField(VoltageLevelField.NOMINAL_VOLTAGE.name())
-            .value(150.)
-            .filters(List.of(filter4))
-            .build();
-
-        DoubleAssignmentInfos assignmentInfos4 = DoubleAssignmentInfos.builder()
-                .editedField(VoltageLevelField.LOW_SHORT_CIRCUIT_CURRENT_LIMIT.name())
-                .value(2.)
-                .filters(List.of(filter5))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos5 = DoubleAssignmentInfos.builder()
-                .editedField(VoltageLevelField.HIGH_SHORT_CIRCUIT_CURRENT_LIMIT.name())
-                .value(80.)
-                .filters(List.of(filter4, filter5))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos6 = DoubleAssignmentInfos.builder()
-                .editedField(VoltageLevelField.LOW_VOLTAGE_LIMIT.name())
-                .value(440.)
-                .filters(List.of(filter6))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos7 = DoubleAssignmentInfos.builder()
-                .editedField(VoltageLevelField.HIGH_VOLTAGE_LIMIT.name())
-                .value(360.)
-                .filters(List.of(filter6))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos8 = DoubleAssignmentInfos.builder()
-                .editedField(VoltageLevelField.LOW_SHORT_CIRCUIT_CURRENT_LIMIT.name())
-                .value(220.)
-                .filters(List.of(filter6))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos9 = DoubleAssignmentInfos.builder()
-                .editedField(VoltageLevelField.HIGH_SHORT_CIRCUIT_CURRENT_LIMIT.name())
-                .value(80.)
-                .filters(List.of(filter6))
-                .build();
-
-        return List.of(assignmentInfos1, assignmentInfos2, assignmentInfos3, assignmentInfos4, assignmentInfos5,
-                assignmentInfos6, assignmentInfos7, assignmentInfos8, assignmentInfos9);
+        return ByAssignmentModificationInfosFactory.buildVoltageLevelModificationByAssignmentInfos();
     }
 
     @Override
@@ -151,22 +99,22 @@ class VoltageLevelModificationByAssignmentTest extends AbstractModificationByAss
         DoubleAssignmentInfos assignmentInfos1 = DoubleAssignmentInfos.builder()
                 .editedField(VoltageLevelField.LOW_VOLTAGE_LIMIT.name())
                 .value(5.)
-                .filters(List.of(filter1, filter2))
+                .filters(List.of(FILTER1, FILTER2))
                 .build();
 
         DoubleAssignmentInfos assignmentInfos2 = DoubleAssignmentInfos.builder()
                 .editedField(VoltageLevelField.HIGH_VOLTAGE_LIMIT.name())
                 .value(1.5)
-                .filters(List.of(filter3))
+                .filters(List.of(FILTER3))
                 .build();
 
         DoubleAssignmentInfos assignmentInfos3 = DoubleAssignmentInfos.builder()
                 .editedField(VoltageLevelField.NOMINAL_VOLTAGE.name())
                 .value(150.)
-                .filters(List.of(filter4))
+                .filters(List.of(FILTER4))
                 .build();
 
-        List<AssignmentInfos<?>> infosList = super.getAssignmentInfos();
+        List<AssignmentInfos<?>> infosList = ByAssignmentModificationInfosFactory.getBasicAssignmentInfos();
         infosList.addAll(List.of(assignmentInfos1, assignmentInfos2, assignmentInfos3));
 
         return infosList;

@@ -17,6 +17,8 @@ import org.junit.jupiter.api.Tag;
 
 import java.util.*;
 
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_1;
+
 @Tag("IntegrationTest")
 class HvdcLineByFilterDeletionTest extends AbstractByFilterDeletionTest {
     private static final String HVDC_LINE_ID_1 = "hvdcLine";

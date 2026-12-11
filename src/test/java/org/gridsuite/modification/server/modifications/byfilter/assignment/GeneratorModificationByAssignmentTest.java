@@ -10,9 +10,9 @@ import com.powsybl.iidm.network.IdentifiableType;
 import com.powsybl.iidm.network.extensions.*;
 import org.gridsuite.filter.utils.EquipmentType;
 import org.gridsuite.modification.dto.byfilter.assignment.AssignmentInfos;
-import org.gridsuite.modification.dto.byfilter.assignment.BooleanAssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.assignment.DoubleAssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.equipmentfield.GeneratorField;
+import org.gridsuite.modification.modifications.utils.factories.ByAssignmentModificationInfosFactory;
 import org.junit.jupiter.api.Tag;
 
 import java.util.List;
@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.*;
 import static org.gridsuite.modification.server.utils.NetworkUtil.createGenerator;
 
 /**
@@ -122,110 +123,8 @@ class GeneratorModificationByAssignmentTest extends AbstractModificationByAssign
 
     @Override
     protected List<AssignmentInfos<?>> getAssignmentInfos() {
-
-        DoubleAssignmentInfos assignmentInfos1 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.REACTIVE_POWER_SET_POINT.name())
-                .value(50.)
-                .filters(List.of(filter1, filter2))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos2 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.DROOP.name())
-                .value(2.)
-                .filters(List.of(filter3))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos3 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.RATED_NOMINAL_POWER.name())
-                .value(2.)
-                .filters(List.of(filter5))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos4 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.MARGINAL_COST.name())
-                .value(2.)
-                .filters(List.of(filter1))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos5 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.VOLTAGE_SET_POINT.name())
-                .value(2.)
-                .filters(List.of(filter4))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos6 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.PLANNED_ACTIVE_POWER_SET_POINT.name())
-                .value(10.)
-                .filters(List.of(filter1))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos7 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.MINIMUM_ACTIVE_POWER.name())
-                .value(2.)
-                .filters(List.of(filter1, filter2))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos8 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.PLANNED_OUTAGE_RATE.name())
-                .value(0.1)
-                .filters(List.of(filter1))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos9 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.FORCED_OUTAGE_RATE.name())
-                .value(0.05)
-                .filters(List.of(filter1))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos10 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.MAXIMUM_ACTIVE_POWER.name())
-                .value(300.)
-                .filters(List.of(filter1, filter2, filter3, filter4, filter5))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos11 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.TRANSIENT_REACTANCE.name())
-                .value(0.2)
-                .filters(List.of(filter2))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos12 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.STEP_UP_TRANSFORMER_REACTANCE.name())
-                .value(0.3)
-                .filters(List.of(filter2))
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos13 = DoubleAssignmentInfos.builder()
-                .editedField(GeneratorField.Q_PERCENT.name())
-                .value(0.25)
-                .filters(List.of(filter4))
-                .build();
-
-        BooleanAssignmentInfos assignmentInfos14 = BooleanAssignmentInfos.builder()
-                .editedField(GeneratorField.VOLTAGE_REGULATOR_ON.name())
-                .value(true)
-                .filters(List.of(filter1))
-                .build();
-
-        List<AssignmentInfos<?>> infosList = super.getAssignmentInfos();
-        infosList.addAll(List.of(
-                assignmentInfos1,
-                assignmentInfos2,
-                assignmentInfos3,
-                assignmentInfos4,
-                assignmentInfos5,
-                assignmentInfos6,
-                assignmentInfos7,
-                assignmentInfos8,
-                assignmentInfos9,
-                assignmentInfos10,
-                assignmentInfos11,
-                assignmentInfos12,
-                assignmentInfos13,
-                assignmentInfos14
-        ));
-
-        return infosList;
+        List<AssignmentInfos<?>> modification = ByAssignmentModificationInfosFactory.buildGeneratorModificationByAssignmentInfos();
+        return modification.subList(0, 14);
     }
 
     @Override
@@ -233,13 +132,13 @@ class GeneratorModificationByAssignmentTest extends AbstractModificationByAssign
         DoubleAssignmentInfos assignmentInfos1 = DoubleAssignmentInfos.builder()
                 .editedField(GeneratorField.REACTIVE_POWER_SET_POINT.name())
                 .value(2.)
-                .filters(List.of(filter1, filter2))
+                .filters(List.of(FILTER1, FILTER2))
                 .build();
 
         DoubleAssignmentInfos assignmentInfos2 = DoubleAssignmentInfos.builder()
                 .editedField(GeneratorField.MINIMUM_ACTIVE_POWER.name())
                 .value(0.5)
-                .filters(List.of(filter3))
+                .filters(List.of(FILTER3))
                 .build();
 
         return List.of(assignmentInfos1, assignmentInfos2);
