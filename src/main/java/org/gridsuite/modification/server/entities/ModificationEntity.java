@@ -41,6 +41,25 @@ import static org.gridsuite.modification.server.error.ModificationBusinessErrorC
 @Getter
 @Setter
 @Entity
+@SqlResultSetMapping(
+        // for ModificationRepository findAllChildrenMetadata, need to specify for "date" otherwise depending on the driver and the database column type
+        // (e.g. H2 with timestamptz column) hibernate does getObject(OffsetDateTime.class) and returns that and then spring data throws with
+        // ->  UnsupportedOperation Cannot project java.time.OffsetDateTime to java.time.Instant; Target type is not an interface and no matching Converter found
+        // Using Object.class for others for simplicity because they work without mapping and because we need to specify them all otherwise empirically we get null
+        name = "ChildModificationMetadataMapping",
+        columns = {
+            @ColumnResult(name = "containerId", type = Object.class), // could be uuid and converted by hibernate directly instead of cast
+            @ColumnResult(name = "id", type = Object.class), // could be uuid and converted by hibernate directly instead of cast
+            @ColumnResult(name = "name", type = Object.class),
+            @ColumnResult(name = "type", type = Object.class),
+            @ColumnResult(name = "date", type = Instant.class),
+            @ColumnResult(name = "stashed", type = Object.class),
+            @ColumnResult(name = "activated", type = Object.class),
+            @ColumnResult(name = "messageType", type = Object.class),
+            @ColumnResult(name = "messageValues", type = Object.class),
+            @ColumnResult(name = "description", type = Object.class)
+        }
+)
 @Inheritance(strategy = InheritanceType.JOINED)
 @Table(
         name = "modification",

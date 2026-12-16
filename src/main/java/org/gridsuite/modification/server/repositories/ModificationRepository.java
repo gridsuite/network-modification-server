@@ -313,7 +313,7 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
      * @return the ordered metadata of every child of the given container at any depth, each with its container: the children of
      * a composite are its unstashed content, and a reference contains the shared modification it points to.
      */
-    @NativeQuery("""
+    @NativeQuery(value = """
         WITH RECURSIVE tree(container_id, id, name, type, date, stashed, activated, message_type, message_values, description, modifications_order) AS (
             SELECT m.container_id, m.id, m.name, m.type, m.date, m.stashed, m.activated, m.message_type, m.message_values,
                    CAST(m.description AS VARCHAR), m.modifications_order
@@ -331,7 +331,7 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
                message_type AS messageType, message_values AS messageValues, description
           FROM tree
          ORDER BY container_id, modifications_order
-        """)
+        """, sqlResultSetMapping = "ChildModificationMetadataMapping")
     List<ChildModificationMetadata> findAllChildrenMetadata(@Param("containerId") UUID containerId, @Param("stashed") Boolean stashed);
 
     @EntityGraph(attributePaths = {"content.modifications"}, type = EntityGraph.EntityGraphType.LOAD)
