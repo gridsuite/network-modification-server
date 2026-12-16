@@ -13,11 +13,10 @@ import java.util.UUID;
 /**
  * @author Hugo Marcellin <hugo.marcelin at rte-france.com>
  *
- * One move of a batch: origin and target groups are given once per request,
- * a null composite designates the group itself.
+ * One move of a batch: origin and target groups are given once per request, a null composite designates the group
+ * itself. The composite the modification leaves is read from the database.
  */
 public record ModificationMoveInfos(
         @NonNull UUID modificationUuid,
-        UUID sourceCompositeUuid,
         UUID targetCompositeUuid,
         UUID insertBeforeUuid) { }

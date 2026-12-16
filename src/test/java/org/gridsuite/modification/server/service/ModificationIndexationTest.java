@@ -263,7 +263,7 @@ class ModificationIndexationTest {
         modificationRepository.saveModifications(groupUuid2, List.of()); // create empty target group so getContainerType resolves it
         NetworkModificationsResult modificationsResult = networkModificationService.moveModifications(
                 groupUuid1, groupUuid2,
-                modifications.stream().map(m -> new ModificationMoveInfos(m.getUuid(), null, null, null)).toList(),
+                modifications.stream().map(m -> new ModificationMoveInfos(m.getUuid(), null, null)).toList(),
                 List.of(TestUtils.contextOnAnyRootNetwork(networkInfos.getNetworkUuuid(), variant2, UUID.randomUUID(), UUID.randomUUID())),
                 true,
                 "userId"
