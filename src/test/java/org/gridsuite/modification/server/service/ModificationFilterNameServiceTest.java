@@ -7,9 +7,7 @@
 package org.gridsuite.modification.server.service;
 
 import org.gridsuite.modification.dto.ByFilterDeletionInfos;
-import org.gridsuite.modification.dto.CompositeModificationInfos;
 import org.gridsuite.modification.dto.FilterInfos;
-import org.gridsuite.modification.dto.LoadCreationInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.ModificationReferenceInfos;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +21,10 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.gridsuite.modification.dto.ModificationReferenceInfos.Type.DIRECTORY;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.composite;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.dummyModification;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.reference;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -46,7 +48,7 @@ class ModificationFilterNameServiceTest {
 
     @Test
     void aPayloadWithoutFilterAsksNothing() {
-        List<ModificationInfos> modifications = List.of(loadCreation(), composite(loadCreation()));
+        List<ModificationInfos> modifications = List.of(dummyModification(), composite(dummyModification()));
 
         modificationFilterNameService.addFilterNames(modifications);
 
@@ -73,8 +75,8 @@ class ModificationFilterNameServiceTest {
     void aNestedFilterGetsItsName() {
         FilterInfos sharedFilter = filter(UUID.randomUUID());
         FilterInfos nestedFilter = filter(UUID.randomUUID());
-        ModificationReferenceInfos reference = reference(UUID.randomUUID(),
-                composite(byFilterDeletion(sharedFilter), composite(loadCreation(), byFilterDeletion(nestedFilter))));
+        ModificationReferenceInfos reference = reference(UUID.randomUUID(), DIRECTORY,
+                composite(byFilterDeletion(sharedFilter), composite(dummyModification(), byFilterDeletion(nestedFilter))));
         when(directoryService.getElementNames(any()))
                 .thenReturn(Map.of(sharedFilter.getId(), "shared filter", nestedFilter.getId(), "nested filter"));
 
@@ -117,25 +119,5 @@ class ModificationFilterNameServiceTest {
                 .uuid(UUID.randomUUID())
                 .filters(List.of(filters))
                 .build();
-    }
-
-    private static ModificationReferenceInfos reference(UUID referencedId, ModificationInfos referencedInfos) {
-        return ModificationReferenceInfos.builder()
-                .uuid(UUID.randomUUID())
-                .referenceType(ModificationReferenceInfos.Type.DIRECTORY)
-                .referencedId(referencedId)
-                .referencedInfos(referencedInfos)
-                .build();
-    }
-
-    private static CompositeModificationInfos composite(ModificationInfos... content) {
-        return CompositeModificationInfos.builder()
-                .uuid(UUID.randomUUID())
-                .modificationsInfos(List.of(content))
-                .build();
-    }
-
-    private static ModificationInfos loadCreation() {
-        return LoadCreationInfos.builder().uuid(UUID.randomUUID()).equipmentId("load").build();
     }
 }

@@ -8,9 +8,7 @@ package org.gridsuite.modification.server.service;
 
 import com.powsybl.ws.commons.security.restclient.RestClientAuthorizationService;
 import org.gridsuite.modification.dto.CompositeModificationInfos;
-import org.gridsuite.modification.dto.LoadModificationInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
-import org.gridsuite.modification.dto.ModificationReferenceInfos;
 import org.gridsuite.modification.server.ContextConfigurationWithTestChannel;
 import org.gridsuite.modification.server.dto.ModificationMoveInfos;
 import org.gridsuite.modification.server.entities.ModificationEntity;
@@ -30,6 +28,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.gridsuite.modification.dto.ModificationReferenceInfos.Type.COMPOSITE;
+import static org.gridsuite.modification.dto.ModificationReferenceInfos.Type.ELEMENTARY;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.composite;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.dummyModification;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.reference;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -55,7 +58,7 @@ class ModificationAuthorizationServiceTest {
     @Test
     void shouldNotCallDirectoryServerWithoutImpactedSharedModification() {
         UUID modificationUuid = saveModification(UUID.randomUUID(), dummyModification());
-        UUID referenceUuid = saveModification(UUID.randomUUID(), elementaryReferenceTo(saveModification(UUID.randomUUID(), dummyModification())));
+        UUID referenceUuid = saveModification(UUID.randomUUID(), reference(saveModification(UUID.randomUUID(), dummyModification()), ELEMENTARY, dummyModification()));
 
         assertTrue(modificationAuthorizationService.canWriteModifications(modificationUuid));
         assertTrue(modificationAuthorizationService.canWriteParentComposites(List.of(modificationUuid)));
@@ -70,7 +73,7 @@ class ModificationAuthorizationServiceTest {
     @Test
     void shouldCheckReferencedModification() {
         UUID sharedUuid = saveModification(UUID.randomUUID(), dummyModification());
-        UUID referenceUuid = saveModification(UUID.randomUUID(), elementaryReferenceTo(sharedUuid));
+        UUID referenceUuid = saveModification(UUID.randomUUID(), reference(sharedUuid, ELEMENTARY, dummyModification()));
         when(authorizationService.canWrite(List.of(sharedUuid))).thenReturn(true);
 
         assertTrue(modificationAuthorizationService.canWriteModifications(sharedUuid));
@@ -105,7 +108,7 @@ class ModificationAuthorizationServiceTest {
     @Test
     void shouldThrowWhenWriteIsForbiddenOnSharedModification() {
         UUID sharedUuid = saveModification(UUID.randomUUID(), dummyModification());
-        saveModification(UUID.randomUUID(), elementaryReferenceTo(sharedUuid));
+        saveModification(UUID.randomUUID(), reference(sharedUuid, ELEMENTARY, dummyModification()));
         doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, new byte[0], null))
                 .when(authorizationService).canWrite(anyList());
 
@@ -113,8 +116,6 @@ class ModificationAuthorizationServiceTest {
                 () -> modificationAuthorizationService.canWriteModifications(sharedUuid));
         assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, exception.getBusinessErrorCode());
     }
-
-    //TODO mutualize with other duplicated helpers
 
     private UUID saveModification(UUID groupUuid, ModificationInfos modificationInfos) {
         return networkModificationRepository.saveModifications(groupUuid, List.of(ModificationEntity.fromDTO(modificationInfos))).getFirst().getUuid();
@@ -128,38 +129,8 @@ class ModificationAuthorizationServiceTest {
 
     private CompositeModificationInfos saveSharedComposite(List<ModificationInfos> children) {
         CompositeModificationInfos composite = (CompositeModificationInfos) networkModificationRepository.saveModifications(UUID.randomUUID(),
-                List.of(ModificationEntity.fromDTO(compositeModification(children)))).getFirst();
-        saveModification(UUID.randomUUID(), compositeReferenceTo(composite.getUuid()));
+                List.of(ModificationEntity.fromDTO(composite(children)))).getFirst();
+        saveModification(UUID.randomUUID(), reference(composite.getUuid(), COMPOSITE));
         return composite;
-    }
-
-    private static ModificationReferenceInfos elementaryReferenceTo(UUID sharedModificationUuid) {
-        return ModificationReferenceInfos.builder()
-                .referencedId(sharedModificationUuid)
-                .referenceType(ModificationReferenceInfos.Type.ELEMENTARY)
-                .referencedInfos(dummyModification())
-                .build();
-    }
-
-    private static ModificationReferenceInfos compositeReferenceTo(UUID sharedCompositeUuid) {
-        return ModificationReferenceInfos.builder()
-                .referencedId(sharedCompositeUuid)
-                .referenceType(ModificationReferenceInfos.Type.COMPOSITE)
-                .referencedInfos(CompositeModificationInfos.builder().uuid(sharedCompositeUuid).build())
-                .build();
-    }
-
-    private static LoadModificationInfos dummyModification() {
-        return LoadModificationInfos.builder()
-                .uuid(UUID.randomUUID())
-                .equipmentId("dummyEquipmentId")
-                .build();
-    }
-
-    private static CompositeModificationInfos compositeModification(List<ModificationInfos> children) {
-        return CompositeModificationInfos.builder()
-                .uuid(UUID.randomUUID())
-                .modificationsInfos(children)
-                .build();
     }
 }

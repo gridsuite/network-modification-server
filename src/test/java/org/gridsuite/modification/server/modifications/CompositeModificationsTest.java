@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static com.vladmihalcea.sql.SQLStatementCountValidator.assertSelectCount;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.reference;
 import static org.gridsuite.modification.server.utils.TestUtils.assertRequestsCount;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -173,9 +174,9 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
             UUID innerSharedUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("inner shared" + i)
                 .modificationsInfos(List.of(GroovyScriptInfos.builder().script("inner script" + i).build())).build())).getId();
             UUID outerSharedUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("outer shared" + i)
-                .modificationsInfos(List.of(referenceTo(innerSharedUuid, ModificationReferenceInfos.Type.COMPOSITE))).build())).getId();
+                .modificationsInfos(List.of(reference(innerSharedUuid, ModificationReferenceInfos.Type.COMPOSITE))).build())).getId();
             modifications.add(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("composite" + i)
-                .modificationsInfos(List.of(referenceTo(outerSharedUuid, ModificationReferenceInfos.Type.COMPOSITE))).stashed(false).build()));
+                .modificationsInfos(List.of(reference(outerSharedUuid, ModificationReferenceInfos.Type.COMPOSITE))).stashed(false).build()));
             innerSharedUuids.add(innerSharedUuid);
         }
         networkModificationRepository.saveModifications(groupUuid, modifications);
@@ -216,9 +217,9 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
                 .stashed(false).build()));
             UUID sharedCompositeUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("shared" + i)
                 .modificationsInfos(List.of(GroovyScriptInfos.builder().script("shared script" + i).stashed(false).build())).stashed(false).build())).getId();
-            modifications.add(ModificationEntity.fromDTO(referenceTo(sharedCompositeUuid, ModificationReferenceInfos.Type.COMPOSITE)));
+            modifications.add(ModificationEntity.fromDTO(reference(sharedCompositeUuid, ModificationReferenceInfos.Type.COMPOSITE)));
             UUID sharedScriptUuid = modificationRepository.save(ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("shared alone" + i).stashed(false).build())).getId();
-            modifications.add(ModificationEntity.fromDTO(referenceTo(sharedScriptUuid, ModificationReferenceInfos.Type.ELEMENTARY)));
+            modifications.add(ModificationEntity.fromDTO(reference(sharedScriptUuid, ModificationReferenceInfos.Type.ELEMENTARY)));
             sharedCompositeUuids.add(sharedCompositeUuid);
             sharedScriptUuids.add(sharedScriptUuid);
         }
@@ -272,10 +273,6 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
             assertEquals(Map.of(rootNetworkTag, false), scriptReference.getApplicabilityByRootNetworkTag());
             assertEquals(Map.of(rootNetworkTag, false), scriptReference.getReferencedInfos().getApplicabilityByRootNetworkTag());
         }
-    }
-
-    private static ModificationReferenceInfos referenceTo(UUID sharedUuid, ModificationReferenceInfos.Type type) {
-        return ModificationReferenceInfos.builder().referenceType(type).referencedId(sharedUuid).stashed(false).build();
     }
 
     private TabularModificationInfos createTabularModification() {
