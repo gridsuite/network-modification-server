@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "eb7c86d8-19bb-4256-b20e-4cda7e230096",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/berrahmaach/IdeaProjects/network-modification-server/.archify/sequence-post-modification-20261216-201503/candidate.json",
+  "output": "/Users/berrahmaach/IdeaProjects/network-modification-server/docs/archify/06-sequence-post-modification.html",
+  "specification": {
+    "sha256": "dabcce6a82163aed97b2fe4030e9871a3d3ab71d1872cb378e11fd26d8b7a0ea",
+    "bytes": 58863
+  },
+  "artifact": {
+    "sha256": "eebcc8967f15b21c52580a85932591786bc10b547681f600751576817eefd9d3",
+    "bytes": 982346
+  }
+}

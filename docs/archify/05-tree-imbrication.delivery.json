@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "42832a8d-bc77-45a2-97d0-db9f65b6cb1c",
+  "status": "current",
+  "command": "deliver",
+  "type": "tree",
+  "input": "/Users/berrahmaach/IdeaProjects/network-modification-server/.archify/tree-imbrication-20261216-200603/candidate.json",
+  "output": "/Users/berrahmaach/IdeaProjects/network-modification-server/docs/archify/05-tree-imbrication.html",
+  "specification": {
+    "sha256": "c0cef72693ce9dc4344b6658f75045800a4cdf3488373303f2bdb0e608afd007",
+    "bytes": 57509
+  },
+  "artifact": {
+    "sha256": "f384d8737f333e4bec3596f4a09b50f3271237ea97a7b8c7c343da5286b24260",
+    "bytes": 991701
+  }
+}

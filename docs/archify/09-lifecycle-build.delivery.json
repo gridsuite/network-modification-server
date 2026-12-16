@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f85bac6e-793d-40c5-b44b-f08ac93a41c2",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "/Users/berrahmaach/IdeaProjects/network-modification-server/.archify/lifecycle-build-20261216-205803/candidate.json",
+  "output": "/Users/berrahmaach/IdeaProjects/network-modification-server/docs/archify/09-lifecycle-build.html",
+  "specification": {
+    "sha256": "4f7851e42ccf15ad78ebd1c9b44686a53b4a88deaf5dcd2b645233ce496be2fa",
+    "bytes": 55143
+  },
+  "artifact": {
+    "sha256": "f64ee3f4aa1eac4796aa89daa6c11170f609476cf151fcdc81889d414df7020e",
+    "bytes": 966768
+  }
+}

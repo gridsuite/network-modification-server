@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "90a8a283-7c66-4639-b413-0bb887a3173e",
+  "status": "current",
+  "command": "deliver",
+  "type": "class",
+  "input": "/Users/berrahmaach/IdeaProjects/network-modification-server/.archify/class-entities-20261216-193100/candidate.json",
+  "output": "/Users/berrahmaach/IdeaProjects/network-modification-server/docs/archify/04-class-entites.html",
+  "specification": {
+    "sha256": "984635300dda3c9c2b24fe2835baee077ddec24087a36864b9f7cdfa363d6d94",
+    "bytes": 71662
+  },
+  "artifact": {
+    "sha256": "9bb8c0df8b26ee5649689badbf21fad81f9efb26fef3af0d133bf497b1da2fe6",
+    "bytes": 1041246
+  }
+}

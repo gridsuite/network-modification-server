@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6c731099-2033-4f7c-896f-4b7804c50536",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/berrahmaach/IdeaProjects/network-modification-server/.archify/architecture-index-20261216-211715/candidate.json",
+  "output": "/Users/berrahmaach/IdeaProjects/network-modification-server/docs/archify/00-index.html",
+  "specification": {
+    "sha256": "49728e65e052a5712ee2675e1e6c7d39b6cbddb18f031653db677f4189ccb8bb",
+    "bytes": 53117
+  },
+  "artifact": {
+    "sha256": "3dde3b3c5419540fbb3d29ca27cfbcc884d4f70b76aa9a83ec28f6fead032769",
+    "bytes": 982436
+  }
+}

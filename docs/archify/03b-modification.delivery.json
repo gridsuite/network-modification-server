@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "aaef77c3-973c-4fc8-bc19-367e2ba20ad3",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/Users/berrahmaach/IdeaProjects/network-modification-server/.archify/erd-equipment-20261216-190037/03b.candidate.json",
+  "output": "/Users/berrahmaach/IdeaProjects/network-modification-server/docs/archify/03b-modification.html",
+  "specification": {
+    "sha256": "254379402b20fae4c8930fa3952c3669636969134acc06343119bfe647c267fa",
+    "bytes": 133860
+  },
+  "artifact": {
+    "sha256": "0a4e89ae88ba47b964f8c8e2c17d43d9778fe9258336b15cf1a9edccc238b88b",
+    "bytes": 1402436
+  }
+}

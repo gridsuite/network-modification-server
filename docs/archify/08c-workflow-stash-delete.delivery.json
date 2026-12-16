@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "3e710240-ab31-4aa5-81f2-2dbadccbae69",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/berrahmaach/IdeaProjects/network-modification-server/.archify/workflow-structure-20261216-203954/candidate-c.json",
+  "output": "/Users/berrahmaach/IdeaProjects/network-modification-server/docs/archify/08c-workflow-stash-delete.html",
+  "specification": {
+    "sha256": "9ed6310cefe0a6bed2085c5599528987001ae79e98f0e25d402fcddd19efd1e6",
+    "bytes": 65944
+  },
+  "artifact": {
+    "sha256": "61385dba2506cae564b9ece7ca3f1b613875a0d71dabb9144a8d48880be6e5dd",
+    "bytes": 1013335
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "8565a5c0-f9fa-4a10-aa8e-7440547860cf",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/berrahmaach/IdeaProjects/network-modification-server/.archify/workflow-structure-20261216-203954/candidate-a.json",
+  "output": "/Users/berrahmaach/IdeaProjects/network-modification-server/docs/archify/08a-workflow-move-copy.html",
+  "specification": {
+    "sha256": "3a0b9186e4aa849dad165e9788256a1e348e0bd3c2413faf675ecdb21a0dcdb1",
+    "bytes": 62619
+  },
+  "artifact": {
+    "sha256": "169a4c4f5b3ad7a0168042009d7eb563959555eb2800d774ee544275a046ea9c",
+    "bytes": 994445
+  }
+}
