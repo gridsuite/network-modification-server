@@ -10,6 +10,7 @@ import com.powsybl.iidm.network.IdentifiableType;
 import com.powsybl.iidm.network.Network;
 import org.gridsuite.modification.dto.EquipmentAttributeModificationInfos;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentModificatonInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -183,13 +184,7 @@ class EquipmentAttributeModificationTest extends AbstractNetworkModificationTest
 
     @Override
     protected EquipmentAttributeModificationInfos buildModification() {
-        return EquipmentAttributeModificationInfos.builder()
-            .stashed(false)
-            .equipmentType(IdentifiableType.SWITCH)
-            .equipmentAttributeName("open")
-            .equipmentAttributeValue(true)
-            .equipmentId("v1b1")
-            .build();
+        return EquipmentModificatonInfosFactory.buildEquipmentAttributeModification();
     }
 
     @Override

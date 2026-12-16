@@ -13,6 +13,7 @@ import com.powsybl.iidm.network.OperationalLimitsGroup;
 import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentCreationInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -36,8 +37,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Tag("IntegrationTest")
 class LineCreationInNodeBreakerTest extends AbstractNetworkModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
     private static final String PROP1_NAME = "prop1";
     private static final String PROP2_NAME = "prop2";
     private static final String PROP1_VALUE = "value1";
@@ -312,30 +311,7 @@ class LineCreationInNodeBreakerTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return LineCreationInfos.builder()
-                .stashed(false)
-                .equipmentId("idLine")
-                .equipmentName("nameLine")
-                .r(100.0)
-                .x(100.0)
-                .g1(10.0)
-                .b1(10.0)
-                .g2(20.0)
-                .b2(20.0)
-                .voltageLevelId1("v1")
-                .busOrBusbarSectionId1("1.1")
-                .voltageLevelId2("v2")
-                .busOrBusbarSectionId2("1A")
-                .connectionName1("cn1Line")
-                .connectionDirection1(ConnectablePosition.Direction.TOP)
-                .connectionName2("cn2Line")
-                .connectionDirection2(ConnectablePosition.Direction.BOTTOM)
-                .connectionPosition1(0)
-                .connectionPosition2(0)
-                .lineSegments(List.of(new LineSegmentInfos(UUID.randomUUID().toString(), 1.0, "1", "50", null),
-                    new LineSegmentInfos(UUID.randomUUID().toString(), 1.0, "1", null, 0.95)))
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .build();
+        return EquipmentCreationInfosFactory.buildLineCreationInNodeBreaker();
     }
 
     @Override

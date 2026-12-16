@@ -10,6 +10,7 @@ import com.powsybl.iidm.network.Network;
 import org.gridsuite.modification.dto.GroovyScriptInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -39,10 +40,7 @@ class GroovyScriptTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return GroovyScriptInfos.builder()
-                .stashed(false)
-                .script("network.getGenerator('idGenerator').targetP=12\n")
-                .build();
+        return ModificationInfosFactory.buildGroovyScript();
     }
 
     @Override

@@ -15,6 +15,7 @@ import org.gridsuite.modification.ModificationType;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
 import org.gridsuite.modification.server.repositories.ModificationRepository;
@@ -69,17 +70,13 @@ class TabularGeneratorModificationsTest extends AbstractNetworkModificationTest 
 
     @Override
     protected ModificationInfos buildModification() {
-        List<ModificationInfos> modifications = List.of(
-                GeneratorModificationInfos.builder().equipmentId("idGenerator").maxP(new AttributeModification<>(500., OperationType.SET)).build(),
-                GeneratorModificationInfos.builder().equipmentId("v5generator").maxP(new AttributeModification<>(500., OperationType.SET)).build(),
-                GeneratorModificationInfos.builder().equipmentId("v6generator").maxP(new AttributeModification<>(500., OperationType.SET)).build()
-        );
-        return TabularModificationInfos.builder()
-                .modificationType(ModificationType.GENERATOR_MODIFICATION)
-                .modifications(modifications)
-                .properties(List.of(TabularPropertyInfos.builder().name("P1").predefined(true).selected(true).build()))
-                .stashed(false)
-                .build();
+        TabularModificationInfos modification = (TabularModificationInfos) TabularModificationInfosFactory.buildTabularGeneratorModifications();
+        // the modification of an unknown equipment would end with errors
+        modification.setModifications(modification.getModifications().stream()
+            .filter(subModification -> !((EquipmentModificationInfos) subModification).getEquipmentId().startsWith("unknown"))
+            .toList());
+        modification.getModifications().forEach(subModification -> subModification.setActivated(true));
+        return modification;
     }
 
     @Override

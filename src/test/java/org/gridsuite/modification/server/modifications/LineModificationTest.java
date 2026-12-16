@@ -14,6 +14,7 @@ import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import com.powsybl.iidm.network.extensions.ConnectablePositionAdder;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentModificatonInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.impacts.AbstractBaseImpact;
 import org.gridsuite.modification.server.impacts.SimpleElementImpact;
@@ -30,8 +31,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.gridsuite.modification.dto.AttributeModification.toAttributeModification;
-import static org.gridsuite.modification.dto.OperationalLimitsGroupInfos.Applicability.SIDE1;
-import static org.gridsuite.modification.dto.OperationalLimitsGroupInfos.Applicability.SIDE2;
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.LINE_NOT_FOUND;
 import static org.gridsuite.modification.server.report.NetworkModificationServerReportResourceBundle.ERROR_MESSAGE_KEY;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
@@ -48,13 +47,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Tag("IntegrationTest")
 class LineModificationTest extends AbstractNetworkModificationTest {
 
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
-    private static final Double MEASUREMENT_P_VALUE = 10.0;
-    private static final Double MEASUREMENT_Q_VALUE = -10.0;
-    private static final Boolean MEASUREMENT_P_VALID = true;
-    private static final Boolean MEASUREMENT_Q_VALID = false;
-
     @Override
     protected Network createNetwork(UUID networkUuid) {
         return NetworkCreation.create(networkUuid, true);
@@ -62,88 +54,7 @@ class LineModificationTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return LineModificationInfos.builder()
-                .stashed(false)
-                .equipmentId("line1")
-                .equipmentName(new AttributeModification<>("LineModified", OperationType.SET))
-                .voltageLevelId1(new AttributeModification<>("v1", OperationType.SET))
-                .voltageLevelId2(new AttributeModification<>("v4", OperationType.SET))
-                .busOrBusbarSectionId1(new AttributeModification<>("1.1", OperationType.SET))
-                .busOrBusbarSectionId2(new AttributeModification<>("1.A", OperationType.SET))
-                .connectionName1(new AttributeModification<>("cn1Line1", OperationType.SET))
-                .connectionName2(new AttributeModification<>("cn2Line1", OperationType.SET))
-                .connectionDirection1(new AttributeModification<>(ConnectablePosition.Direction.TOP, OperationType.SET))
-                .connectionDirection2(new AttributeModification<>(ConnectablePosition.Direction.TOP, OperationType.SET))
-                .connectionPosition1(new AttributeModification<>(1, OperationType.SET))
-                .connectionPosition2(new AttributeModification<>(1, OperationType.SET))
-                .p1MeasurementValue(new AttributeModification<>(MEASUREMENT_P_VALUE, OperationType.SET))
-                .p1MeasurementValidity(new AttributeModification<>(MEASUREMENT_P_VALID, OperationType.SET))
-                .p2MeasurementValue(new AttributeModification<>(MEASUREMENT_P_VALUE, OperationType.SET))
-                .p2MeasurementValidity(new AttributeModification<>(MEASUREMENT_P_VALID, OperationType.SET))
-                .q1MeasurementValue(new AttributeModification<>(MEASUREMENT_Q_VALUE, OperationType.SET))
-                .q1MeasurementValidity(new AttributeModification<>(MEASUREMENT_Q_VALID, OperationType.SET))
-                .q2MeasurementValue(new AttributeModification<>(MEASUREMENT_Q_VALUE, OperationType.SET))
-                .q2MeasurementValidity(new AttributeModification<>(MEASUREMENT_Q_VALID, OperationType.SET))
-                .enableOLGModification(true)
-                .operationalLimitsGroups(List.of(
-                        OperationalLimitsGroupModificationInfos.builder()
-                                .modificationType(OperationalLimitsGroupModificationType.ADD)
-                                .id("newOpLG1")
-                                .applicability(SIDE1)
-                                .limitsProperties(List.of(new LimitsPropertyInfos(PROPERTY_NAME, PROPERTY_VALUE)))
-                                .currentLimits(
-                                        CurrentLimitsModificationInfos.builder()
-                                                .permanentLimit(12.0)
-                                                .temporaryLimits(
-                                                        List.of(CurrentTemporaryLimitModificationInfos.builder()
-                                                                .modificationType(TemporaryLimitModificationType.ADD)
-                                                                .acceptableDuration(toAttributeModification(Integer.MAX_VALUE, OperationType.SET))
-                                                                .name(toAttributeModification("name31", OperationType.SET))
-                                                                .value(null)
-                                                                .build())
-                                                ).build()
-                                ).build(),
-                        OperationalLimitsGroupModificationInfos.builder()
-                                .modificationType(OperationalLimitsGroupModificationType.ADD)
-                                .id("newOpLG2")
-                                .applicability(SIDE2)
-                                .limitsProperties(Collections.emptyList())
-                                .currentLimits(
-                                        CurrentLimitsModificationInfos.builder()
-                                                .permanentLimit(22.0)
-                                                .temporaryLimits(
-                                                        List.of(CurrentTemporaryLimitModificationInfos.builder()
-                                                                .modificationType(TemporaryLimitModificationType.ADD)
-                                                                .acceptableDuration(toAttributeModification(32, OperationType.SET))
-                                                                .name(toAttributeModification("name32", OperationType.SET))
-                                                                .value(toAttributeModification(42., OperationType.SET))
-                                                                .build())
-                                                ).build()
-                                ).build(),
-                        OperationalLimitsGroupModificationInfos.builder()
-                                .id("DEFAULT")
-                                .applicability(OperationalLimitsGroupInfos.Applicability.SIDE1)
-                                .limitsProperties(Collections.emptyList())
-                                .modificationType(OperationalLimitsGroupModificationType.MODIFY)
-                                .temporaryLimitsModificationType(TemporaryLimitModificationType.REPLACE)
-                                .currentLimits(CurrentLimitsModificationInfos.builder()
-                                        .temporaryLimits(List.of(
-                                                CurrentTemporaryLimitModificationInfos.builder()
-                                                        .modificationType(TemporaryLimitModificationType.REPLACE)
-                                                        .name(toAttributeModification("test1", OperationType.SET))
-                                                        .acceptableDuration(toAttributeModification(2, OperationType.SET))
-                                                        .value(toAttributeModification(10., OperationType.SET))
-                                                        .build()
-                                        )).build())
-                                .build()
-                ))
-                .lineSegments(List.of(new LineSegmentInfos(UUID.randomUUID().toString(), 1.0, "1", "50", null),
-                    new LineSegmentInfos(UUID.randomUUID().toString(), 1.0, "1", null, 0.95)))
-                .applySegmentsLimits(true)
-                .selectedOperationalLimitsGroupId1(new AttributeModification<>("newOpLG1", OperationType.SET))
-                .selectedOperationalLimitsGroupId2(new AttributeModification<>("newOpLG2", OperationType.SET))
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .build();
+        return EquipmentModificatonInfosFactory.buildLineModification();
     }
 
     @Override

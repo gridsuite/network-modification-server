@@ -13,6 +13,7 @@ import org.gridsuite.filter.utils.EquipmentType;
 import org.gridsuite.modification.dto.ByFilterDeletionInfos;
 import org.gridsuite.modification.dto.FilterInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
+import org.gridsuite.modification.modifications.utils.factories.ByFilterDeletionInfosFactory;
 import org.gridsuite.modification.server.impacts.AbstractBaseImpact;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Tag;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.*;
 import static org.gridsuite.modification.server.impacts.TestImpactUtils.createCollectionElementImpact;
 
 @Tag("IntegrationTest")
@@ -44,26 +46,18 @@ class EquipmentByFilterDeletionTest extends AbstractByFilterDeletionTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        var filter1 = FilterInfos.builder()
-                .id(FILTER_ID_1)
-                .name("filter1")
-                .build();
+        ByFilterDeletionInfos modification = ByFilterDeletionInfosFactory.buildByFilterDeletionInfos(getIdentifiableType());
 
-        var filter2 = FilterInfos.builder()
-                .id(FILTER_ID_2)
-                .name("filter2")
-                .build();
-
-        var filter3 = FilterInfos.builder()
+        FilterInfos filter3 = FilterInfos.builder()
                 .id(FILTER_ID_3)
                 .name("filter3")
                 .build();
 
-        return ByFilterDeletionInfos.builder()
-                .stashed(false)
-                .equipmentType(getIdentifiableType())
-                .filters(List.of(filter1, filter2, filter3))
-                .build();
+        ArrayList<FilterInfos> filters = new ArrayList<>(modification.getFilters());
+        filters.add(filter3);
+
+        modification.setFilters(filters);
+        return modification;
     }
 
     @Override
