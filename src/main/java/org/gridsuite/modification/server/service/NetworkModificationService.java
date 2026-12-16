@@ -366,11 +366,6 @@ public class NetworkModificationService {
      * @return the composite holding each of the given modifications, keyed by modification id; a modification
      * sitting directly under a group is absent from the map
      */
-    @Transactional(readOnly = true)
-    public Map<UUID, UUID> getParentCompositeModifications(@NonNull List<UUID> modificationUuids) {
-        return getParentCompositeModificationsNonTransactional(modificationUuids);
-    }
-
     private Map<UUID, UUID> getParentCompositeModificationsNonTransactional(@NonNull List<UUID> modificationUuids) {
         if (modificationUuids.isEmpty()) {
             return Map.of();
