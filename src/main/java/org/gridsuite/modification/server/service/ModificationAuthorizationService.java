@@ -11,6 +11,7 @@ import lombok.NonNull;
 import org.gridsuite.modification.server.dto.ModificationMoveInfos;
 import org.gridsuite.modification.server.error.NetworkModificationServerException;
 import org.gridsuite.modification.server.repositories.ModificationRepository;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -30,8 +31,9 @@ import static org.gridsuite.modification.server.error.ModificationBusinessErrorC
  * @author Florent MILLOT <florent.millot at rte-france.com>
  */
 @Service
-// like the RestClientAuthorizationService it relies on
+// same conditions as the RestClientAuthorizationService of powsybl-ws-commons this service relies on
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@ConditionalOnProperty(prefix = "powsybl-ws.autoconfigure", name = "authorization-system.enable")
 public class ModificationAuthorizationService {
 
     private final RestClientAuthorizationService authorizationService;
@@ -51,8 +53,6 @@ public class ModificationAuthorizationService {
     /**
      * Whether the user can write on the shared modifications impacted by an edition of the given modifications: the
      * shared ones among them, the shared composites they are nested in, and the shared modifications they refer to.
-     *
-     * @throws NetworkModificationServerException when the user cannot write on one of these shared modifications
      */
     public boolean canWriteModifications(@NonNull Collection<UUID> modificationUuids) {
         if (modificationUuids.isEmpty()) {

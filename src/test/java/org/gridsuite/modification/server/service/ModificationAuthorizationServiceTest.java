@@ -18,7 +18,6 @@ import org.gridsuite.modification.server.error.ModificationBusinessErrorCode;
 import org.gridsuite.modification.server.error.NetworkModificationServerException;
 import org.gridsuite.modification.server.repositories.NetworkModificationRepository;
 import org.gridsuite.modification.server.utils.elasticsearch.DisableElasticsearch;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,10 +27,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.client.HttpClientErrorException;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 /**
@@ -51,17 +52,15 @@ class ModificationAuthorizationServiceTest {
     @MockitoBean
     private RestClientAuthorizationService authorizationService;
 
-    @BeforeEach
-    void setUp() {
-        when(authorizationService.canWrite(anyList())).thenReturn(true);
-    }
-
     @Test
     void shouldNotCallDirectoryServerWithoutImpactedSharedModification() {
         UUID modificationUuid = saveModification(UUID.randomUUID(), dummyModification());
+        UUID referenceUuid = saveModification(UUID.randomUUID(), elementaryReferenceTo(saveModification(UUID.randomUUID(), dummyModification())));
 
         assertTrue(modificationAuthorizationService.canWriteModifications(modificationUuid));
-        assertTrue(modificationAuthorizationService.canWriteParentComposites(List.of(modificationUuid)), "a modification directly under a group has no parent composite");
+        assertTrue(modificationAuthorizationService.canWriteParentComposites(List.of(modificationUuid)));
+        // activating or stashing a reference leaves the modification it points to untouched
+        assertTrue(modificationAuthorizationService.canWriteParentComposites(List.of(referenceUuid)));
         assertTrue(modificationAuthorizationService.canMoveModifications(List.of(new ModificationMoveInfos(modificationUuid, null, null, null))));
         assertTrue(modificationAuthorizationService.canWriteModifications(List.of()));
 
@@ -72,6 +71,7 @@ class ModificationAuthorizationServiceTest {
     void shouldCheckReferencedModification() {
         UUID sharedUuid = saveModification(UUID.randomUUID(), dummyModification());
         UUID referenceUuid = saveModification(UUID.randomUUID(), elementaryReferenceTo(sharedUuid));
+        when(authorizationService.canWrite(List.of(sharedUuid))).thenReturn(true);
 
         assertTrue(modificationAuthorizationService.canWriteModifications(sharedUuid));
         // editing a reference edits the modification it points to
@@ -82,27 +82,25 @@ class ModificationAuthorizationServiceTest {
 
     @Test
     void shouldCheckReferencedAncestorsOfNestedModification() {
-        CompositeModificationInfos sharedComposite = saveComposite(List.of(dummyModification()));
-        UUID childUuid = sharedComposite.getModificationsInfos().getFirst().getUuid();
-        saveModification(UUID.randomUUID(), compositeReferenceTo(sharedComposite.getUuid()));
-
-        assertTrue(modificationAuthorizationService.canWriteModifications(childUuid));
-        // the parent composites of the child are the shared composite itself
-        assertTrue(modificationAuthorizationService.canWriteParentComposites(List.of(childUuid)));
-
-        verify(authorizationService, times(2)).canWrite(List.of(sharedComposite.getUuid()));
+        assertTrue(modificationAuthorizationService.canWriteModifications(saveChildOfWritableSharedComposite()));
     }
 
     @Test
-    void shouldCheckTargetCompositeOfMovedModifications() {
-        UUID groupUuid = UUID.randomUUID();
-        UUID modificationUuid = saveModification(groupUuid, dummyModification());
-        UUID targetCompositeUuid = saveModification(groupUuid, compositeModification(List.of()));
-        saveModification(UUID.randomUUID(), compositeReferenceTo(targetCompositeUuid));
+    void shouldCheckSharedParentCompositeOfNestedModification() {
+        assertTrue(modificationAuthorizationService.canWriteParentComposites(List.of(saveChildOfWritableSharedComposite())));
+    }
 
+    @Test
+    void shouldCheckSourceAndTargetCompositesOfMovedModifications() {
+        CompositeModificationInfos sourceComposite = saveSharedComposite(List.of(dummyModification()));
+        UUID modificationUuid = sourceComposite.getModificationsInfos().getFirst().getUuid();
+        UUID targetCompositeUuid = saveSharedComposite(List.of()).getUuid();
+        // the order of the checked uuids does not matter
+        when(authorizationService.canWrite(argThat((List<UUID> uuids) -> uuids.size() == 2
+                && Set.copyOf(uuids).equals(Set.of(sourceComposite.getUuid(), targetCompositeUuid))))).thenReturn(true);
+
+        // the source composite is read from the database, not from the request
         assertTrue(modificationAuthorizationService.canMoveModifications(List.of(new ModificationMoveInfos(modificationUuid, null, targetCompositeUuid, null))));
-
-        verify(authorizationService).canWrite(List.of(targetCompositeUuid));
     }
 
     @Test
@@ -117,13 +115,23 @@ class ModificationAuthorizationServiceTest {
         assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, exception.getBusinessErrorCode());
     }
 
+    //TODO mutualize with other duplicated helpers
+
     private UUID saveModification(UUID groupUuid, ModificationInfos modificationInfos) {
         return networkModificationRepository.saveModifications(groupUuid, List.of(ModificationEntity.fromDTO(modificationInfos))).getFirst().getUuid();
     }
 
-    private CompositeModificationInfos saveComposite(List<ModificationInfos> children) {
-        return (CompositeModificationInfos) networkModificationRepository.saveModifications(UUID.randomUUID(),
+    private UUID saveChildOfWritableSharedComposite() {
+        CompositeModificationInfos sharedComposite = saveSharedComposite(List.of(dummyModification()));
+        when(authorizationService.canWrite(List.of(sharedComposite.getUuid()))).thenReturn(true);
+        return sharedComposite.getModificationsInfos().getFirst().getUuid();
+    }
+
+    private CompositeModificationInfos saveSharedComposite(List<ModificationInfos> children) {
+        CompositeModificationInfos composite = (CompositeModificationInfos) networkModificationRepository.saveModifications(UUID.randomUUID(),
                 List.of(ModificationEntity.fromDTO(compositeModification(children)))).getFirst();
+        saveModification(UUID.randomUUID(), compositeReferenceTo(composite.getUuid()));
+        return composite;
     }
 
     private static ModificationReferenceInfos elementaryReferenceTo(UUID sharedModificationUuid) {

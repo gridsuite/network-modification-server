@@ -16,9 +16,6 @@ public final class AuthenticationUtils {
     private AuthenticationUtils() {
     }
 
-    /**
-     * @return the id of the user the request is made for, set by powsybl-ws-commons from the {@code userId} header
-     */
     public static String getUserId() {
         return SecurityContextHolder.getContext().getAuthentication().getName();
     }
