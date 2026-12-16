@@ -6,8 +6,6 @@
  */
 package org.gridsuite.modification.server.service;
 
-import org.gridsuite.modification.dto.CompositeModificationInfos;
-import org.gridsuite.modification.dto.LoadCreationInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.ModificationReferenceInfos;
 import org.gridsuite.modification.server.dto.PermissionType;
@@ -22,6 +20,10 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.gridsuite.modification.dto.ModificationReferenceInfos.Type.DIRECTORY;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.composite;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.dummyModification;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.reference;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -47,7 +49,7 @@ class ModificationPermissionServiceTest {
 
     @Test
     void aPayloadWithoutReferenceAsksNothing() {
-        List<ModificationInfos> modifications = List.of(loadCreation(), composite(loadCreation()));
+        List<ModificationInfos> modifications = List.of(dummyModification(), composite(dummyModification()));
 
         modificationPermissionService.addPermissions(modifications, USER_ID);
 
@@ -57,8 +59,8 @@ class ModificationPermissionServiceTest {
     @Test
     void theSameSharedModificationIsAskedOnlyOnce() {
         UUID sharedUuid = UUID.randomUUID();
-        ModificationReferenceInfos firstReference = reference(sharedUuid, null);
-        ModificationReferenceInfos secondReference = reference(sharedUuid, null);
+        ModificationReferenceInfos firstReference = reference(sharedUuid, DIRECTORY, null);
+        ModificationReferenceInfos secondReference = reference(sharedUuid, DIRECTORY, null);
         when(directoryService.getElementsPermissions(any(), eq(USER_ID))).thenReturn(Map.of(sharedUuid, PermissionType.WRITE));
 
         modificationPermissionService.addPermissions(List.of(firstReference, secondReference), USER_ID);
@@ -74,8 +76,8 @@ class ModificationPermissionServiceTest {
     void aNestedReferenceGetsItsOwnFlag() {
         UUID outerUuid = UUID.randomUUID();
         UUID nestedUuid = UUID.randomUUID();
-        ModificationReferenceInfos nestedReference = reference(nestedUuid, null);
-        ModificationReferenceInfos outerReference = reference(outerUuid, composite(loadCreation(), nestedReference));
+        ModificationReferenceInfos nestedReference = reference(nestedUuid, DIRECTORY, null);
+        ModificationReferenceInfos outerReference = reference(outerUuid, DIRECTORY, composite(dummyModification(), nestedReference));
         when(directoryService.getElementsPermissions(any(), eq(USER_ID)))
                 .thenReturn(Map.of(outerUuid, PermissionType.WRITE, nestedUuid, PermissionType.READ));
 
@@ -91,7 +93,7 @@ class ModificationPermissionServiceTest {
     @Test
     void anElementTheDirectoryLeavesOutIsNotEditable() {
         UUID knownUuid = UUID.randomUUID();
-        ModificationReferenceInfos knownReference = reference(knownUuid, null);
+        ModificationReferenceInfos knownReference = reference(knownUuid, DIRECTORY, null);
         ModificationReferenceInfos unknownReference = reference(UUID.randomUUID(), null);
         when(directoryService.getElementsPermissions(any(), eq(USER_ID))).thenReturn(Map.of(knownUuid, PermissionType.MANAGE));
 
@@ -110,25 +112,5 @@ class ModificationPermissionServiceTest {
         modificationPermissionService.addPermissions(List.of(reference), USER_ID);
 
         assertThat(reference.getEditable()).isNull();
-    }
-
-    private static ModificationReferenceInfos reference(UUID referencedId, ModificationInfos referencedInfos) {
-        return ModificationReferenceInfos.builder()
-                .uuid(UUID.randomUUID())
-                .referenceType(ModificationReferenceInfos.Type.DIRECTORY)
-                .referencedId(referencedId)
-                .referencedInfos(referencedInfos)
-                .build();
-    }
-
-    private static CompositeModificationInfos composite(ModificationInfos... content) {
-        return CompositeModificationInfos.builder()
-                .uuid(UUID.randomUUID())
-                .modificationsInfos(List.of(content))
-                .build();
-    }
-
-    private static ModificationInfos loadCreation() {
-        return LoadCreationInfos.builder().uuid(UUID.randomUUID()).equipmentId("load").build();
     }
 }
