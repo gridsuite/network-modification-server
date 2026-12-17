@@ -57,9 +57,16 @@ class TabularGeneratorCreationsTest extends AbstractNetworkModificationTest {
     protected ModificationInfos buildModification() {
         TabularCreationInfos modification = TabularModificationInfosFactory.buildTabularGeneratorCreations();
         modification.getModifications().forEach(subModification -> subModification.setActivated(true));
-        modification.getModifications().forEach(creation -> ((GeneratorCreationInfos) creation).setReactiveCapabilityCurvePoints(null));
         modification.getModifications().forEach(creation -> {
             GeneratorCreationInfos generatorCreation = (GeneratorCreationInfos) creation;
+            generatorCreation.setReactiveCapabilityCurve(false);
+            generatorCreation.setReactiveCapabilityCurvePoints(null);
+            if (generatorCreation.getMinQ() == null) {
+                generatorCreation.setMinQ(-1000.0);
+            }
+            if (generatorCreation.getMaxQ() == null) {
+                generatorCreation.setMaxQ(1000.0);
+            }
             // outage rates must be in [0, 1]
             generatorCreation.setPlannedOutageRate(generatorCreation.getPlannedOutageRate() == null ? null : generatorCreation.getPlannedOutageRate() / 100);
             generatorCreation.setForcedOutageRate(generatorCreation.getForcedOutageRate() == null ? null : generatorCreation.getForcedOutageRate() / 100);
@@ -171,7 +178,7 @@ class TabularGeneratorCreationsTest extends AbstractNetworkModificationTest {
                 .energySource(EnergySource.NUCLEAR).minP(0).maxP(500)
                 .targetP(300).targetQ(400D).voltageRegulationOn(false)
                 .plannedActivePowerSetPoint(200D).forcedOutageRate(0.3)
-                .minQ(7D).participate(false)
+                .minQ(7D).maxQ(1000D).participate(false)
                 .stepUpTransformerX(45D)
                 .reactiveCapabilityCurve(false).reactiveCapabilityCurvePoints(null)
                 .build()
