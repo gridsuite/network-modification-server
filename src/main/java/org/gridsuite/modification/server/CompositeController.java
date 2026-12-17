@@ -83,8 +83,10 @@ public class CompositeController {
     public ResponseEntity<UUID> createCompositeModificationByCopying(@Parameter(description = "Composite modifications name", required = true) @RequestParam("name") String name,
                                                                      @Parameter(description = "Root network tags of the study the copies come from")
                                                                      @RequestParam("rootNetworkTags") List<String> rootNetworkTags,
+                                                                     @Parameter(description = "Description of the composite modification")
+                                                                     @RequestParam(value = "description", required = false) String description,
                                                                      @RequestBody List<UUID> modificationUuids) {
-        return ResponseEntity.ok().body(networkModificationService.createCompositeModificationByCopying(name, modificationUuids, rootNetworkTags));
+        return ResponseEntity.ok().body(networkModificationService.createCompositeModificationByCopying(name, modificationUuids, rootNetworkTags, description));
     }
 
     @PostMapping(value = "/{uuid}/share", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -108,8 +110,10 @@ public class CompositeController {
     @PostMapping(value = "/duplication", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Duplicate some composite modifications")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The duplicated modifications uuids mapped with their source uuid")})
-    public ResponseEntity<Map<UUID, UUID>> duplicateCompositeModifications(@Parameter(description = "source modifications uuids list to duplicate") @RequestBody List<UUID> sourceModificationUuids) {
-        return ResponseEntity.ok().body(networkModificationService.duplicateCompositeModifications(sourceModificationUuids));
+    public ResponseEntity<Map<UUID, UUID>> duplicateCompositeModifications(
+            @Parameter(description = "source modifications uuids to duplicate, mapped with the name of their duplicate (null to keep the source name)")
+            @RequestBody Map<UUID, String> modificationNamesByOriginalUuid) {
+        return ResponseEntity.ok().body(networkModificationService.duplicateCompositeModifications(modificationNamesByOriginalUuid));
     }
 
     /**

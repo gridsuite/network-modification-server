@@ -1024,7 +1024,7 @@ class BuildTest {
                 ModificationEntity.fromDTO(switchOpening("v2d1")),
                 ModificationEntity.fromDTO(switchOpening("v2d2"))));
         UUID sourceUuid = modificationRepository.createCompositeModificationByCopying("source",
-            sources.stream().map(ModificationInfos::getUuid).toList(), List.of());
+            sources.stream().map(ModificationInfos::getUuid).toList(), List.of(), null);
         // set on the source: the copy carries the applicabilities over, and is applied as it is returned
         List<UUID> contentUuids = modificationRepository.getModifications(sourceUuid, true)
                 .stream().map(ModificationInfos::getUuid).toList();

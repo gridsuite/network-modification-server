@@ -19,6 +19,7 @@ import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.SubstationCreationInfos;
 import org.gridsuite.modification.dto.tabular.TabularCreationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.impacts.AbstractBaseImpact;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
@@ -54,60 +55,16 @@ class TabularGeneratorCreationsTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        List<ModificationInfos> creations = List.of(
-            GeneratorCreationInfos.builder()
-                .equipmentId("id1").equipmentName("name1").voltageLevelId("v1").busOrBusbarSectionId("1.1")
-                .connectionName("feederId1").connectionDirection(ConnectablePosition.Direction.TOP).connectionPosition(100).terminalConnected(true)
-                .energySource(EnergySource.HYDRO).minP(0).maxP(100).ratedS(10D)
-                .targetP(50).targetQ(20D).voltageRegulationOn(true).targetV(370D)
-                .plannedActivePowerSetPoint(70D).marginalCost(5D).plannedOutageRate(0.5).forcedOutageRate(0.3)
-                .minQ(7D).maxQ(13D).participate(true).droop(0.5F)
-                .directTransX(5D).stepUpTransformerX(45D)
-                .regulatingTerminalId("v2load").regulatingTerminalType("LOAD").regulatingTerminalVlId("v2").qPercent(35D)
-                .reactiveCapabilityCurve(false).reactiveCapabilityCurvePoints(null)
-                .build(),
-            GeneratorCreationInfos.builder()
-                .equipmentId("id2").equipmentName("name2").voltageLevelId("v2").busOrBusbarSectionId("1A")
-                .connectionName("feederId2").connectionDirection(ConnectablePosition.Direction.BOTTOM).connectionPosition(100).terminalConnected(false)
-                .energySource(EnergySource.NUCLEAR).minP(0).maxP(500)
-                .targetP(300).targetQ(400D).voltageRegulationOn(false)
-                .plannedActivePowerSetPoint(200D).forcedOutageRate(0.3)
-                .minQ(7D).participate(false)
-                .stepUpTransformerX(45D)
-                .reactiveCapabilityCurve(false).reactiveCapabilityCurvePoints(null)
-                .build(),
-            GeneratorCreationInfos.builder()
-                .equipmentId("id3").voltageLevelId("v3").busOrBusbarSectionId("3A")
-                .connectionName("feederId3").connectionDirection(ConnectablePosition.Direction.BOTTOM).connectionPosition(100).terminalConnected(false).terminalConnected(true)
-                .energySource(EnergySource.WIND).minP(0).maxP(200)
-                .targetP(150).voltageRegulationOn(true).targetV(375D)
-                .reactiveCapabilityCurve(false).reactiveCapabilityCurvePoints(null)
-                .build(),
-            GeneratorCreationInfos.builder()
-                .equipmentId("id4").equipmentName("name4").voltageLevelId("v4").busOrBusbarSectionId("1.A")
-                .connectionName("feederId4").connectionDirection(ConnectablePosition.Direction.BOTTOM).connectionPosition(100).terminalConnected(false)
-                .energySource(EnergySource.OTHER).minP(0).maxP(800)
-                .targetP(700).targetQ(20D).voltageRegulationOn(true).targetV(373D)
-                .marginalCost(5D).plannedOutageRate(0.5)
-                .participate(false)
-                .directTransX(5D)
-                .regulatingTerminalId("v5load").regulatingTerminalType("LOAD").regulatingTerminalVlId("v5").qPercent(75D)
-                .reactiveCapabilityCurve(false).reactiveCapabilityCurvePoints(null)
-                .build(),
-            GeneratorCreationInfos.builder()
-                .equipmentId("id5").voltageLevelId("v5").busOrBusbarSectionId("1A1")
-                .connectionName("name5").connectionDirection(ConnectablePosition.Direction.BOTTOM).connectionPosition(100).terminalConnected(false).terminalConnected(true)
-                .energySource(EnergySource.WIND).minP(0).maxP(200)
-                .targetP(150).voltageRegulationOn(true).targetV(375D)
-                .reactiveCapabilityCurve(false).reactiveCapabilityCurvePoints(null)
-                .build()
-        );
-        return TabularCreationInfos.builder()
-            .modificationType(ModificationType.GENERATOR_CREATION)
-            .modifications(creations)
-            .properties(List.of(TabularPropertyInfos.builder().name("P1").predefined(true).selected(true).build()))
-            .stashed(false)
-            .build();
+        TabularCreationInfos modification = TabularModificationInfosFactory.buildTabularGeneratorCreations();
+        modification.getModifications().forEach(subModification -> subModification.setActivated(true));
+        modification.getModifications().forEach(creation -> ((GeneratorCreationInfos) creation).setReactiveCapabilityCurvePoints(null));
+        modification.getModifications().forEach(creation -> {
+            GeneratorCreationInfos generatorCreation = (GeneratorCreationInfos) creation;
+            // outage rates must be in [0, 1]
+            generatorCreation.setPlannedOutageRate(generatorCreation.getPlannedOutageRate() == null ? null : generatorCreation.getPlannedOutageRate() / 100);
+            generatorCreation.setForcedOutageRate(generatorCreation.getForcedOutageRate() == null ? null : generatorCreation.getForcedOutageRate() / 100);
+        });
+        return modification;
     }
 
     @Override

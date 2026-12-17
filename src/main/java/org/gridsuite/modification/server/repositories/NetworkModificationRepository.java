@@ -185,9 +185,12 @@ public class NetworkModificationRepository {
     }
 
     @Transactional
-    public UUID createCompositeModificationByCopying(@NonNull String name, @NonNull List<UUID> modificationUuids, @NonNull Collection<String> rootNetworkTags) {
-        CompositeModificationInfos compositeInfos = CompositeModificationInfos.builder().modificationsInfos(List.of()).name(name).build();
-        CompositeModificationEntity compositeEntity = (CompositeModificationEntity) ModificationEntity.fromDTO(compositeInfos);
+    public UUID createCompositeModificationByCopying(@NonNull String name, @NonNull List<UUID> modificationUuids, @NonNull Collection<String> rootNetworkTags, String description) {
+        CompositeModificationInfos.CompositeModificationInfosBuilder<?, ?> compoBuilder = CompositeModificationInfos.builder().modificationsInfos(List.of()).name(name);
+        if (description != null) {
+            compoBuilder.description(description);
+        }
+        CompositeModificationEntity compositeEntity = (CompositeModificationEntity) ModificationEntity.fromDTO(compoBuilder.build());
         List<ModificationEntity> copyEntities = copyModificationsWithReferenceResolution(modificationUuids);
         // the copies only keep the applicabilities of the root networks of the study they are exported from, the others are forgotten
         copyEntities.forEach(copy -> retainTreeApplicabilities(copy, rootNetworkTags));
@@ -327,19 +330,31 @@ public class NetworkModificationRepository {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * @param modificationNamesByOriginalUuid source composite uuids mapped with the name of their duplicate, null to keep the source name
+     * @return the duplicated composite uuids mapped with their source uuid
+     */
     @Transactional
-    public Map<UUID, UUID> duplicateCompositeModifications(List<UUID> sourceModificationUuids) {
-        List<ModificationEntity> sourceEntities = modificationRepository.findAllById(sourceModificationUuids);
-        // findAllById does not keep sourceModificationUuids order, but
-        // sourceEntities, copyEntities, newEntities have the same order.
-        List<ModificationEntity> copyEntities = toModificationsInfosWithApplicabilities(sourceEntities).stream()
-                .map(ModificationEntity::fromDTO)
-                .toList();
+    public Map<UUID, UUID> duplicateCompositeModifications(Map<UUID, String> modificationNamesByOriginalUuid) {
+        List<ModificationEntity> originalEntities = modificationRepository.findAllById(modificationNamesByOriginalUuid.keySet());
+        // findAllById does not keep the source uuids order, but
+        // originalEntities, sourceInfos, copyEntities, newEntities have the same order.
+        List<ModificationInfos> originalModificationsWithApplicabilities = toModificationsInfosWithApplicabilities(originalEntities);
+        List<ModificationEntity> copyEntities = new ArrayList<>(originalModificationsWithApplicabilities.size());
+        for (int i = 0; i < originalModificationsWithApplicabilities.size(); i++) {
+            ModificationInfos copyInfos = originalModificationsWithApplicabilities.get(i);
+            // the duplicate is created directly with its new name, if one is given
+            String newName = modificationNamesByOriginalUuid.get(originalEntities.get(i).getId());
+            if (newName != null) {
+                copyInfos.setName(newName);
+            }
+            copyEntities.add(ModificationEntity.fromDTO(copyInfos));
+        }
         List<ModificationEntity> newEntities = modificationRepository.saveAll(copyEntities);
 
-        // Iterate through sourceEntities and newEntities collections simultaneously to map sourceId -> newId
+        // Iterate through originalEntities and newEntities collections simultaneously to map sourceId -> newId
         Map<UUID, UUID> ids = new HashMap<>();
-        Iterator<ModificationEntity> sourceIterator = sourceEntities.iterator();
+        Iterator<ModificationEntity> sourceIterator = originalEntities.iterator();
         Iterator<ModificationEntity> newIterator = newEntities.iterator();
         while (sourceIterator.hasNext() && newIterator.hasNext()) {
             ids.put(sourceIterator.next().getId(), newIterator.next().getId());
@@ -996,7 +1011,9 @@ public class NetworkModificationRepository {
         // put the new copied composite and delete the reference
         AbstractModificationContainerEntity containerEntity = referenceEntity.getContainer();
         containerEntity.addModification(copiedComposite, referenceEntity.getModificationsOrder());
-        modificationRepository.save(copiedComposite);
+        ModificationEntity copiedModification = modificationRepository.save(copiedComposite);
+        // copy the unshare modification info to elasticsearch
+        modificationApplicationInfosService.unshareModificationApplication(referenceEntity.getId(), copiedModification);
         return deleteModifications(List.of(referenceEntity));
     }
 

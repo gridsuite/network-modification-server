@@ -12,6 +12,7 @@ import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import com.powsybl.iidm.network.extensions.HvdcAngleDroopActivePowerControl;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentCreationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -34,8 +35,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Seddik Yengui <seddik.yengui at rte-france.com>
  */
 class VscCreationTest extends AbstractNetworkModificationTest {
-    private static final String PROPERTY_NAME = "property-name";
-    private static final String PROPERTY_VALUE = "property-value";
 
     @Override
     protected Network createNetwork(UUID networkUuid) {
@@ -44,25 +43,7 @@ class VscCreationTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return VscCreationInfos.builder()
-                .stashed(false)
-                .equipmentId("vsc1")
-                .equipmentName("vsc1Name")
-                .nominalV(39.)
-                .r(4.)
-                .maxP(56.)
-                .p0(5F)
-                .operatorActivePowerLimitFromSide2ToSide1(5.6F)
-                .convertersMode(HvdcLine.ConvertersMode.SIDE_1_INVERTER_SIDE_2_RECTIFIER)
-                .activePowerSetpoint(5.)
-                .operatorActivePowerLimitFromSide1ToSide2(6.0F)
-                .operatorActivePowerLimitFromSide2ToSide1(8F)
-                .droop(1F)
-                .angleDroopActivePowerControl(true)
-                .converterStation1(buildConverterStationWithReactiveCapabilityCurve())
-                .converterStation2(buildConverterStationWithMinMaxReactiveLimits())
-                .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-                .build();
+        return EquipmentCreationInfosFactory.buildVscCreation();
     }
 
     private static ConverterStationCreationInfos buildConverterStationWithMinMaxReactiveLimits() {

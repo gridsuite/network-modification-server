@@ -19,17 +19,14 @@ import java.util.UUID;
  * @param modificationUuids modifications: only the shared modifications they and their content refer to are checked
  * @param sharedUuids shared modifications: checked themselves, along with the shared modifications their content refers to
  * @param tags the root network tags to check
- * @param usedTags tags already used by other root networks of the study: not used by the check itself, only left out
- *                 of the allowed tags reported in the error when the check fails, as they cannot be given again
  * @author Florent MILLOT <florent.millot at rte-france.com>
  */
 public record RootNetworkTagsCheckInfos(List<UUID> containerUuids, List<UUID> modificationUuids, List<UUID> sharedUuids,
-                                        List<String> tags, List<String> usedTags) {
+                                        List<String> tags) {
     public RootNetworkTagsCheckInfos {
         containerUuids = Objects.requireNonNullElse(containerUuids, List.of());
         modificationUuids = Objects.requireNonNullElse(modificationUuids, List.of());
         sharedUuids = Objects.requireNonNullElse(sharedUuids, List.of());
         tags = Objects.requireNonNullElse(tags, List.of());
-        usedTags = Objects.requireNonNullElse(usedTags, List.of());
     }
 }

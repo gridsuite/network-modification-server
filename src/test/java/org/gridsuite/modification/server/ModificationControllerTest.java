@@ -710,7 +710,7 @@ class ModificationControllerTest {
     @Test
     void testUpdateModificationActivation() {
         // create a composite modification and set all its metadata fields
-        UUID compositeUuid = modificationRepository.createCompositeModificationByCopying("", List.of(), List.of());
+        UUID compositeUuid = modificationRepository.createCompositeModificationByCopying("", List.of(), List.of(), null);
         assertEquals(true, modificationRepository.getModificationInfo(compositeUuid).getActivated());
 
         // update activation
