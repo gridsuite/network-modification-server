@@ -115,4 +115,18 @@ public class SupervisionController {
         lineTypesCatalogService.deleteLineTypesCatalog();
         return ResponseEntity.ok().build();
     }
+
+    @GetMapping(value = "/composite-sharing-links/groups", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Get the groups holding modification-references nested in composites")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The groups holding modification-references nested in composites")})
+    public ResponseEntity<List<UUID>> getGroupsWithReferencesInComposites() {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(supervisionService.getGroupsWithReferencesInComposites());
+    }
+
+    @PostMapping(value = "/composite-sharing-links/recreate", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Recreate the sharing links of the groups holding modification-references nested in composites")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The groups whose sharing links recreation was asked")})
+    public ResponseEntity<List<UUID>> recreateCompositeSharingLinks(@RequestHeader(NetworkModificationController.HEADER_USER_ID) String userId) {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(supervisionService.recreateCompositeSharingLinks(userId));
+    }
 }

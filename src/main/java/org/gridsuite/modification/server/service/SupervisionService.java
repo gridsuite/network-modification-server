@@ -1,5 +1,6 @@
 package org.gridsuite.modification.server.service;
 
+import com.google.common.collect.Lists;
 import lombok.Getter;
 import org.gridsuite.modification.server.dto.elasticsearch.ModificationApplicationInfos;
 import org.gridsuite.modification.server.elasticsearch.ESConfig;
@@ -22,6 +23,9 @@ public class SupervisionService {
     private final ModificationApplicationInfosRepository modificationApplicationInfosRepository;
     private final ModificationApplicationRepository modificationApplicationRepository;
     private final ElasticsearchOperations elasticsearchOperations;
+    private final NetworkModificationService networkModificationService;
+
+    private static final int SHARING_LINKS_GROUPS_BATCH_SIZE = 100;
 
     @Value(ESConfig.MODIFICATIONS_INDEX_NAME)
     @Getter
@@ -29,10 +33,32 @@ public class SupervisionService {
 
     public SupervisionService(ModificationApplicationInfosRepository modificationApplicationInfosRepository,
                               ModificationApplicationRepository modificationApplicationRepository,
-                              ElasticsearchOperations elasticsearchOperations) {
+                              ElasticsearchOperations elasticsearchOperations,
+                              NetworkModificationService networkModificationService) {
         this.modificationApplicationInfosRepository = modificationApplicationInfosRepository;
         this.modificationApplicationRepository = modificationApplicationRepository;
         this.elasticsearchOperations = elasticsearchOperations;
+        this.networkModificationService = networkModificationService;
+    }
+
+    /**
+     * @return the groups holding at least one modification-reference nested in a composite (at any depth): their sharing
+     * links were registered as STUDY_NODE_NETWORK_MODIFICATION and have to be recreated as STUDY_NODE ones
+     */
+    public List<UUID> getGroupsWithReferencesInComposites() {
+        return networkModificationService.getGroupsWithReferencesInComposites();
+    }
+
+    /**
+     * Asks the recreation of the sharing links of the groups holding modification-references nested in composites
+     * (RECREATE notifications, handled by study-server which registers them in directory-server)
+     * @return the groups whose sharing links recreation was asked
+     */
+    public List<UUID> recreateCompositeSharingLinks(String userId) {
+        List<UUID> groupUuids = getGroupsWithReferencesInComposites();
+        Lists.partition(groupUuids, SHARING_LINKS_GROUPS_BATCH_SIZE)
+            .forEach(batch -> networkModificationService.createSharingLinks(batch, true, userId));
+        return groupUuids;
     }
 
     @Transactional(readOnly = true)
