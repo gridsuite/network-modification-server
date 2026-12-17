@@ -63,6 +63,8 @@
         <filter.version>2.0.0</filter.version>
         <!-- FIXME remove this in the next powsybl release update -->
         <network-store.version>1.53.0</network-store.version>
+        <!-- FIXME remove this in the next gridsuite-dependencies update -->
+        <powsybl-ws-commons.version>1.42.0</powsybl-ws-commons.version>
     </properties>
 
     <build>
@@ -127,6 +129,12 @@
                 <groupId>org.gridsuite</groupId>
                 <artifactId>gridsuite-filter</artifactId>
                 <version>${filter.version}</version>
+            </dependency>
+            <!-- FIXME remove this in the next gridsuite-dependencies update -->
+            <dependency>
+                <groupId>com.powsybl</groupId>
+                <artifactId>powsybl-ws-commons</artifactId>
+                <version>${powsybl-ws-commons.version}</version>
             </dependency>
             <dependency><!-- To remove when integrate in next release of gridsuite-dependencies or powsybl-ws-dependencies -->
                 <groupId>com.squareup.okhttp3</groupId>
@@ -196,6 +204,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>
@@ -312,6 +324,13 @@
         <dependency>
             <groupId>org.wiremock</groupId>
             <artifactId>wiremock-jetty12</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.powsybl</groupId>
+            <artifactId>powsybl-ws-commons</artifactId>
+            <version>${powsybl-ws-commons.version}</version>
+            <type>test-jar</type>
             <scope>test</scope>
         </dependency>
     </dependencies>
