@@ -12,12 +12,14 @@ import org.gridsuite.filter.utils.EquipmentType;
 import org.gridsuite.modification.dto.byfilter.assignment.AssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.assignment.DoubleAssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.equipmentfield.BatteryField;
+import org.gridsuite.modification.modifications.utils.factories.ByAssignmentModificationInfosFactory;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.*;
 import static org.gridsuite.modification.server.utils.NetworkUtil.createBattery;
 
 /**
@@ -62,58 +64,26 @@ class BatteryModificationByAssignmentTest extends AbstractModificationByAssignme
 
     @Override
     protected List<AssignmentInfos<?>> getAssignmentInfos() {
-        DoubleAssignmentInfos assignmentInfos1 = DoubleAssignmentInfos.builder()
-                .filters(List.of(filter1, filter2))
-                .editedField(BatteryField.MAXIMUM_ACTIVE_POWER.name())
-                .value(80.)
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos2 = DoubleAssignmentInfos.builder()
-                .filters(List.of(filter3))
-                .editedField(BatteryField.MINIMUM_ACTIVE_POWER.name())
-                .value(30.)
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos3 = DoubleAssignmentInfos.builder()
-                .filters(List.of(filter5))
-                .editedField(BatteryField.ACTIVE_POWER_SET_POINT.name())
-                .value(75.)
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos4 = DoubleAssignmentInfos.builder()
-                .filters(List.of(filter4))
-                .editedField(BatteryField.REACTIVE_POWER_SET_POINT.name())
-                .value(2.)
-                .build();
-
-        DoubleAssignmentInfos assignmentInfos5 = DoubleAssignmentInfos.builder()
-                .filters(List.of(filter4))
-                .editedField(BatteryField.DROOP.name())
-                .value(2.)
-                .build();
-
-        List<AssignmentInfos<?>> infosList = super.getAssignmentInfos();
-        infosList.addAll(List.of(assignmentInfos1, assignmentInfos2, assignmentInfos3, assignmentInfos4, assignmentInfos5));
-
-        return infosList;
+        List<AssignmentInfos<?>> modification = ByAssignmentModificationInfosFactory.buildBatteryModificationByAssignmentInfos();
+        return modification.subList(0, 5);
     }
 
     @Override
     protected List<AssignmentInfos<?>> getUpdatedAssignmentInfos() {
         DoubleAssignmentInfos assignmentInfos1 = DoubleAssignmentInfos.builder()
-                .filters(List.of(filter1, filter2))
+                .filters(List.of(FILTER1, FILTER2))
                 .editedField(BatteryField.MAXIMUM_ACTIVE_POWER.name())
                 .value(200.)
                 .build();
 
         DoubleAssignmentInfos assignmentInfos2 = DoubleAssignmentInfos.builder()
-                .filters(List.of(filter3))
+                .filters(List.of(FILTER3))
                 .editedField(BatteryField.MINIMUM_ACTIVE_POWER.name())
                 .value(35.)
                 .build();
 
         DoubleAssignmentInfos assignmentInfos3 = DoubleAssignmentInfos.builder()
-                .filters(List.of(filter3))
+                .filters(List.of(FILTER3))
                 .editedField(BatteryField.ACTIVE_POWER_SET_POINT.name())
                 .value(10.)
                 .build();

@@ -9,6 +9,7 @@ package org.gridsuite.modification.server.modifications;
 import com.powsybl.iidm.network.Network;
 import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.error.NetworkModificationException;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentCreationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -223,37 +224,7 @@ class LineCreationInBusBreakerTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        // create new line in voltage levels with node/breaker topology
-        // between voltage level "v1" and busbar section "bus1" and
-        //         voltage level "v2" and busbar section "bus2"
-        return LineCreationInfos.builder()
-            .stashed(false)
-            .equipmentId("idLine1")
-            .equipmentName("nameLine1")
-            .r(100.0)
-            .x(100.0)
-            .g1(10.0)
-            .b1(10.0)
-            .g2(20.0)
-            .b2(20.0)
-            .voltageLevelId1("v1")
-            .busOrBusbarSectionId1("bus1")
-            .operationalLimitsGroups(
-                List.of(
-                    OperationalLimitsGroupInfos.builder().id("olg1").currentLimits(
-                        CurrentLimitsInfos.builder().permanentLimit(5.).temporaryLimits(Collections.emptyList()).build())
-                        .applicability(SIDE1).limitsProperties(Collections.emptyList()).build(),
-                    OperationalLimitsGroupInfos.builder().id("olg2").currentLimits(
-                            CurrentLimitsInfos.builder().permanentLimit(5.).temporaryLimits(Collections.emptyList()).build())
-                        .applicability(SIDE2).limitsProperties(Collections.emptyList()).build()
-                )
-            )
-            .voltageLevelId2("v2")
-            .busOrBusbarSectionId2("bus2")
-            .lineSegments(List.of(new LineSegmentInfos(UUID.randomUUID().toString(), 1.0, "1", "50", null),
-                new LineSegmentInfos(UUID.randomUUID().toString(), 1.0, "1", null, 0.95)))
-            .properties(List.of(FreePropertyInfos.builder().name(PROPERTY_NAME).value(PROPERTY_VALUE).build()))
-            .build();
+        return EquipmentCreationInfosFactory.buildLineCreationInBusBreaker();
     }
 
     @Override

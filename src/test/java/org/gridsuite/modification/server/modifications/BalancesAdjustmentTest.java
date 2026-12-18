@@ -12,6 +12,7 @@ import com.powsybl.iidm.network.Country;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.loadflow.LoadFlowParameters;
 import org.gridsuite.modification.dto.*;
+import org.gridsuite.modification.modifications.utils.factories.EquipmentModificatonInfosFactory;
 import org.gridsuite.modification.server.dto.NetworkModificationResult.ApplicationStatus;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
 import org.gridsuite.modification.server.service.LoadFlowService;
@@ -83,40 +84,10 @@ class BalancesAdjustmentTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        return BalancesAdjustmentModificationInfos.builder()
-                .areas(List.of(
-                        BalancesAdjustmentAreaInfos.builder()
-                                .name("FR")
-                                .countries(List.of(Country.FR))
-                                .netPosition(-45d)
-                                .shiftType(ShiftType.PROPORTIONAL)
-                                .shiftEquipmentType(ShiftEquipmentType.GENERATOR)
-                                .build(),
-                        BalancesAdjustmentAreaInfos.builder()
-                                .name("NE")
-                                .countries(List.of(Country.NE))
-                                .netPosition(-54d)
-                                .shiftType(ShiftType.BALANCED)
-                                .shiftEquipmentType(ShiftEquipmentType.GENERATOR)
-                                .build(),
-                        BalancesAdjustmentAreaInfos.builder()
-                                .name("GE")
-                                .countries(List.of(Country.GE))
-                                .netPosition(0d)
-                                .shiftType(ShiftType.PROPORTIONAL)
-                                .shiftEquipmentType(ShiftEquipmentType.LOAD)
-                                .build(),
-                        BalancesAdjustmentAreaInfos.builder()
-                                .name("AU")
-                                .countries(List.of(Country.AU))
-                                .netPosition(100d)
-                                .shiftType(ShiftType.BALANCED)
-                                .shiftEquipmentType(ShiftEquipmentType.LOAD)
-                                .build()
-                ))
-                .withLoadFlow(true)
-                .loadFlowParametersId(LOADFLOW_PARAMETERS_UUID)
-                .build();
+        BalancesAdjustmentModificationInfos modification = EquipmentModificatonInfosFactory.buildBalancesAdjustment();
+        modification.setWithLoadFlow(true);
+        modification.setLoadFlowParametersId(LOADFLOW_PARAMETERS_UUID);
+        return modification;
     }
 
     private ApplicationStatus createModification(ModificationInfos modification) throws Exception {

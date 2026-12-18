@@ -124,8 +124,8 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         // the request count must not depend on the number of composites and references to convert (no N+1 select):
         // the active modifications, the composites content, the shared composites and their content, the applicabilities
         // (the recursive CTE finding the nested composites starts with WITH, it is not counted as a select)
-        assertActiveModificationsSelectCount(1, 9);
-        assertActiveModificationsSelectCount(4, 21);
+        assertActiveModificationsSelectCount(1, 7);
+        assertActiveModificationsSelectCount(4, 13);
     }
 
     private void assertActiveModificationsSelectCount(int count, int expectedSelectCount) {
@@ -133,11 +133,11 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         List<ModificationEntity> modifications = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             CompositeModificationInfos nestedComposite = CompositeModificationInfos.builder().name("nested" + i)
-                .modificationsInfos(List.of(createGeneratorModification("generator" + i))).build();
+                .modificationsInfos(List.of(createSubstationModification("generator" + i))).build();
             modifications.add(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("composite" + i)
                 .modificationsInfos(List.of(nestedComposite)).stashed(false).build()));
             UUID sharedCompositeUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("shared" + i)
-                .modificationsInfos(List.of(createGeneratorModification("sharedGenerator" + i))).build())).getId();
+                .modificationsInfos(List.of(createSubstationModification("sharedGenerator" + i))).build())).getId();
             modifications.add(ModificationEntity.fromDTO(ModificationReferenceInfos.builder()
                 .referenceType(ModificationReferenceInfos.Type.COMPOSITE).referencedId(sharedCompositeUuid).stashed(false).build()));
         }
@@ -161,8 +161,8 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         // they are nested, not on how many they are. The active modifications, then for each of the three levels (the
         // group composites, the shared composites they reference, the shared composites those reference) the content
         // of the composites and, but for the last one, the shared composites of the next level, and the applicabilities
-        assertNestedReferencesSelectCount(1, 9);
-        assertNestedReferencesSelectCount(4, 15);
+        assertNestedReferencesSelectCount(1, 8);
+        assertNestedReferencesSelectCount(4, 11);
     }
 
     private void assertNestedReferencesSelectCount(int count, int expectedSelectCount) {
@@ -171,7 +171,7 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         List<UUID> innerSharedUuids = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             UUID innerSharedUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("inner shared" + i)
-                .modificationsInfos(List.of(createGeneratorModification("innerGenerator" + i))).build())).getId();
+                .modificationsInfos(List.of(createSubstationModification("innerGenerator" + i))).build())).getId();
             UUID outerSharedUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("outer shared" + i)
                 .modificationsInfos(List.of(referenceTo(innerSharedUuid, ModificationReferenceInfos.Type.COMPOSITE))).build())).getId();
             modifications.add(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("composite" + i)
@@ -210,15 +210,15 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         // CREATE ENTITIES
         for (int i = 0; i < count; i++) {
             CompositeModificationInfos nestedComposite = CompositeModificationInfos.builder().name("nested" + i)
-                .modificationsInfos(List.of(createGeneratorModification("generator" + i, false))).stashed(false).build();
+                .modificationsInfos(List.of(createSubstationModification("substation" + i, false))).stashed(false).build();
             modifications.add(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("composite" + i)
-                .modificationsInfos(List.of(nestedComposite, createGeneratorModification("stashedGenerator" + i, true)))
+                .modificationsInfos(List.of(nestedComposite, createSubstationModification("stashedSubstation" + i, true)))
                 .stashed(false).build()));
             UUID sharedCompositeUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("shared" + i)
-                .modificationsInfos(List.of(createGeneratorModification("sharedGenerator" + i, false))).stashed(false).build())).getId();
+                .modificationsInfos(List.of(createSubstationModification("sharedSubstation" + i, false))).stashed(false).build())).getId();
             modifications.add(ModificationEntity.fromDTO(referenceTo(sharedCompositeUuid, ModificationReferenceInfos.Type.COMPOSITE)));
             UUID sharedModificationUuid = modificationRepository.save(ModificationEntity.fromDTO(
-                createGeneratorModification("sharedAloneGenerator" + i, false))).getId();
+                createSubstationModification("sharedAloneSubstation" + i, false))).getId();
             modifications.add(ModificationEntity.fromDTO(referenceTo(sharedModificationUuid, ModificationReferenceInfos.Type.ELEMENTARY)));
             sharedCompositeUuids.add(sharedCompositeUuid);
             sharedModificationUuids.add(sharedModificationUuid);
@@ -249,7 +249,7 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
             assertEquals(2, composite.getSublevelCount());
             CompositeModificationInfos nestedComposite = (CompositeModificationInfos) composite.getModificationsInfos().getFirst();
             assertEquals(1, nestedComposite.getSublevelCount());
-            assertEquals(ModificationType.GENERATOR_MODIFICATION, nestedComposite.getModificationsInfos().getFirst().getType());
+            assertEquals(ModificationType.SUBSTATION_CREATION, nestedComposite.getModificationsInfos().getFirst().getType());
             assertEquals(Map.of(), composite.getApplicabilityByRootNetworkTag());
             assertEquals(Map.of(rootNetworkTag, false), nestedComposite.getModificationsInfos().getFirst().getApplicabilityByRootNetworkTag());
 
@@ -268,7 +268,7 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
 
             ModificationReferenceInfos modificationReference = (ModificationReferenceInfos) modificationsMetadata.get(3 * i + 2);
             assertEquals(sharedModificationUuids.get(i), modificationReference.getReferencedInfos().getUuid());
-            assertEquals(ModificationType.GENERATOR_MODIFICATION, modificationReference.getReferencedInfos().getType());
+            assertEquals(ModificationType.SUBSTATION_CREATION, modificationReference.getReferencedInfos().getType());
             assertEquals(0, modificationReference.getSublevelCount());
             assertEquals(Map.of(rootNetworkTag, false), modificationReference.getApplicabilityByRootNetworkTag());
             assertEquals(Map.of(rootNetworkTag, false), modificationReference.getReferencedInfos().getApplicabilityByRootNetworkTag());
@@ -279,14 +279,13 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         return ModificationReferenceInfos.builder().referenceType(type).referencedId(sharedUuid).stashed(false).build();
     }
 
-    private GeneratorModificationInfos createGeneratorModification(String equipmentId) {
-        return createGeneratorModification(equipmentId, false);
+    private SubstationCreationInfos createSubstationModification(String equipmentId) {
+        return createSubstationModification(equipmentId, false);
     }
 
-    private GeneratorModificationInfos createGeneratorModification(String equipmentId, boolean stashed) {
-        return GeneratorModificationInfos.builder()
+    private SubstationCreationInfos createSubstationModification(String equipmentId, boolean stashed) {
+        return SubstationCreationInfos.builder()
             .equipmentId(equipmentId)
-            .maxP(new AttributeModification<>(500., OperationType.SET))
             .stashed(stashed)
             .build();
     }
