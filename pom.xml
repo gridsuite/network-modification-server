@@ -58,7 +58,7 @@
         <sonar.organization>gridsuite</sonar.organization>
         <sonar.projectKey>org.gridsuite:network-modification-server</sonar.projectKey>
         <!-- FIXME remove this in the next gridsuite-dependencies update -->
-        <network-modification.version>2.13.0</network-modification.version>
+        <network-modification.version>2.14.0</network-modification.version>
         <!-- FIXME remove this in the next gridsuite-dependencies update -->
         <filter.version>2.0.0</filter.version>
         <!-- FIXME remove this in the next powsybl release update -->
@@ -202,10 +202,6 @@
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.apache.groovy</groupId>
-            <artifactId>groovy</artifactId>
-        </dependency>
-        <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-stream</artifactId>
         </dependency>
@@ -288,13 +284,6 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>org.gridsuite</groupId>
-            <artifactId>gridsuite-network-modification</artifactId>
-            <version>${network-modification.version}</version>
-            <type>test-jar</type>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>elasticsearch</artifactId>
             <scope>test</scope>
@@ -302,6 +291,13 @@
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>mockwebserver3-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.gridsuite</groupId>
+            <artifactId>gridsuite-network-modification</artifactId>
+            <version>${network-modification.version}</version>
+            <type>test-jar</type>
             <scope>test</scope>
         </dependency>
         <dependency>
