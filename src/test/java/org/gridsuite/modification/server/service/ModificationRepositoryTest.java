@@ -15,11 +15,7 @@ import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.error.NetworkModificationException;
 import org.gridsuite.modification.modifications.AbstractModification;
-import org.gridsuite.modification.server.dto.CompositeInfos;
-import org.gridsuite.modification.server.dto.ModificationApplicability;
-import org.gridsuite.modification.server.dto.ModificationContainerInfos;
-import org.gridsuite.modification.server.dto.ModificationReferenceData;
-import org.gridsuite.modification.server.dto.StashedFilter;
+import org.gridsuite.modification.server.dto.*;
 import org.gridsuite.modification.server.entities.ModificationContainerType;
 import org.gridsuite.modification.server.entities.ModificationEntity;
 import org.gridsuite.modification.server.entities.ModificationGroupEntity;
@@ -113,10 +109,6 @@ class ModificationRepositoryTest {
 
     private VoltageLevelCreationInfos getVoltageLevelCreationModification(UUID modificationUuid) {
         return (VoltageLevelCreationInfos) networkModificationRepository.getModificationInfo(modificationUuid);
-    }
-
-    private GroovyScriptInfos getGroovyScript(UUID modificationUuid) {
-        return (GroovyScriptInfos) networkModificationRepository.getModificationInfo(modificationUuid);
     }
 
     private ShuntCompensatorCreationInfos getShuntCompensatorCreationModification(UUID modificationUuid) {
@@ -559,13 +551,13 @@ class ModificationRepositoryTest {
                 .stashed(false)
                 .build();
         // and 5 script modifications
-        var groovyScriptEntity1 = GroovyScriptInfos.builder().script("script1").build();
-        var groovyScriptEntity2 = GroovyScriptInfos.builder().script("script2").build();
-        var groovyScriptEntity3 = GroovyScriptInfos.builder().script("script3").build();
-        var groovyScriptEntity4 = GroovyScriptInfos.builder().script("script4").build();
-        var groovyScriptEntity5 = GroovyScriptInfos.builder().script("script5").build();
+        var modificationEntity1 = OperatingStatusModificationInfos.builder().equipmentId("idLine1").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build();
+        var modificationEntity2 = OperatingStatusModificationInfos.builder().equipmentId("idLine2").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build();
+        var modificationEntity3 = OperatingStatusModificationInfos.builder().equipmentId("idLine3").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build();
+        var modificationEntity4 = OperatingStatusModificationInfos.builder().equipmentId("idLine4").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build();
+        var modificationEntity5 = OperatingStatusModificationInfos.builder().equipmentId("idLine5").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build();
 
-        List<ModificationInfos> modifications = List.of(groovyScriptEntity1, groovyScriptEntity2, groovyScriptEntity3, groovyScriptEntity4, groovyScriptEntity5, tabularModificationEntity);
+        List<ModificationInfos> modifications = List.of(modificationEntity1, modificationEntity2, modificationEntity3, modificationEntity4, modificationEntity5, tabularModificationEntity);
         networkModificationRepository.saveModificationInfos(TEST_GROUP_ID, modifications, List.of());
         assertRequestsCount(3, 8, 0, 0);
 
@@ -602,26 +594,26 @@ class ModificationRepositoryTest {
 
     @Test
     void testMoveModificationsBetweenTwoGroups() {
-        var groovyScriptEntity1 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script1").build());
-        var groovyScriptEntity2 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script2").build());
-        var groovyScriptEntity3 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script3").build());
-        var groovyScriptEntity4 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script4").build());
-        var groovyScriptEntity5 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script5").build());
-        var groovyScriptEntity6 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script6").build());
+        var modificationEntity1 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine1").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity2 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine2").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity3 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine3").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity4 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine4").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity5 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine5").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity6 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine6").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
 
-        networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(groovyScriptEntity1, groovyScriptEntity2,
-                groovyScriptEntity3, groovyScriptEntity4));
+        networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(modificationEntity1, modificationEntity2,
+                modificationEntity3, modificationEntity4));
         assertRequestsCount(2, 3, 0, 0);
 
         SQLStatementCountValidator.reset();
-        networkModificationRepository.saveModifications(TEST_GROUP_ID_2, List.of(groovyScriptEntity5, groovyScriptEntity6));
+        networkModificationRepository.saveModifications(TEST_GROUP_ID_2, List.of(modificationEntity5, modificationEntity6));
         assertRequestsCount(2, 3, 0, 0);
 
         var modificationOriginal1 = networkModificationRepository.getModifications(TEST_GROUP_ID, true);
         var modificationOriginal2 = networkModificationRepository.getModifications(TEST_GROUP_ID_2, true);
 
         SQLStatementCountValidator.reset();
-        List<UUID> uuidsToMove = List.of(groovyScriptEntity2.getId(), groovyScriptEntity3.getId());
+        List<UUID> uuidsToMove = List.of(modificationEntity2.getId(), modificationEntity3.getId());
 
         List<ModificationInfos> movedModifications = networkModificationRepository.moveModifications(
             new ModificationContainerInfos(TEST_GROUP_ID, ModificationContainerType.GROUP),
@@ -661,30 +653,30 @@ class ModificationRepositoryTest {
 
     @Test
     void testMoveModificationsBetweenTwoGroupsWithReferenceNode() {
-        var groovyScriptEntity1 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script1").build());
-        var groovyScriptEntity2 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script2").build());
-        var groovyScriptEntity3 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script3").build());
-        var groovyScriptEntity4 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script4").build());
-        var groovyScriptEntity5 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script5").build());
-        var groovyScriptEntity6 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script6").build());
+        var modificationEntity1 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine1").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity2 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine2").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity3 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine3").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity4 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine4").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity5 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine5").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity6 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine6").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
 
-        networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(groovyScriptEntity1, groovyScriptEntity2,
-                groovyScriptEntity3, groovyScriptEntity4));
+        networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(modificationEntity1, modificationEntity2,
+                modificationEntity3, modificationEntity4));
         assertRequestsCount(2, 3, 0, 0);
 
         SQLStatementCountValidator.reset();
-        networkModificationRepository.saveModifications(TEST_GROUP_ID_2, List.of(groovyScriptEntity5, groovyScriptEntity6));
+        networkModificationRepository.saveModifications(TEST_GROUP_ID_2, List.of(modificationEntity5, modificationEntity6));
         assertRequestsCount(2, 3, 0, 0);
 
         var modificationOriginal1 = networkModificationRepository.getModifications(TEST_GROUP_ID, true);
         var modificationOriginal2 = networkModificationRepository.getModifications(TEST_GROUP_ID_2, true);
 
         SQLStatementCountValidator.reset();
-        List<UUID> uuidsToMove = List.of(groovyScriptEntity2.getId(), groovyScriptEntity3.getId());
+        List<UUID> uuidsToMove = List.of(modificationEntity2.getId(), modificationEntity3.getId());
         List<ModificationInfos> movedModifications = networkModificationRepository.moveModifications(
             new ModificationContainerInfos(TEST_GROUP_ID, ModificationContainerType.GROUP),
             new ModificationContainerInfos(TEST_GROUP_ID_2, ModificationContainerType.GROUP),
-            uuidsToMove, groovyScriptEntity6.getId());
+            uuidsToMove, modificationEntity6.getId());
         assertEquals(uuidsToMove.size(), movedModifications.size());
         assertRequestsCount(6, 0, 1, 0);
 
@@ -700,22 +692,22 @@ class ModificationRepositoryTest {
 
     @Test
     void testMoveModificationsBetweenMoreThanTwoGroups() {
-        var groovyScriptEntity1 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script1").build());
-        var groovyScriptEntity2 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script2").build());
-        var groovyScriptEntity3 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script3").build());
-        var groovyScriptEntity4 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script4").build());
-        var groovyScriptEntity5 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script5").build());
-        var groovyScriptEntity6 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script6").build());
+        var modificationEntity1 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine1").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity2 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine2").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity3 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine3").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity4 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine4").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity5 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine5").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        var modificationEntity6 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine6").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
 
-        networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(groovyScriptEntity1, groovyScriptEntity2));
+        networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(modificationEntity1, modificationEntity2));
         assertRequestsCount(2, 3, 0, 0);
 
         SQLStatementCountValidator.reset();
-        networkModificationRepository.saveModifications(TEST_GROUP_ID_2, List.of(groovyScriptEntity3, groovyScriptEntity4));
+        networkModificationRepository.saveModifications(TEST_GROUP_ID_2, List.of(modificationEntity3, modificationEntity4));
         assertRequestsCount(2, 3, 0, 0);
 
         SQLStatementCountValidator.reset();
-        networkModificationRepository.saveModifications(TEST_GROUP_ID_3, List.of(groovyScriptEntity5, groovyScriptEntity6));
+        networkModificationRepository.saveModifications(TEST_GROUP_ID_3, List.of(modificationEntity5, modificationEntity6));
         assertRequestsCount(2, 3, 0, 0);
 
         var modificationOriginal1 = networkModificationRepository.getModifications(TEST_GROUP_ID, true);
@@ -724,7 +716,7 @@ class ModificationRepositoryTest {
 
         // moving modifications with a good and a bad modification should work (the bad one will be ignored)
         SQLStatementCountValidator.reset();
-        List<UUID> modificationsToMoveUuid = List.of(groovyScriptEntity1.getId(), UUID.randomUUID());
+        List<UUID> modificationsToMoveUuid = List.of(modificationEntity1.getId(), UUID.randomUUID());
         List<ModificationInfos> movedModifications = networkModificationRepository.moveModifications(
                 new ModificationContainerInfos(TEST_GROUP_ID, ModificationContainerType.GROUP),
                 new ModificationContainerInfos(TEST_GROUP_ID_3, ModificationContainerType.GROUP),
@@ -732,9 +724,9 @@ class ModificationRepositoryTest {
         assertRequestsCount(6, 0, 1, 0);
         // only the valid modification is moved
         assertEquals(1, movedModifications.size());
-        assertEquals(groovyScriptEntity1.getId(), movedModifications.get(0).getUuid());
+        assertEquals(modificationEntity1.getId(), movedModifications.get(0).getUuid());
 
-        // try to move again: empty result cause groovyScriptEntity1 has been moved
+        // try to move again: empty result cause modificationEntity1 has been moved
         SQLStatementCountValidator.reset();
         List<ModificationInfos> movedModifications2 = networkModificationRepository.moveModifications(
                 new ModificationContainerInfos(TEST_GROUP_ID, ModificationContainerType.GROUP),
@@ -747,8 +739,8 @@ class ModificationRepositoryTest {
         SQLStatementCountValidator.reset();
         ModificationContainerInfos source = new ModificationContainerInfos(TEST_GROUP_ID, ModificationContainerType.GROUP);
         ModificationContainerInfos target = new ModificationContainerInfos(TEST_GROUP_ID_2, ModificationContainerType.GROUP);
-        List<UUID> modificationsToMoveUuid2 = List.of(groovyScriptEntity2.getId());
-        UUID referenceNodeUuid = groovyScriptEntity2.getId();
+        List<UUID> modificationsToMoveUuid2 = List.of(modificationEntity2.getId());
+        UUID referenceNodeUuid = modificationEntity2.getId();
         assertThrows(NetworkModificationServerException.class, () -> networkModificationRepository.moveModifications(
                 source, target,
                 modificationsToMoveUuid2, referenceNodeUuid),
@@ -769,43 +761,6 @@ class ModificationRepositoryTest {
 
     private static List<UUID> getIds(List<ModificationInfos> expected) {
         return expected.stream().map(ModificationInfos::getUuid).collect(Collectors.toList());
-    }
-
-    @Test
-    void testGroovyScript() {
-        var groovyScriptEntity1 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script1").build());
-        var groovyScriptEntity2 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script2").build());
-        var groovyScriptEntity3 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("script3").build());
-
-        networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(groovyScriptEntity1, groovyScriptEntity2, groovyScriptEntity3));
-        assertRequestsCount(2, 3, 0, 0);
-
-        List<ModificationInfos> modificationInfos = networkModificationRepository.getModifications(TEST_GROUP_ID, false);
-        assertEquals(3, modificationInfos.size());
-
-        assertThat(getGroovyScript(modificationInfos.get(0).getUuid()))
-            .recursivelyEquals(groovyScriptEntity1.toModificationInfos());
-        assertThat(getGroovyScript(modificationInfos.get(1).getUuid()))
-            .recursivelyEquals(groovyScriptEntity2.toModificationInfos());
-        assertThat(getGroovyScript(modificationInfos.get(2).getUuid()))
-            .recursivelyEquals(groovyScriptEntity3.toModificationInfos());
-
-        assertEquals(3, networkModificationRepository.getModifications(TEST_GROUP_ID, false).size());
-        assertEquals(List.of(TEST_GROUP_ID), this.networkModificationRepository.getModificationGroupsUuids());
-
-        SQLStatementCountValidator.reset();
-        networkModificationRepository.deleteModifications(List.of(groovyScriptEntity2.getId(), groovyScriptEntity3.getId()));
-        assertRequestsCount(3, 0, 0, 2);
-
-        SQLStatementCountValidator.reset();
-        assertEquals(1, networkModificationRepository.getModifications(TEST_GROUP_ID, false).size());
-        assertRequestsCount(3, 0, 0, 0);
-
-        SQLStatementCountValidator.reset();
-        networkModificationRepository.deleteModificationGroups(List.of(TEST_GROUP_ID));
-        assertRequestsCount(5, 0, 0, 3);
-
-        assertTrue(networkModificationRepository.getModifications(TEST_GROUP_ID, false).isEmpty());
     }
 
     @Test
@@ -930,15 +885,15 @@ class ModificationRepositoryTest {
         assertEquals(5, modificationInfos.size());
 
         assertThat(modificationInfos.get(0))
-            .recursivelyEquals((OperatingStatusModificationInfos) entities.get(0).toModificationInfos());
+            .recursivelyEquals(entities.get(0).toModificationInfos());
         assertThat(modificationInfos.get(1))
-            .recursivelyEquals((OperatingStatusModificationInfos) entities.get(1).toModificationInfos());
+            .recursivelyEquals(entities.get(1).toModificationInfos());
         assertThat(modificationInfos.get(2))
-            .recursivelyEquals((OperatingStatusModificationInfos) entities.get(2).toModificationInfos());
+            .recursivelyEquals(entities.get(2).toModificationInfos());
         assertThat(modificationInfos.get(3))
-            .recursivelyEquals((OperatingStatusModificationInfos) entities.get(3).toModificationInfos());
+            .recursivelyEquals(entities.get(3).toModificationInfos());
         assertThat(modificationInfos.get(4))
-            .recursivelyEquals((OperatingStatusModificationInfos) entities.get(4).toModificationInfos());
+            .recursivelyEquals(entities.get(4).toModificationInfos());
 
         SQLStatementCountValidator.reset();
         networkModificationRepository.deleteModificationGroups(List.of(TEST_GROUP_ID));
@@ -1112,14 +1067,14 @@ class ModificationRepositoryTest {
     @Test
     void testDeleteStashedModificationList() {
         //create a modification and add it to the repository
-        var groovyScriptEntity1 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().stashed(true).script("script1").build());
-        networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(groovyScriptEntity1));
+        var modificationEntity1 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine1").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(modificationEntity1));
         //check the modification is in the repository
         List<ModificationInfos> modificationInfos = networkModificationRepository.getModifications(TEST_GROUP_ID, false);
         assertEquals(1, modificationInfos.size());
 
         //delete the modification
-        networkModificationRepository.deleteModifications(List.of(groovyScriptEntity1.getId()));
+        networkModificationRepository.deleteModifications(List.of(modificationEntity1.getId()));
         //check the modification is not in the repository
         modificationInfos = networkModificationRepository.getModifications(TEST_GROUP_ID, false);
         assertEquals(0, modificationInfos.size());
@@ -1128,14 +1083,14 @@ class ModificationRepositoryTest {
     @Test
     void testDeleteNonStashedModificationList() {
         //create a modification and add it to the repository
-        var groovyScriptEntity1 = ModificationEntity.fromDTO(GroovyScriptInfos.builder().stashed(false).script("script1").build());
-        networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(groovyScriptEntity1));
+        var modificationEntity1 = ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("idLine1").action(OperatingStatusModificationInfos.ActionType.LOCKOUT).build());
+        networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(modificationEntity1));
         //check the modification is in the repository
         List<ModificationInfos> modificationInfos = networkModificationRepository.getModifications(TEST_GROUP_ID, false);
         assertEquals(1, modificationInfos.size());
 
         //delete the modification
-        networkModificationRepository.deleteModifications(List.of(groovyScriptEntity1.getId()));
+        networkModificationRepository.deleteModifications(List.of(modificationEntity1.getId()));
         //check the modification is not in the repository
         modificationInfos = networkModificationRepository.getModifications(TEST_GROUP_ID, false);
         assertEquals(0, modificationInfos.size());
