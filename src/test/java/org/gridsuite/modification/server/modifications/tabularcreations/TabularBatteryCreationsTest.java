@@ -34,7 +34,17 @@ class TabularBatteryCreationsTest extends AbstractNetworkModificationTest {
     protected ModificationInfos buildModification() {
         TabularCreationInfos modification = TabularModificationInfosFactory.buildTabularBatteryCreations();
         modification.getModifications().forEach(subModification -> subModification.setActivated(true));
-        modification.getModifications().forEach(creation -> ((BatteryCreationInfos) creation).setReactiveCapabilityCurvePoints(null));
+        modification.getModifications().forEach(creation -> {
+            BatteryCreationInfos batteryCreation = (BatteryCreationInfos) creation;
+            batteryCreation.setReactiveCapabilityCurve(false);
+            batteryCreation.setReactiveCapabilityCurvePoints(null);
+            if (batteryCreation.getMinQ() == null) {
+                batteryCreation.setMinQ(-1000.0);
+            }
+            if (batteryCreation.getMaxQ() == null) {
+                batteryCreation.setMaxQ(1000.0);
+            }
+        });
         return modification;
     }
 

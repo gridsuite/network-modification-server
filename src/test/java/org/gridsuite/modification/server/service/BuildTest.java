@@ -49,8 +49,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.cloud.stream.binder.test.OutputDestination;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -583,7 +583,10 @@ class BuildTest {
         tapChangerStepCreationEmbeddables.add(new TapChangerStepCreationEmbeddable(TapChangerType.RATIO, 8, 1, 0, 0, 0, 0, null));
 
         entities2.add(ModificationEntity.fromDTO(EquipmentDeletionInfos.builder().equipmentId("v2shunt").equipmentType(IdentifiableType.SHUNT_COMPENSATOR).build()));
-        entities2.add(ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("network.getGenerator('idGenerator').targetP=55\n").build()));
+        entities2.add(ModificationEntity.fromDTO(GeneratorModificationInfos.builder()
+                .equipmentId("idGenerator")
+                .targetP(new AttributeModification<>(55., OperationType.SET))
+                .build()));
         entities2.add(ModificationEntity.fromDTO(OperatingStatusModificationInfos.builder().equipmentId("line2").action(OperatingStatusModificationInfos.ActionType.TRIP).build()));
         entities2.add(ModificationEntity.fromDTO(VoltageLevelCreationInfos.builder()
                 .equipmentId("vl9")
