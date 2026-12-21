@@ -68,6 +68,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpServerErrorException;
 
 import java.time.Instant;
@@ -1426,6 +1427,130 @@ class ModificationControllerTest {
             .andExpect(result -> assertEquals(MODIFICATION_CONTAINER_NOT_FOUND,
                 ((NetworkModificationServerException) result.getResolvedException()).getBusinessErrorCode()));
         assertFalse(networkModificationService.getModificationGroups().contains(targetOfUnexistingGroupUuid));
+    }
+
+    private static LoadCreationInfos buildLoadCreation(String equipmentId) {
+        return LoadCreationInfos.builder()
+                .equipmentId(equipmentId)
+                .equipmentName("name" + equipmentId)
+                .voltageLevelId("v2")
+                .busOrBusbarSectionId("1B")
+                .loadType(LoadType.AUXILIARY)
+                .p0(100.0)
+                .q0(60.0)
+                .connectionDirection(ConnectablePosition.Direction.BOTTOM)
+                .connectionName("bottom")
+                .build();
+    }
+
+    private ResultActions postGroupsDuplication(Map<UUID, UUID> targetGroupUuidBySourceGroupUuid) throws Exception {
+        return mockMvc.perform(post("/v1/groups/duplication")
+                .content(mapper.writeValueAsString(targetGroupUuidBySourceGroupUuid))
+                .contentType(MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void testGroupsDuplication() throws Exception {
+        List<ModificationInfos> group1Modifications = modificationRepository.saveModificationInfos(TEST_GROUP_ID,
+                List.of(buildLoadCreation("load1"), buildLoadCreation("load2")), List.of(ROOT_NETWORK_TAG));
+        modificationRepository.saveModificationInfos(TEST_GROUP2_ID, List.of(buildLoadCreation("load3")), List.of(ROOT_NETWORK_TAG));
+        // an empty group
+        modificationRepository.saveModificationInfos(TEST_GROUP3_ID, List.of(), List.of(ROOT_NETWORK_TAG));
+        // the stashed modifications are not copied
+        mockMvc.perform(put(URI_NETWORK_MODIF_BASE)
+                        .queryParam("groupUuid", TEST_GROUP_ID.toString())
+                        .queryParam("uuids", group1Modifications.getFirst().getUuid().toString())
+                        .queryParam("stashed", "true")
+                        .header(HEADER_USER_ID, TEST_USER_ID))
+                .andExpect(status().isOk());
+
+        UUID target1 = UUID.randomUUID();
+        UUID target2 = UUID.randomUUID();
+        UUID target3 = UUID.randomUUID();
+        postGroupsDuplication(Map.of(TEST_GROUP_ID, target1, TEST_GROUP2_ID, target2, TEST_GROUP3_ID, target3))
+                .andExpect(status().isOk());
+
+        // deep copies: new modifications with the same content
+        List<ModificationInfos> copies1 = modificationRepository.getModifications(target1, false, StashedFilter.ALL);
+        assertEquals(1, copies1.size());
+        assertEquals("load2", ((LoadCreationInfos) copies1.getFirst()).getEquipmentId());
+        assertNotEquals(group1Modifications.get(1).getUuid(), copies1.getFirst().getUuid());
+        List<ModificationInfos> copies2 = modificationRepository.getModifications(target2, false, StashedFilter.ALL);
+        assertEquals(1, copies2.size());
+        assertEquals("load3", ((LoadCreationInfos) copies2.getFirst()).getEquipmentId());
+        // the target of an empty group is created, empty
+        assertTrue(networkModificationService.getModificationGroups().contains(target3));
+        testNetworkModificationsCount(target3, 0);
+        // the source groups are left untouched
+        assertEquals(2, modificationRepository.getModifications(TEST_GROUP_ID, true, StashedFilter.ALL).size());
+        testNetworkModificationsCount(TEST_GROUP2_ID, 1);
+
+        // the copies are independent from their source
+        mockMvc.perform(delete("/v1/groups/{groupUuid}", TEST_GROUP2_ID).header(HEADER_USER_ID, TEST_USER_ID))
+                .andExpect(status().isOk());
+        assertEquals("load3", ((LoadCreationInfos) modificationRepository.getModifications(target2, false, StashedFilter.ALL).getFirst()).getEquipmentId());
+    }
+
+    @Test
+    void testGroupsDuplicationWithUnknownSourceGroup() throws Exception {
+        modificationRepository.saveModificationInfos(TEST_GROUP_ID, List.of(buildLoadCreation("load1")), List.of(ROOT_NETWORK_TAG));
+        UUID unknownGroup = UUID.randomUUID();
+        UUID target1 = UUID.randomUUID();
+        UUID target2 = UUID.randomUUID();
+
+        postGroupsDuplication(Map.of(TEST_GROUP_ID, target1, unknownGroup, target2))
+                .andExpect(status().isNotFound())
+                .andExpect(result -> assertEquals(MODIFICATION_GROUPS_NOT_FOUND,
+                        ((NetworkModificationServerException) result.getResolvedException()).getBusinessErrorCode()))
+                .andExpect(result -> assertTrue(result.getResolvedException().getMessage().contains(unknownGroup.toString())));
+
+        // nothing is duplicated
+        List<UUID> groups = networkModificationService.getModificationGroups();
+        assertFalse(groups.contains(target1));
+        assertFalse(groups.contains(target2));
+    }
+
+    @Test
+    void testGroupsDuplicationWithExistingTargetGroup() throws Exception {
+        modificationRepository.saveModificationInfos(TEST_GROUP_ID, List.of(buildLoadCreation("load1")), List.of(ROOT_NETWORK_TAG));
+        modificationRepository.saveModificationInfos(TEST_GROUP2_ID, List.of(buildLoadCreation("load2")), List.of(ROOT_NETWORK_TAG));
+        UUID target1 = UUID.randomUUID();
+
+        postGroupsDuplication(Map.of(TEST_GROUP_ID, target1, TEST_GROUP2_ID, TEST_GROUP_ID))
+                .andExpect(status().isConflict())
+                .andExpect(result -> assertEquals(MODIFICATION_GROUPS_ALREADY_EXIST,
+                        ((NetworkModificationServerException) result.getResolvedException()).getBusinessErrorCode()));
+
+        // nothing is duplicated, neither in the new target group nor in the existing one
+        assertFalse(networkModificationService.getModificationGroups().contains(target1));
+        testNetworkModificationsCount(TEST_GROUP_ID, 1);
+
+        // a group can not be duplicated into itself
+        postGroupsDuplication(Map.of(TEST_GROUP_ID, TEST_GROUP_ID))
+                .andExpect(status().isConflict());
+        testNetworkModificationsCount(TEST_GROUP_ID, 1);
+    }
+
+    @Test
+    void testGroupsDuplicationWithSharedTargetGroup() throws Exception {
+        modificationRepository.saveModificationInfos(TEST_GROUP_ID, List.of(buildLoadCreation("load1")), List.of(ROOT_NETWORK_TAG));
+        modificationRepository.saveModificationInfos(TEST_GROUP2_ID, List.of(buildLoadCreation("load2")), List.of(ROOT_NETWORK_TAG));
+        UUID target = UUID.randomUUID();
+
+        postGroupsDuplication(Map.of(TEST_GROUP_ID, target, TEST_GROUP2_ID, target))
+                .andExpect(status().isBadRequest())
+                .andExpect(result -> assertEquals(MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR,
+                        ((NetworkModificationServerException) result.getResolvedException()).getBusinessErrorCode()));
+        assertFalse(networkModificationService.getModificationGroups().contains(target));
+
+        // a missing target group
+        Map<UUID, UUID> withMissingTarget = new HashMap<>();
+        withMissingTarget.put(TEST_GROUP_ID, null);
+        postGroupsDuplication(withMissingTarget)
+                .andExpect(status().isBadRequest());
+
+        // nothing to duplicate
+        postGroupsDuplication(Map.of()).andExpect(status().isOk());
     }
 
     @Test
