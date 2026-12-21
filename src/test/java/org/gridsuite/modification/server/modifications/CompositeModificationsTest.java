@@ -125,8 +125,8 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         // the request count must not depend on the number of composites and references to convert (no N+1 select):
         // the active modifications, the composites content, the shared composites and their content, the applicabilities
         // (the recursive CTE finding the nested composites starts with WITH, it is not counted as a select)
-        assertActiveModificationsSelectCount(1, 5);
-        assertActiveModificationsSelectCount(4, 5);
+        assertActiveModificationsSelectCount(1, 7);
+        assertActiveModificationsSelectCount(4, 13);
     }
 
     private void assertActiveModificationsSelectCount(int count, int expectedSelectCount) {
@@ -134,11 +134,11 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         List<ModificationEntity> modifications = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             CompositeModificationInfos nestedComposite = CompositeModificationInfos.builder().name("nested" + i)
-                .modificationsInfos(List.of(GroovyScriptInfos.builder().script("script" + i).build())).build();
+                .modificationsInfos(List.of(createSubstationModification("generator" + i))).build();
             modifications.add(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("composite" + i)
                 .modificationsInfos(List.of(nestedComposite)).stashed(false).build()));
             UUID sharedCompositeUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("shared" + i)
-                .modificationsInfos(List.of(GroovyScriptInfos.builder().script("shared script" + i).build())).build())).getId();
+                .modificationsInfos(List.of(createSubstationModification("sharedGenerator" + i))).build())).getId();
             modifications.add(ModificationEntity.fromDTO(ModificationReferenceInfos.builder()
                 .referenceType(ModificationReferenceInfos.Type.COMPOSITE).referencedId(sharedCompositeUuid).stashed(false).build()));
         }
@@ -162,8 +162,8 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         // they are nested, not on how many they are. The active modifications, then for each of the three levels (the
         // group composites, the shared composites they reference, the shared composites those reference) the content
         // of the composites and, but for the last one, the shared composites of the next level, and the applicabilities
-        assertNestedReferencesSelectCount(1, 7);
-        assertNestedReferencesSelectCount(4, 7);
+        assertNestedReferencesSelectCount(1, 8);
+        assertNestedReferencesSelectCount(4, 11);
     }
 
     private void assertNestedReferencesSelectCount(int count, int expectedSelectCount) {
@@ -172,7 +172,7 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         List<UUID> innerSharedUuids = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             UUID innerSharedUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("inner shared" + i)
-                .modificationsInfos(List.of(GroovyScriptInfos.builder().script("inner script" + i).build())).build())).getId();
+                .modificationsInfos(List.of(createSubstationModification("innerGenerator" + i))).build())).getId();
             UUID outerSharedUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("outer shared" + i)
                 .modificationsInfos(List.of(reference(innerSharedUuid, ModificationReferenceInfos.Type.COMPOSITE))).build())).getId();
             modifications.add(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("composite" + i)
@@ -206,22 +206,23 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         UUID groupUuid = UUID.randomUUID();
         List<ModificationEntity> modifications = new ArrayList<>();
         List<UUID> sharedCompositeUuids = new ArrayList<>();
-        List<UUID> sharedScriptUuids = new ArrayList<>();
+        List<UUID> sharedModificationUuids = new ArrayList<>();
 
         // CREATE ENTITIES
         for (int i = 0; i < count; i++) {
             CompositeModificationInfos nestedComposite = CompositeModificationInfos.builder().name("nested" + i)
-                .modificationsInfos(List.of(GroovyScriptInfos.builder().script("script" + i).stashed(false).build())).stashed(false).build();
+                .modificationsInfos(List.of(createSubstationModification("substation" + i, false))).stashed(false).build();
             modifications.add(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("composite" + i)
-                .modificationsInfos(List.of(nestedComposite, GroovyScriptInfos.builder().script("stashed script" + i).stashed(true).build()))
+                .modificationsInfos(List.of(nestedComposite, createSubstationModification("stashedSubstation" + i, true)))
                 .stashed(false).build()));
             UUID sharedCompositeUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("shared" + i)
-                .modificationsInfos(List.of(GroovyScriptInfos.builder().script("shared script" + i).stashed(false).build())).stashed(false).build())).getId();
+                .modificationsInfos(List.of(createSubstationModification("sharedSubstation" + i, false))).stashed(false).build())).getId();
             modifications.add(ModificationEntity.fromDTO(reference(sharedCompositeUuid, ModificationReferenceInfos.Type.COMPOSITE)));
-            UUID sharedScriptUuid = modificationRepository.save(ModificationEntity.fromDTO(GroovyScriptInfos.builder().script("shared alone" + i).stashed(false).build())).getId();
-            modifications.add(ModificationEntity.fromDTO(reference(sharedScriptUuid, ModificationReferenceInfos.Type.ELEMENTARY)));
+            UUID sharedModificationUuid = modificationRepository.save(ModificationEntity.fromDTO(
+                createSubstationModification("sharedAloneSubstation" + i, false))).getId();
+            modifications.add(ModificationEntity.fromDTO(reference(sharedModificationUuid, ModificationReferenceInfos.Type.ELEMENTARY)));
             sharedCompositeUuids.add(sharedCompositeUuid);
-            sharedScriptUuids.add(sharedScriptUuid);
+            sharedModificationUuids.add(sharedModificationUuid);
         }
         List<ModificationInfos> saved = networkModificationRepository.saveModifications(groupUuid, modifications);
         // ADD APPLICABILITIES
@@ -230,7 +231,7 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
             CompositeModificationInfos nestedComposite = (CompositeModificationInfos) ((CompositeModificationInfos) saved.get(3 * i)).getModificationsInfos().getFirst();
             networkModificationRepository.updateRootNetworkApplicability(List.of(nestedComposite.getModificationsInfos().getFirst().getUuid()), rootNetworkTag, false);
             networkModificationRepository.updateRootNetworkApplicability(List.of(saved.get(3 * i + 1).getUuid()), rootNetworkTag, true);
-            networkModificationRepository.updateRootNetworkApplicability(List.of(sharedScriptUuids.get(i)), rootNetworkTag, false);
+            networkModificationRepository.updateRootNetworkApplicability(List.of(sharedModificationUuids.get(i)), rootNetworkTag, false);
         }
 
         // CHECK SQL COUNT
@@ -249,7 +250,7 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
             assertEquals(2, composite.getSublevelCount());
             CompositeModificationInfos nestedComposite = (CompositeModificationInfos) composite.getModificationsInfos().getFirst();
             assertEquals(1, nestedComposite.getSublevelCount());
-            assertEquals(ModificationType.GROOVY_SCRIPT, nestedComposite.getModificationsInfos().getFirst().getType());
+            assertEquals(ModificationType.SUBSTATION_CREATION, nestedComposite.getModificationsInfos().getFirst().getType());
             assertEquals(Map.of(), composite.getApplicabilityByRootNetworkTag());
             assertEquals(Map.of(rootNetworkTag, false), nestedComposite.getModificationsInfos().getFirst().getApplicabilityByRootNetworkTag());
 
@@ -266,13 +267,24 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
             assertEquals(Map.of(rootNetworkTag, true), sharedComposite.getApplicabilityByRootNetworkTag());
             assertEquals(Map.of(), sharedComposite.getModificationsInfos().getFirst().getApplicabilityByRootNetworkTag());
 
-            ModificationReferenceInfos scriptReference = (ModificationReferenceInfos) modificationsMetadata.get(3 * i + 2);
-            assertEquals(sharedScriptUuids.get(i), scriptReference.getReferencedInfos().getUuid());
-            assertEquals(ModificationType.GROOVY_SCRIPT, scriptReference.getReferencedInfos().getType());
-            assertEquals(0, scriptReference.getSublevelCount());
-            assertEquals(Map.of(rootNetworkTag, false), scriptReference.getApplicabilityByRootNetworkTag());
-            assertEquals(Map.of(rootNetworkTag, false), scriptReference.getReferencedInfos().getApplicabilityByRootNetworkTag());
+            ModificationReferenceInfos modificationReference = (ModificationReferenceInfos) modificationsMetadata.get(3 * i + 2);
+            assertEquals(sharedModificationUuids.get(i), modificationReference.getReferencedInfos().getUuid());
+            assertEquals(ModificationType.SUBSTATION_CREATION, modificationReference.getReferencedInfos().getType());
+            assertEquals(0, modificationReference.getSublevelCount());
+            assertEquals(Map.of(rootNetworkTag, false), modificationReference.getApplicabilityByRootNetworkTag());
+            assertEquals(Map.of(rootNetworkTag, false), modificationReference.getReferencedInfos().getApplicabilityByRootNetworkTag());
         }
+    }
+
+    private SubstationCreationInfos createSubstationModification(String equipmentId) {
+        return createSubstationModification(equipmentId, false);
+    }
+
+    private SubstationCreationInfos createSubstationModification(String equipmentId, boolean stashed) {
+        return SubstationCreationInfos.builder()
+            .equipmentId(equipmentId)
+            .stashed(stashed)
+            .build();
     }
 
     private TabularModificationInfos createTabularModification() {

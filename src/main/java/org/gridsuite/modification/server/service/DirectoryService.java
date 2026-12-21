@@ -42,6 +42,26 @@ public class DirectoryService {
     }
 
     /**
+     * Checks that the user holds the given permission on every given element, and throws otherwise.
+     * @param elementUuids uuids of the elements in the directory-server
+     * @param userId id of the user the permission is checked for
+     * @param permissionType the permission the user must hold
+     */
+    public void checkPermission(@NonNull Collection<UUID> elementUuids, @NonNull String userId, @NonNull PermissionType permissionType) {
+        var path = UriComponentsBuilder.fromPath(DELIMITER + DIRECTORY_API_VERSION + DELIMITER + "elements/authorized")
+                .queryParam("ids", elementUuids)
+                .queryParam("accessType", permissionType)
+                .buildAndExpand()
+                .toUriString();
+
+        restClient.get()
+                .uri(getDirectoryServerBaseUri() + path)
+                .header(HEADER_USER_ID, userId)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
      * Get the permissions for a given list of directory elements and a given user.
      * @param elementUuids uuids of the elements in the directory-server
      * @param userId id of the user the permissions are read for

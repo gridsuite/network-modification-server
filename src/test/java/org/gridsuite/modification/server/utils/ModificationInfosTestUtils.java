@@ -53,6 +53,13 @@ public final class ModificationInfosTestUtils {
         return dummyModification("dummyEquipmentId");
     }
 
+    public static LoadModificationInfos dummyModification(UUID uuid) {
+        return LoadModificationInfos.builder()
+                .uuid(uuid)
+                .equipmentId("dummyEquipmentId")
+                .build();
+    }
+
     public static LoadModificationInfos dummyModification(String equipmentId) {
         return LoadModificationInfos.builder()
                 .uuid(UUID.randomUUID())

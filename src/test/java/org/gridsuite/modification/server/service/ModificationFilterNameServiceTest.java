@@ -25,7 +25,7 @@ import static org.gridsuite.modification.dto.ModificationReferenceInfos.Type.DIR
 import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.composite;
 import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.dummyModification;
 import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.reference;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;

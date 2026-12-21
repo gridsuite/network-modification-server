@@ -15,7 +15,6 @@ import com.powsybl.commons.exceptions.UncheckedInterruptedException;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.network.store.client.NetworkStoreService;
 import com.powsybl.network.store.client.PreloadingStrategy;
-import com.powsybl.ws.commons.security.restclient.RestClientAuthorizationService;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.server.dto.NetworkModificationResult;
 import org.gridsuite.modification.server.dto.NetworkModificationsResult;
@@ -34,8 +33,8 @@ import org.mockito.stubbing.Answer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -52,7 +51,6 @@ import static org.gridsuite.modification.server.utils.ModificationInfosUtils.con
 import static org.gridsuite.modification.server.utils.assertions.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
@@ -99,9 +97,6 @@ public abstract class AbstractNetworkModificationTest {
     @MockitoBean
     protected DirectoryService directoryService;
 
-    @MockitoBean
-    protected RestClientAuthorizationService authorizationService;
-
     @Autowired
     protected NetworkModificationRepository networkModificationRepository;
 
@@ -128,7 +123,6 @@ public abstract class AbstractNetworkModificationTest {
         wireMockServer.start();
 
         doAnswer(invocation -> Map.copyOf(directoryFilterNames)).when(directoryService).getElementNames(any());
-        when(authorizationService.canWrite(anyList())).thenReturn(true);
     }
 
     @AfterEach

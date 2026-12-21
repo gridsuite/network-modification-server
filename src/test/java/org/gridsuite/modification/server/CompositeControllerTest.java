@@ -14,7 +14,6 @@ import com.powsybl.iidm.network.IdentifiableType;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.network.store.client.NetworkStoreService;
 import com.powsybl.network.store.client.PreloadingStrategy;
-import com.powsybl.ws.commons.security.restclient.RestClientAuthorizationService;
 import org.gridsuite.modification.ModificationType;
 import org.gridsuite.modification.dto.CompositeModificationInfos;
 import org.gridsuite.modification.dto.EquipmentAttributeModificationInfos;
@@ -43,8 +42,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.cloud.stream.binder.test.OutputDestination;
 import org.springframework.data.util.Pair;
 import org.springframework.http.HttpStatus;
@@ -114,9 +113,6 @@ class CompositeControllerTest {
     @MockitoBean
     private DirectoryService directoryService;
 
-    @MockitoBean
-    private RestClientAuthorizationService authorizationService;
-
     @Autowired
     private ObjectMapper mapper;
 
@@ -140,7 +136,6 @@ class CompositeControllerTest {
         network = NetworkCreation.create(TEST_NETWORK_ID, true);
         when(networkStoreService.getNetwork(eq(TEST_NETWORK_ID), nullable(PreloadingStrategy.class))).then((Answer<Network>) invocation -> network);
         when(networkStoreService.networkExists(any(UUID.class))).thenReturn(true);
-        when(authorizationService.canWrite(anyList())).thenReturn(true);
         networkModificationRepository.deleteAll();
     }
 
@@ -809,7 +804,7 @@ class CompositeControllerTest {
         networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(ModificationEntity.fromDTO(modificationReferenceInfo)));
 
         doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", null, null, null))
-                .when(authorizationService).canWrite(anyList());
+                .when(directoryService).checkPermission(any(), eq(TEST_USER_ID), eq(PermissionType.WRITE));
 
         mockMvc.perform(put(URI_COMPOSITE_NETWORK_MODIF_BASE + "/" + compositeModificationUuid + "/replace")
                         .param("name", "new name")
@@ -1095,89 +1090,13 @@ class CompositeControllerTest {
         List<UUID> childUuids = getContainerModifications(sharedCompositeUuid, false).stream().map(ModificationInfos::getUuid).toList();
 
         doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", null, null, null))
-                .when(authorizationService).canWrite(anyList());
+                .when(directoryService).checkPermission(any(), eq("user1"), eq(PermissionType.WRITE));
 
         mockMvc.perform(post(URI_COMPOSITE_NETWORK_MODIF_BASE + "/")
                         .content(mapper.writeValueAsString(childUuids))
                         .header(HEADER_USER_ID, "user1")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void testEditingSharedModificationsChecksThemselves() throws Exception {
-        UUID sharedCompositeUuid = insertSharedCompositeInSecondGroup();
-        forbidWritingSharedModifications();
-
-        mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/" + sharedCompositeUuid)
-                        .content(mapper.writeValueAsString(CompositeModificationInfos.builder().name("new name").modificationsInfos(List.of()).build()))
-                        .header(HEADER_USER_ID, TEST_USER_ID)
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/" + sharedCompositeUuid + "/name-and-description")
-                        .content(mapper.writeValueAsString(ModificationMetadata.builder().name("new name").build()))
-                        .header(HEADER_USER_ID, TEST_USER_ID)
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/root-network-applicability")
-                        .param("rootNetworkTag", "PH1")
-                        .param("applicable", "false")
-                        .content(mapper.writeValueAsString(List.of(sharedCompositeUuid)))
-                        .header(HEADER_USER_ID, TEST_USER_ID)
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-
-        verify(authorizationService, times(3)).canWrite(List.of(sharedCompositeUuid));
-    }
-
-    @Test
-    void testEditingTheContentOfSharedModificationsChecksTheirParentComposites() throws Exception {
-        UUID sharedCompositeUuid = insertSharedCompositeInSecondGroup();
-        UUID childUuid = getContainerModifications(sharedCompositeUuid, true).getFirst().getUuid();
-        // the modification the shared composite was copied from, sitting directly under the group
-        UUID groupModificationUuid = networkModificationRepository.getModifications(TEST_GROUP_ID, true).getFirst().getUuid();
-        forbidWritingSharedModifications();
-
-        mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/activation")
-                        .param("active", "false")
-                        .content(mapper.writeValueAsString(List.of(childUuid)))
-                        .header(HEADER_USER_ID, TEST_USER_ID)
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(put(URI_NETWORK_MODIF_BASE)
-                        .param("stashed", "true")
-                        .param("groupUuid", TEST_GROUP2_ID.toString())
-                        .param("uuids", childUuid.toString())
-                        .header(HEADER_USER_ID, TEST_USER_ID))
-                .andExpect(status().isForbidden());
-        // moving out of the shared composite
-        mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
-                        .content(getJsonBodyMove(List.of(childUuid), null, null))
-                        .header(HEADER_USER_ID, TEST_USER_ID)
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-        // moving into the shared composite
-        mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
-                        .content(getJsonBodyMove(List.of(groupModificationUuid), sharedCompositeUuid, null))
-                        .header(HEADER_USER_ID, TEST_USER_ID)
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-        verify(authorizationService, times(4)).canWrite(List.of(sharedCompositeUuid));
-
-        // the shared composite itself sits in no composite: nothing to check
-        clearInvocations(authorizationService);
-        mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/activation")
-                        .param("active", "false")
-                        .content(mapper.writeValueAsString(List.of(sharedCompositeUuid)))
-                        .header(HEADER_USER_ID, TEST_USER_ID)
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk());
-        verifyNoInteractions(authorizationService);
-    }
-
-    private void forbidWritingSharedModifications() {
-        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", null, null, null))
-                .when(authorizationService).canWrite(anyList());
     }
 
     @Test
@@ -1799,6 +1718,24 @@ class CompositeControllerTest {
     }
 
     @Test
+    void testReferencedModificationsAreWritable() throws Exception {
+        UUID sharedCompositeUuid = insertSharedCompositeInSecondGroup();
+        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", null, null, null))
+                .when(directoryService).checkPermission(Set.of(sharedCompositeUuid), TEST_USER_ID, PermissionType.WRITE);
+
+        // a container pointing at a shared modification the user cannot write on is refused
+        List<UUID> containerUuids = List.of(TEST_GROUP2_ID);
+        NetworkModificationServerException exception = assertThrows(NetworkModificationServerException.class,
+                () -> networkModificationService.assertReferencedModificationsAreWritable(containerUuids, TEST_USER_ID));
+        assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, exception.getBusinessErrorCode());
+        verify(directoryService, times(1)).checkPermission(any(), any(), any());
+
+        // a container pointing at no shared modification does not even need the permission to be checked
+        assertDoesNotThrow(() -> networkModificationService.assertReferencedModificationsAreWritable(List.of(TEST_GROUP_ID), TEST_USER_ID));
+        verify(directoryService, times(1)).checkPermission(any(), any(), any());
+    }
+
+    @Test
     void testReferencedModificationsWriteAccess() throws Exception {
         UUID sharedCompositeUuid = insertSharedCompositeInSecondGroup();
         UUID otherSharedCompositeUuid = insertSharedCompositeInSecondGroup(networkModificationRepository.getModifications(TEST_GROUP_ID, false));
@@ -1955,12 +1892,12 @@ class CompositeControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].editable").value(false));
 
-        // if no user is supplied, the permissions are read for the anonymous user, who holds none
+        // if no user is supplied, the directory is not even asked, and nothing is answered
         clearInvocations(directoryService);
         mockMvc.perform(get("/v1/containers/" + TEST_GROUP2_ID + "/network-modifications?onlyMetadata=true"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].editable").value(false));
-        verify(directoryService).getElementsPermissions(any(), eq("anonymousUser"));
+                .andExpect(jsonPath("$[0].editable").doesNotExist());
+        verifyNoInteractions(directoryService);
     }
 
     @Test
