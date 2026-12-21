@@ -27,6 +27,8 @@ public interface ModificationApplicationRepository extends JpaRepository<Modific
     @EntityGraph(attributePaths = {"modification"}, type = EntityGraph.EntityGraphType.LOAD)
     List<ModificationApplicationEntity> findWithModificationByNetworkUuid(UUID networkUuid);
 
+    List<ModificationApplicationEntity> findByModificationId(UUID modificationId);
+
     @Query("SELECT distinct ma.networkUuid from ModificationApplicationEntity ma")
     List<UUID> findDistinctNetworkUuids();
 }

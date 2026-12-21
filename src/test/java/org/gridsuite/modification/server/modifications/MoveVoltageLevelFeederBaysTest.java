@@ -17,6 +17,7 @@ import org.gridsuite.modification.dto.MoveVoltageLevelFeederBaysInfos;
 import org.gridsuite.modification.error.NetworkModificationException;
 import org.gridsuite.modification.error.NetworkModificationExceptionType;
 import org.gridsuite.modification.modifications.MoveVoltageLevelFeederBays;
+import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -44,27 +45,7 @@ class MoveVoltageLevelFeederBaysTest extends AbstractNetworkModificationTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        List<MoveFeederBayInfos> moveFeederBayInfos = new ArrayList<>();
-        moveFeederBayInfos.add(MoveFeederBayInfos.builder()
-            .equipmentId("v3load")
-            .busbarSectionId("3A")
-            .connectionSide(null)
-            .connectionName("v3loadrename")
-            .connectionPosition(4)
-            .connectionDirection(ConnectablePosition.Direction.TOP)
-            .build());
-        moveFeederBayInfos.add(MoveFeederBayInfos.builder()
-            .equipmentId("line2")
-            .busbarSectionId("3C")
-            .connectionSide(ThreeSides.TWO.toString())
-            .connectionName("line2NameV3")
-            .connectionPosition(10)
-            .connectionDirection(ConnectablePosition.Direction.BOTTOM)
-            .build());
-        return MoveVoltageLevelFeederBaysInfos.builder()
-            .voltageLevelId("v3")
-            .feederBays(moveFeederBayInfos)
-            .build();
+        return ModificationInfosFactory.buildMoveVoltageLevelFeederBays();
     }
 
     @Override

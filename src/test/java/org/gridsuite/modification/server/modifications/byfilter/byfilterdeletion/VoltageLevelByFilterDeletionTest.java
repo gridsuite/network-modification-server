@@ -17,6 +17,9 @@ import org.junit.jupiter.api.Tag;
 
 import java.util.*;
 
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_1;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_2;
+
 @Tag("IntegrationTest")
 class VoltageLevelByFilterDeletionTest extends AbstractByFilterDeletionTest {
     private static final String VOLTAGE_LEVEL_ID_1 = "v1";

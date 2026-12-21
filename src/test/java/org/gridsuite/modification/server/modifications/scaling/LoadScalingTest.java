@@ -17,6 +17,7 @@ import org.gridsuite.modification.dto.FilterInfos;
 import org.gridsuite.modification.dto.LoadScalingInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.ScalingVariationInfos;
+import org.gridsuite.modification.modifications.utils.factories.ModificationInfosFactory;
 import org.gridsuite.modification.server.impacts.AbstractBaseImpact;
 import org.gridsuite.modification.server.service.FilterService;
 import org.gridsuite.modification.server.utils.FilterWithDistributionKeysStub;
@@ -36,6 +37,11 @@ import java.util.*;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_1;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_2;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_3;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_4;
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.FILTER_ID_5;
 import static org.gridsuite.modification.server.impacts.TestImpactUtils.createCollectionElementImpact;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogNthMessage;
@@ -50,11 +56,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Tag("IntegrationTest")
 class LoadScalingTest extends AbstractScalingTest {
     private static final UUID LOAD_SCALING_ID = UUID.randomUUID();
-    private static final UUID FILTER_ID_1 = UUID.randomUUID();
-    private static final UUID FILTER_ID_2 = UUID.randomUUID();
-    private static final UUID FILTER_ID_3 = UUID.randomUUID();
-    private static final UUID FILTER_ID_4 = UUID.randomUUID();
-    private static final UUID FILTER_ID_5 = UUID.randomUUID();
     private static final UUID FILTER_ID_ALL_LOADS = UUID.randomUUID();
     private static final UUID FILTER_NO_DK = UUID.randomUUID();
     private static final UUID FILTER_WRONG_ID_1 = UUID.randomUUID();
@@ -254,72 +255,7 @@ class LoadScalingTest extends AbstractScalingTest {
 
     @Override
     protected ModificationInfos buildModification() {
-        FilterInfos filter1 = FilterInfos.builder()
-            .id(FILTER_ID_1)
-            .name("filter1")
-            .build();
-
-        FilterInfos filter2 = FilterInfos.builder()
-            .id(FILTER_ID_2)
-            .name("filter2")
-            .build();
-
-        FilterInfos filter3 = FilterInfos.builder()
-            .id(FILTER_ID_3)
-            .name("filter3")
-            .build();
-
-        FilterInfos filter4 = FilterInfos.builder()
-            .id(FILTER_ID_4)
-            .name("filter4")
-            .build();
-
-        FilterInfos filter5 = FilterInfos.builder()
-            .id(FILTER_ID_5)
-            .name("filter5")
-            .build();
-
-        ScalingVariationInfos variation1 = ScalingVariationInfos.builder()
-            .variationMode(VariationMode.REGULAR_DISTRIBUTION)
-            .reactiveVariationMode(ReactiveVariationMode.CONSTANT_Q)
-            .variationValue(50D)
-            .filters(List.of(filter2))
-            .build();
-
-        ScalingVariationInfos variation2 = ScalingVariationInfos.builder()
-            .variationMode(VariationMode.VENTILATION)
-            .reactiveVariationMode(ReactiveVariationMode.CONSTANT_Q)
-            .variationValue(50D)
-            .filters(List.of(filter4))
-            .build();
-
-        ScalingVariationInfos variation3 = ScalingVariationInfos.builder()
-            .variationMode(VariationMode.PROPORTIONAL)
-            .reactiveVariationMode(ReactiveVariationMode.CONSTANT_Q)
-            .variationValue(50D)
-            .filters(List.of(filter1, filter5))
-            .build();
-
-        ScalingVariationInfos variation4 = ScalingVariationInfos.builder()
-            .variationMode(VariationMode.PROPORTIONAL)
-            .reactiveVariationMode(ReactiveVariationMode.CONSTANT_Q)
-            .variationValue(100D)
-            .filters(List.of(filter3))
-            .build();
-
-        ScalingVariationInfos variation5 = ScalingVariationInfos.builder()
-            .variationMode(VariationMode.REGULAR_DISTRIBUTION)
-            .reactiveVariationMode(ReactiveVariationMode.TAN_PHI_FIXED)
-            .variationValue(50D)
-            .filters(List.of(filter3))
-            .build();
-
-        return LoadScalingInfos.builder()
-            .stashed(false)
-            .date(Instant.now().truncatedTo(ChronoUnit.MICROS))
-            .variationType(VariationType.DELTA_P)
-            .variations(List.of(variation1, variation2, variation3, variation4, variation5))
-            .build();
+        return ModificationInfosFactory.buildLoadScaling();
     }
 
     @Override
