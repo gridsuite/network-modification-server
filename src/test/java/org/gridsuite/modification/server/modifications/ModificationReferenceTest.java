@@ -57,8 +57,6 @@ class ModificationReferenceTest extends AbstractNetworkModificationTest {
                 .referencedInfos(referenceInfos)
                 .stashed(false)
                 .activated(true)
-                // read back without user: the anonymous user holds no permission on the shared composite
-                .editable(false)
                 .build();
     }
 

@@ -104,12 +104,6 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
     boolean isModificationReferenced(@Param("referencedId") UUID referencedId);
 
     /**
-     * @return those of {@code referencedIds} at least one modification reference points to
-     */
-    @Query("SELECT DISTINCT r.referencedId FROM ModificationReferenceEntity r WHERE r.referencedId IN :referencedIds")
-    List<UUID> findReferencedIdsIn(@Param("referencedIds") Collection<UUID> referencedIds);
-
-    /**
      * Copies the applicability of {@code fromTag} to {@code toTag}.
      */
     @Modifying
