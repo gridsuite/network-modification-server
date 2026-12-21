@@ -51,7 +51,6 @@
         <maven.jib.version>3.5.1</maven.jib.version>
         <jib.from.image>powsybl/java:4.0.0</jib.from.image>
         <gridsuite-dependencies.version>52.1.0-SNAPSHOT</gridsuite-dependencies.version>
-        <network-modification.version>2.15.0-SNAPSHOT</network-modification.version>
         <db-util.version>1.0.5</db-util.version>
         <mockwebserver3.version>5.5.1</mockwebserver3.version>
         <liquibase-hibernate-package>org.gridsuite.modification.server</liquibase-hibernate-package>
@@ -289,7 +288,6 @@
         <dependency>
             <groupId>org.gridsuite</groupId>
             <artifactId>gridsuite-network-modification</artifactId>
-            <version>${network-modification.version}</version>
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
