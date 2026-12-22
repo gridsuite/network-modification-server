@@ -392,11 +392,11 @@ public class NetworkModificationService {
     }
 
     /**
-     * @return the groups holding at least one modification-reference nested in a composite, at any depth
+     * @return the groups holding at least one modification-reference, at any depth
      */
     @Transactional(readOnly = true)
-    public List<UUID> getGroupsWithReferencesInComposites() {
-        return modificationRepository.findGroupIdsWithReferenceInComposites();
+    public List<UUID> getGroupIdsWithReferences() {
+        return modificationRepository.findGroupIdsWithReferences();
     }
 
     @Transactional(readOnly = true)

@@ -383,19 +383,19 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
      * at the root of a group and those of the composites held by no group (shared composites) are ignored.
      */
     @NativeQuery("""
-            WITH RECURSIVE ancestors(id) AS (
+            WITH RECURSIVE container_ancestors(id) AS (
                 SELECT m.container_id
                   FROM modification_reference r
                   JOIN modification m ON m.id = r.id
-                  JOIN modification_container c ON c.id = m.container_id AND c.type = 'COMPOSITE'
+                  JOIN modification_container c ON c.id = m.container_id
                 UNION
                 SELECT comp.container_id
-                  FROM ancestors a
+                  FROM container_ancestors a
                   JOIN modification comp ON comp.id = a.id
             )
             SELECT CAST(a.id AS VARCHAR)
-              FROM ancestors a
+              FROM container_ancestors a
               JOIN modification_container c ON c.id = a.id AND c.type = 'GROUP'
             """)
-    List<UUID> findGroupIdsWithReferenceInComposites();
+    List<UUID> findGroupIdsWithReferences();
 }
