@@ -115,4 +115,11 @@ public class SupervisionController {
         lineTypesCatalogService.deleteLineTypesCatalog();
         return ResponseEntity.ok().build();
     }
+
+    @PostMapping(value = "/modification-references/sharing-links/recreate", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Recreate the sharing links of the groups holding modification-references")
+    @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The groups whose sharing links recreation was asked")})
+    public ResponseEntity<List<UUID>> recreateModificationReferenceSharingLinks(@RequestHeader(NetworkModificationController.HEADER_USER_ID) String userId) {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(supervisionService.recreateModificationReferenceSharingLinks(userId));
+    }
 }

@@ -380,4 +380,25 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
             SELECT DISTINCT CAST(root_id AS VARCHAR) FROM descendants WHERE type = 'MODIFICATION_REFERENCE'
             """)
     List<UUID> findContainersWithReferenceInSubtrees(@Param("containerIds") Collection<UUID> containerIds);
+
+    /**
+     * @return the groups holding at least one modification reference, at their root or nested in a composite at any depth.
+     * The references of the composites held by no group (shared composites) are ignored.
+     */
+    @NativeQuery("""
+            WITH RECURSIVE container_ancestors(id) AS (
+                SELECT m.container_id
+                  FROM modification_reference r
+                  JOIN modification m ON m.id = r.id
+                  JOIN modification_container c ON c.id = m.container_id
+                UNION
+                SELECT comp.container_id
+                  FROM container_ancestors a
+                  JOIN modification comp ON comp.id = a.id
+            )
+            SELECT CAST(a.id AS VARCHAR)
+              FROM container_ancestors a
+              JOIN modification_container c ON c.id = a.id AND c.type = 'GROUP'
+            """)
+    List<UUID> findGroupIdsWithReferences();
 }

@@ -413,6 +413,14 @@ public class NetworkModificationService {
         return containerUuids.isEmpty() ? List.of() : modificationRepository.findContainersWithReferenceInSubtrees(containerUuids);
     }
 
+    /**
+     * @return the groups holding at least one modification-reference, at any depth
+     */
+    @Transactional(readOnly = true)
+    public List<UUID> getGroupIdsWithReferences() {
+        return modificationRepository.findGroupIdsWithReferences();
+    }
+
     @Transactional(readOnly = true)
     public SharedModificationsWriteAccess getReferencedModificationsWriteAccess(@NonNull List<UUID> containerUuids, @NonNull String userId) {
         Set<UUID> sharedUuids = networkModificationRepository.getReferencedModificationUuids(containerUuids);

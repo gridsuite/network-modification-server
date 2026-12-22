@@ -22,6 +22,7 @@ public class SupervisionService {
     private final ModificationApplicationInfosRepository modificationApplicationInfosRepository;
     private final ModificationApplicationRepository modificationApplicationRepository;
     private final ElasticsearchOperations elasticsearchOperations;
+    private final NetworkModificationService networkModificationService;
 
     @Value(ESConfig.MODIFICATIONS_INDEX_NAME)
     @Getter
@@ -29,10 +30,23 @@ public class SupervisionService {
 
     public SupervisionService(ModificationApplicationInfosRepository modificationApplicationInfosRepository,
                               ModificationApplicationRepository modificationApplicationRepository,
-                              ElasticsearchOperations elasticsearchOperations) {
+                              ElasticsearchOperations elasticsearchOperations,
+                              NetworkModificationService networkModificationService) {
         this.modificationApplicationInfosRepository = modificationApplicationInfosRepository;
         this.modificationApplicationRepository = modificationApplicationRepository;
         this.elasticsearchOperations = elasticsearchOperations;
+        this.networkModificationService = networkModificationService;
+    }
+
+    /**
+     * Asks the recreation of the sharing links of the groups holding modification-references
+     * (RECREATE notifications, handled by study-server which registers them in directory-server)
+     * @return the groups whose sharing links recreation was asked
+     */
+    public List<UUID> recreateModificationReferenceSharingLinks(String userId) {
+        List<UUID> groupUuids = networkModificationService.getGroupIdsWithReferences();
+        networkModificationService.createSharingLinks(groupUuids, true, userId);
+        return groupUuids;
     }
 
     @Transactional(readOnly = true)
