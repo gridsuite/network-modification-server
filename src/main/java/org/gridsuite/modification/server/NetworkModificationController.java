@@ -56,7 +56,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/containers/{containerUuid}/network-modifications", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get the modifications of a container (group or composite)")
     @ApiResponse(responseCode = "200", description = "List of modifications of the container, empty if it does not exist")
-    @PreAuthorize("true")
     public ResponseEntity<List<ModificationInfos>> getNetworkModifications(@Parameter(description = "Container UUID") @PathVariable("containerUuid") UUID containerUuid,
                                                                            @Parameter(description = "Only metadata") @RequestParam(name = "onlyMetadata", required = false,
                                                                                    defaultValue = "false") Boolean onlyMetadata,
@@ -71,7 +70,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/containers/{containerUuid}/network-modifications/export", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get the modifications of a container (group or composite) to export")
     @ApiResponse(responseCode = "200", description = "List of modifications of the container to export")
-    @PreAuthorize("true")
     public ResponseEntity<NetworkModificationExportInfos> getNetworkModificationsToExport(@Parameter(description = "Container UUID") @PathVariable("containerUuid") UUID containerUuid) {
         return ResponseEntity.ok().body(networkModificationService.getNetworkModificationsInfosToExport(containerUuid));
     }
@@ -79,7 +77,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/containers/{containerUuid}/network-modifications/verify", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Check if all the modifications from a list belong to a container (group or composite), including through modification references")
     @ApiResponse(responseCode = "200", description = "List of modifications")
-    @PreAuthorize("true")
     public ResponseEntity<List<ModificationInfos>> verifyNetworkModifications(@Parameter(description = "Container UUID") @PathVariable("containerUuid") UUID containerUuid,
                                                                               @Parameter(description = "Modifications UUID") @RequestParam(name = "uuids") Set<UUID> modificationUuids) {
         networkModificationService.verifyModifications(containerUuid, modificationUuids);
@@ -89,7 +86,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/containers/{containerUuid}/network-modifications-count", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get the modification count of a container (group or composite)")
     @ApiResponse(responseCode = "200", description = "Count of the container's modifications")
-    @PreAuthorize("true")
     public ResponseEntity<Integer> getNetworkModificationsCount(@Parameter(description = "Container UUID") @PathVariable("containerUuid") UUID containerUuid,
                                                                 @Parameter(description = "Stashed modifications") @RequestParam(name = "stashed", required = false,
                                                                         defaultValue = "false") Boolean stashed) {
@@ -99,7 +95,6 @@ public class NetworkModificationController {
     @PostMapping(value = "/groups/{sourceGroupUuid}/duplicate")
     @Operation(summary = "Create a modification group based on another group")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The group and its modifications have been duplicated")})
-    @PreAuthorize("true")
     public ResponseEntity<Void> duplicateGroup(@RequestParam("groupUuid") UUID groupUuid,
                                                @PathVariable("sourceGroupUuid") UUID sourceGroupUuid,
                                                @Parameter(description = "Root network tags of the study the group belongs to, which the copies are associated with")
@@ -115,7 +110,6 @@ public class NetworkModificationController {
     @PostMapping(value = "/groups/sharing-links", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Notify the creation of sharing links for all the modification references of groups, including in their composites")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The creation of the sharing links of the groups has been notified")})
-    @PreAuthorize("true")
     public ResponseEntity<Void> createSharingLinks(@RequestBody List<UUID> groupUuids,
                                                    @RequestParam(value = "recreate", required = false, defaultValue = "false") boolean recreate) {
         networkModificationService.createSharingLinks(groupUuids, recreate, getUserId());
@@ -140,7 +134,6 @@ public class NetworkModificationController {
     @PutMapping(value = "/groups/{targetContainerUuid}/network-modifications/copy", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Copy modifications into a group, from a list or from a whole group")
     @ApiResponse(responseCode = "200", description = "The modifications have been copied.")
-    @PreAuthorize("true")
     public CompletableFuture<ResponseEntity<NetworkModificationsResult>> copyModifications(
             @PathVariable("targetContainerUuid") UUID targetGroupUuid,
             @RequestParam(value = "sourceContainerUuid", required = false) UUID sourceContainerUuid,
@@ -152,7 +145,6 @@ public class NetworkModificationController {
     @PutMapping(value = "/network-modifications/unshare")
     @Operation(summary = "Unshare a list of reference modifications and copy the referenced composites in their place")
     @ApiResponse(responseCode = "200", description = "The reference modifications have been replaced with copies of their referenced composite")
-    @PreAuthorize("true")
     public void unshareModification(@Parameter(description = "Network modification UUIDs") @RequestBody List<UUID> referenceModificationUuids) {
         String userId = getUserId();
         referenceModificationUuids.forEach(uuid -> networkModificationService.unshareModification(uuid, userId));
@@ -161,7 +153,6 @@ public class NetworkModificationController {
     @DeleteMapping(value = "/groups/{groupUuid}")
     @Operation(summary = "Delete the modifications group")
     @ApiResponse(responseCode = "200", description = "Modifications group deleted")
-    @PreAuthorize("true")
     public ResponseEntity<Void> deleteModificationGroup(@Parameter(description = "Group UUID") @PathVariable("groupUuid") UUID groupUuid) {
         networkModificationService.deleteModificationGroups(List.of(groupUuid), getUserId());
         return ResponseEntity.ok().build();
@@ -170,7 +161,6 @@ public class NetworkModificationController {
     @DeleteMapping(value = "/groups")
     @Operation(summary = "Delete the given modification groups")
     @ApiResponse(responseCode = "200", description = "Modifications groups are deleted")
-    @PreAuthorize("true")
     public ResponseEntity<Void> deleteModificationGroups(@Parameter(description = "Group UUIDs") @RequestBody List<UUID> groupUuids) {
         networkModificationService.deleteModificationGroups(groupUuids, getUserId());
         return ResponseEntity.ok().build();
@@ -182,7 +172,6 @@ public class NetworkModificationController {
         @ApiResponse(responseCode = "200", description = "The standalone network modification was returned"),
         @ApiResponse(responseCode = "404", description = "The standalone network modification was not found")
     })
-    @PreAuthorize("true")
     public ResponseEntity<AbstractModification> getStandaloneNetworkModification(
             @Parameter(description = "Network modification UUID") @PathVariable("uuid") UUID networkModificationUuid) {
         return ResponseEntity.ok().body(networkModificationService.getStandaloneNetworkModification(networkModificationUuid));
@@ -196,7 +185,6 @@ public class NetworkModificationController {
         @ApiResponse(responseCode = "200", description = "The standalone network modification was returned"),
         @ApiResponse(responseCode = "404", description = "The standalone network modification was not found")
     })
-    @PreAuthorize("true")
     public ResponseEntity<Map<UUID, AbstractModification>> getAbstractNetworkModifications(
         @Parameter(description = "Network modification UUIDs") @RequestParam("uuids") List<UUID> networkModificationUuids,
         @Parameter(description = "Return 404 if at least one modification is not found") @RequestParam(value = "errorOnModificationNotFound",
@@ -209,7 +197,6 @@ public class NetworkModificationController {
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "The network modification was created"),
         @ApiResponse(responseCode = "404", description = "The network or equipment was not found")})
-    @PreAuthorize("true")
     public CompletableFuture<ResponseEntity<NetworkModificationsResult>> createNetworkModification(
         @Parameter(description = "Group UUID") @RequestParam(name = "groupUuid") UUID groupUuid,
         @RequestBody Pair<ModificationInfos, List<ModificationApplicationContext>> modificationContextInfos) {
@@ -231,7 +218,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/network-modifications/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get a network modification")
     @ApiResponse(responseCode = "200", description = "The network modifications were returned")
-    @PreAuthorize("true")
     public ResponseEntity<ModificationInfos> getNetworkModification(
             @Parameter(description = "Network modification UUID") @PathVariable("uuid") UUID networkModificationUuid) {
         ModificationInfos modification = networkModificationService.getNetworkModification(networkModificationUuid);
@@ -242,7 +228,6 @@ public class NetworkModificationController {
     @DeleteMapping(value = "/network-modifications", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Delete network modifications")
     @ApiResponse(responseCode = "200", description = "The network modifications were deleted")
-    @PreAuthorize("true")
     public ResponseEntity<Void> deleteNetworkModifications(
             @Parameter(description = "Network modification UUIDs") @RequestParam(name = "uuids") List<UUID> networkModificationUuids) {
         networkModificationService.deleteNetworkModifications(networkModificationUuids, getUserId());
@@ -252,7 +237,6 @@ public class NetworkModificationController {
     @PostMapping(value = "/networks/{networkUuid}/build")
     @Operation(summary = "Build a network variant")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The build has been done")})
-    @PreAuthorize("true")
     public ResponseEntity<Void> buildVariant(@Parameter(description = "Network UUID") @PathVariable("networkUuid") UUID networkUuid,
                                              @Parameter(description = "Receiver") @RequestParam(name = "receiver", required = false) String receiver,
                                              @Parameter(description = "Workflow type") @RequestParam(name = "workflowType", required = false) WorkflowType workflowType,
@@ -265,7 +249,6 @@ public class NetworkModificationController {
     @PutMapping(value = "/build/stop")
     @Operation(summary = "Stop a build")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The build has been stopped")})
-    @PreAuthorize("true")
     public ResponseEntity<Void> stopBuild(@Parameter(description = "Build receiver") @RequestParam(name = "receiver", required = false) String receiver) {
         networkModificationService.stopBuildRequest(receiver);
         return ResponseEntity.ok().build();
@@ -274,7 +257,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/network-modifications/catalog/line_types", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get a line types catalog")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The line types catalog is returned")})
-    @PreAuthorize("true")
     public ResponseEntity<List<LineTypeInfos>> getLineTypes() {
         return ResponseEntity.ok().body(lineTypesCatalogService.getAllLineTypes());
     }
@@ -282,7 +264,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/network-modifications/catalog/line_types/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get a line type from the catalog with area and temperature but no limits")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The line types catalog is returned")})
-    @PreAuthorize("true")
     public ResponseEntity<LineTypeInfos> getOneLineTypeWithAreaAndTemperature(@PathVariable("uuid") UUID uuid) {
         return ResponseEntity.ok().body(lineTypesCatalogService.getLineTypesWithAreaTemperatureShapeFactors(uuid));
     }
@@ -290,7 +271,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/network-modifications/catalog/line_types/{uuid}/with-limits", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get a line type from the catalog with the limits associated with requested area, temperature and shape factor")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The line types catalog is returned")})
-    @PreAuthorize("true")
     public ResponseEntity<LineTypeInfos> getOneLineTypeWithLimits(@PathVariable UUID uuid, @RequestParam String area,
                                                                   @RequestParam(required = false) String temperature,
                                                                   @RequestParam(required = false) String shapeFactor) {
@@ -322,7 +302,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/references", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "fetch references of the network modifications")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The references data were returned")})
-    @PreAuthorize("true")
     public ResponseEntity<List<ModificationReferenceData>> getModificationsReferences(
             @Parameter(description = "Network modification UUIDs") @RequestParam("uuids") List<UUID> networkModificationUuids) {
         List<ModificationReferenceData> referencesData = networkModificationService.getModificationsReferences(networkModificationUuids, false);
@@ -336,7 +315,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/containers/{containerUuid}/references", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Fetches references data of all the network modifications in a container (group or composite), including in the composites' submodifications")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The references data were returned")})
-    @PreAuthorize("true")
     public ResponseEntity<List<ModificationReferenceData>> getAllReferencesDataFromContainer(
             @Parameter(description = "Container UUID") @PathVariable("containerUuid") UUID containerUuid) {
         return ResponseEntity.ok(networkModificationService.getModificationReferences(containerUuid));
@@ -345,7 +323,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/containers/references/exists", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Whether any of the containers (groups or composites) holds a modification reference, including nested in their composites")
     @ApiResponse(responseCode = "200", description = "true if at least one modification reference is found")
-    @PreAuthorize("true")
     public ResponseEntity<Boolean> hasModificationReferences(
             @Parameter(description = "Container UUIDs") @RequestParam("uuids") List<UUID> containerUuids) {
         return ResponseEntity.ok().body(networkModificationService.hasModificationReferences(containerUuids));
@@ -355,7 +332,6 @@ public class NetworkModificationController {
     @PostMapping(value = "/containers/reference-modifications", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get those of the containers (groups or composites) holding an unstashed modification reference, including nested in their composites")
     @ApiResponse(responseCode = "200", description = "The containers holding at least one modification reference")
-    @PreAuthorize("true")
     public ResponseEntity<List<UUID>> getContainersWithModificationReferences(
             @Parameter(description = "Container UUIDs") @RequestBody List<UUID> containerUuids) {
         return ResponseEntity.ok().body(networkModificationService.getContainersWithModificationReferences(containerUuids));
@@ -364,7 +340,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/containers/references/write-access", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Whether the containers (groups or composites) point to shared modifications and, if so, whether the user can write on all, some or none of them")
     @ApiResponse(responseCode = "200", description = "The write access on the shared modifications was returned")
-    @PreAuthorize("true")
     public ResponseEntity<SharedModificationsWriteAccess> getReferencedModificationsWriteAccess(
             @Parameter(description = "Container UUIDs") @RequestParam("uuids") List<UUID> containerUuids) {
         return ResponseEntity.ok().body(networkModificationService.getReferencedModificationsWriteAccess(containerUuids, getUserId()));
@@ -377,7 +352,6 @@ public class NetworkModificationController {
         @ApiResponse(responseCode = "200", description = "They all are associated with the tags"),
         @ApiResponse(responseCode = "403", description = "At least one of them is not associated with one of the tags")
     })
-    @PreAuthorize("true")
     public ResponseEntity<Void> areRootNetworkTagsAllowed(
             @Parameter(description = "Modifications to check and root network tags") @RequestBody RootNetworkTagsCheckInfos checkInfos) {
         networkModificationService.assertRootNetworkTagsAllowed(checkInfos.containerUuids(), checkInfos.modificationUuids(),
@@ -390,7 +364,6 @@ public class NetworkModificationController {
     @Operation(summary = "Get the root network tags the user may associate with the content of the containers, restricted" +
         " when it refers to shared modifications the user cannot write on")
     @ApiResponse(responseCode = "200", description = "The root network tags naming restrictions were returned")
-    @PreAuthorize("true")
     public ResponseEntity<RestrictionsOnTags> getRootNetworkTagsNamingRestrictions(
             @Parameter(description = "Container UUIDs and tags already used, left out of the allowed tags") @RequestBody RootNetworkTagsNamingInfos rootNetworkTagsInfos) {
         return ResponseEntity.ok().body(networkModificationService.getRootNetworkTagsNamingRestrictions(rootNetworkTagsInfos.containerUuids(),
@@ -422,7 +395,6 @@ public class NetworkModificationController {
     @DeleteMapping(value = "/groups/stashed-modifications")
     @Operation(summary = "Delete all the stashed modifications from given groups")
     @ApiResponse(responseCode = "200", description = "All stashed modifications from the given groups are deleted")
-    @PreAuthorize("true")
     public ResponseEntity<Void> deleteStashedModificationFromGroups(@Parameter(description = "Group UUIDs") @RequestBody List<UUID> groupUuids) {
         networkModificationService.deleteStashedModificationFromGroups(groupUuids, getUserId());
         return ResponseEntity.ok().build();
@@ -431,7 +403,6 @@ public class NetworkModificationController {
     @DeleteMapping(value = "/groups/{groupUuid}/references")
     @Operation(summary = "Delete all the modification references of a group")
     @ApiResponse(responseCode = "200", description = "The modification references of the group are deleted")
-    @PreAuthorize("true")
     public ResponseEntity<Void> deleteModificationReferences(@Parameter(description = "Group UUID") @PathVariable("groupUuid") UUID groupUuid) {
         networkModificationService.deleteModificationReferences(groupUuid, getUserId());
         return ResponseEntity.ok().build();
@@ -452,7 +423,6 @@ public class NetworkModificationController {
     @PostMapping(value = "/network-modifications/root-network-tag")
     @Operation(summary = "Adds a root network tag to the applicabilities of the modifications of the given groups, if not present")
     @ApiResponse(responseCode = "200", description = "The root network tag has been successfully added")
-    @PreAuthorize("true")
     public ResponseEntity<Void> addRootNetworkTag(
             @Parameter(description = "Modification groups UUIDs") @RequestParam("groupUuids") List<UUID> groupUuids,
             @Parameter(description = "Root network tag to add") @RequestParam("newTag") String newTag) {
@@ -463,7 +433,6 @@ public class NetworkModificationController {
     @PutMapping(value = "/network-modifications/root-network-tag")
     @Operation(summary = "Renames a root network tag in the applicabilities of the modifications of the given groups")
     @ApiResponse(responseCode = "200", description = "The root network tag has been successfully renamed")
-    @PreAuthorize("true")
     public ResponseEntity<Void> renameRootNetworkTag(
             @Parameter(description = "Modification groups UUIDs") @RequestParam("groupUuids") List<UUID> groupUuids,
             @Parameter(description = "Root network tag to rename") @RequestParam("oldTag") String oldTag,
@@ -475,7 +444,6 @@ public class NetworkModificationController {
     @DeleteMapping(value = "/network-modifications/root-network-tag")
     @Operation(summary = "Deletes root network tags from the applicabilities of the modifications of the given groups, and of the given modifications with their content")
     @ApiResponse(responseCode = "200", description = "The root network tags have been successfully deleted")
-    @PreAuthorize("true")
     public ResponseEntity<Void> deleteRootNetworkTags(
             @Parameter(description = "Modification groups UUIDs") @RequestParam(name = "groupUuids", required = false) Optional<List<UUID>> groupUuids,
             @Parameter(description = "Network modifications UUIDs, including the composites content") @RequestParam(name = "uuids", required = false) Optional<List<UUID>> modificationUuids,
@@ -487,14 +455,12 @@ public class NetworkModificationController {
     @GetMapping(value = "/network-modifications/metadata", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get modifications metadata")
     @ApiResponse(responseCode = "200", description = "List of metadata used to describe modification elements")
-    @PreAuthorize("true")
     public ResponseEntity<List<ModificationMetadata>> getModificationsBaseInfos(@RequestParam("ids") List<UUID> ids) {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(networkModificationService.getModificationsBaseInfos(ids));
     }
 
     @DeleteMapping(value = "/network-modifications/index")
     @Operation(summary = "Delete indexed modifications")
-    @PreAuthorize("true")
     public ResponseEntity<Void> deleteIndexedModifications(@RequestParam("groupUuids") List<UUID> groupUuids,
                                                            @RequestParam("networkUuid") UUID networkUuid) {
         networkModificationService.deleteIndexedModificationGroups(groupUuids, networkUuid);
@@ -505,7 +471,6 @@ public class NetworkModificationController {
     @Operation(summary = "Search modifications in elasticsearch by equipmentId")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "List of modifications found")
     })
-    @PreAuthorize("true")
     public ResponseEntity<Map<UUID, List<ModificationsSearchResult>>> searchModifications(
             @RequestParam("networkUuid") UUID networkUuid,
             @RequestParam(value = "userInput") String userInput) {
@@ -516,7 +481,6 @@ public class NetworkModificationController {
     @GetMapping(value = "/network-composite-modifications/network-modifications-with-missing-info", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get the list of all the network modifications inside a list of composite modifications with information about missing composite modifications")
     @ApiResponse(responseCode = "200", description = "List of modifications inside the composite modifications and list of missing composite modifications UUIDs")
-    @PreAuthorize("true")
     public ResponseEntity<NetworkModificationsWithMissingInfo> getNetworkModificationsFromCompositeWithMissingInfo(
             @Parameter(description = "Composite modifications uuids list") @RequestParam("uuids") List<UUID> compositeModificationUuids) {
         return ResponseEntity.ok()
@@ -529,7 +493,6 @@ public class NetworkModificationController {
     @Operation(summary = "Generate bus bar section suggestions for new coupler")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "List of generated bus bar sections ids")
     })
-    @PreAuthorize("true")
     public ResponseEntity<List<String>> getBusBarSectionsForNewCoupler(
             @Parameter(description = "Voltage level id") @RequestParam("voltageLevelId") String voltageLevelId,
             @Parameter(description = "Bus bar count") @RequestParam("busBarCount") Integer busBarCount,

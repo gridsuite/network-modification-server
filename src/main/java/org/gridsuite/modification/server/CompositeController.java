@@ -51,7 +51,6 @@ public class CompositeController {
     @PutMapping(value = "/groups/{groupUuid}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Insert a list of composite network modifications passed in body at the end of a group")
     @ApiResponse(responseCode = "200", description = "The composite modification list has been added to the group.")
-    @PreAuthorize("true")
     public CompletableFuture<ResponseEntity<NetworkModificationsResult>> insertCompositeModifications(
             @Parameter(description = "updated group UUID, where modifications are inserted") @PathVariable("groupUuid") UUID targetGroupUuid,
             @Parameter(description = "Insertion method", required = true) @RequestParam(value = "action") CompositeModificationAction action,
@@ -82,7 +81,6 @@ public class CompositeController {
     @PostMapping(value = "", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Create a network composite modification")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The composite modification has been created")})
-    @PreAuthorize("true")
     public ResponseEntity<UUID> createCompositeModificationByCopying(@Parameter(description = "Composite modifications name", required = true) @RequestParam("name") String name,
                                                                      @Parameter(description = "Root network tags of the study the copies come from")
                                                                      @RequestParam("rootNetworkTags") List<String> rootNetworkTags,
@@ -95,7 +93,6 @@ public class CompositeController {
     @PostMapping(value = "/{uuid}/share", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Extract a composite modification from its container, replacing it by a reference to it")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The reference left in place of the composite modification")})
-    @PreAuthorize("true")
     public ResponseEntity<ModificationReferenceData> shareCompositeModification(
             @PathVariable("uuid") UUID compositeModificationUuid,
             @Parameter(description = "Group owning the composite modification", required = true) @RequestParam("groupUuid") UUID groupUuid,
@@ -107,7 +104,6 @@ public class CompositeController {
     @GetMapping(value = "/children-uuids", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Recursively expand a list of modification UUIDs with composites and their content UUIDs")
     @ApiResponse(responseCode = "200", description = "The full set of leaf modification UUIDs")
-    @PreAuthorize("true")
     public ResponseEntity<List<UUID>> getAllChildrenUuids(@Parameter(description = "Modification UUIDs to expand") @RequestParam("uuids") List<UUID> compositesModificationUuids) {
         return ResponseEntity.ok().body(networkModificationService.getAllChildrenUuids(compositesModificationUuids));
     }
@@ -115,7 +111,6 @@ public class CompositeController {
     @PostMapping(value = "/duplication", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Duplicate some composite modifications")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The duplicated modifications uuids mapped with their source uuid")})
-    @PreAuthorize("true")
     public ResponseEntity<Map<UUID, UUID>> duplicateCompositeModifications(
             @Parameter(description = "source modifications uuids to duplicate, mapped with the name of their duplicate (null to keep the source name)")
             @RequestBody Map<UUID, String> modificationNamesByOriginalUuid) {
@@ -130,7 +125,6 @@ public class CompositeController {
     @GetMapping(value = "/parent-composites", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "For each given network modification, find the composite currently containing it")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The parent composites were returned")})
-    @PreAuthorize("true")
     public ResponseEntity<Map<UUID, UUID>> getParentCompositeModifications(
             @Parameter(description = "Network modification UUIDs") @RequestParam("uuids") List<UUID> networkModificationUuids) {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)
