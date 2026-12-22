@@ -24,6 +24,7 @@ It provides the following capabilities:
 ## Technical Stack
 
 - Spring Boot (Web, Data JPA, Actuator)
+- Spring Security, through the authorization system of [powsybl-ws-commons](https://github.com/powsybl/powsybl-ws-commons)
 - PostgreSQL + Liquibase
 - RabbitMQ via Spring Cloud Stream
 - Elasticsearch (`spring-data-elasticsearch`)
@@ -63,6 +64,7 @@ Please read [liquibase usage](https://github.com/powsybl/powsybl-parent/#liquiba
 │  network-modification-server   │──► network-store-server  (read/write network variants)
 │                                │──► filter-server          (resolve equipment filters)
 │                                │──► report-server          (post computation logs)
+│                                │──► directory-server       (check permissions, get element names)
 └────────────────────────────────┘
              ▲  ▼
           RabbitMQ (build.run / build.cancel / build.result / build.stopped)
