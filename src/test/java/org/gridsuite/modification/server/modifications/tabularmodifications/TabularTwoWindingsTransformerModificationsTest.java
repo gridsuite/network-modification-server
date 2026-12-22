@@ -7,13 +7,16 @@
 package org.gridsuite.modification.server.modifications.tabularmodifications;
 
 import com.powsybl.iidm.network.Network;
+import org.apache.commons.lang3.tuple.Pair;
 import org.gridsuite.modification.ModificationType;
 import org.gridsuite.modification.dto.AttributeModification;
+import org.gridsuite.modification.dto.EquipmentModificationInfos;
 import org.gridsuite.modification.dto.ModificationInfos;
 import org.gridsuite.modification.dto.OperationType;
 import org.gridsuite.modification.dto.TwoWindingsTransformerModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
 import org.gridsuite.modification.server.repositories.ModificationRepository;
 import org.gridsuite.modification.server.utils.ApiUtils;
@@ -22,7 +25,6 @@ import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.testcontainers.shaded.org.apache.commons.lang3.tuple.Pair;
 
 import java.util.List;
 import java.util.UUID;
@@ -45,16 +47,14 @@ class TabularTwoWindingsTransformerModificationsTest extends AbstractNetworkModi
 
     @Override
     protected ModificationInfos buildModification() {
-        List<ModificationInfos> modifications = List.of(
-                buildOneModification("trf1", 0.0),
-                buildOneModification("trf2", 1.0)
-        );
-        return TabularModificationInfos.builder()
-                .modificationType(ModificationType.TWO_WINDINGS_TRANSFORMER_MODIFICATION)
-                .modifications(modifications)
-                .properties(List.of(TabularPropertyInfos.builder().name("P1").predefined(true).selected(true).build()))
-                .stashed(false)
-                .build();
+        TabularModificationInfos modification = (TabularModificationInfos) TabularModificationInfosFactory.buildTabularTwoWindingsTransformerModifications();
+        // the modification of an unknown equipment would end with errors
+        modification.setModifications(modification.getModifications().stream()
+            .filter(subModification -> !((EquipmentModificationInfos) subModification).getEquipmentId().startsWith("unknown"))
+            .toList());
+        modification.getModifications().forEach(subModification -> subModification.setActivated(true));
+        modification.getModifications().forEach(subModification -> ((TwoWindingsTransformerModificationInfos) subModification).setEnableOLGModification(true));
+        return modification;
     }
 
     @Override

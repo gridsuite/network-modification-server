@@ -17,11 +17,16 @@ import org.gridsuite.modification.dto.*;
 import org.gridsuite.modification.dto.tabular.TabularModificationInfos;
 import org.gridsuite.modification.dto.tabular.TabularPropertyInfos;
 import org.gridsuite.modification.modifications.tabular.TabularModification;
+import org.gridsuite.modification.modifications.utils.factories.TabularModificationInfosFactory;
 import org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import java.util.Collections;
 import java.util.List;
@@ -34,7 +39,9 @@ import static org.mockito.Mockito.when;
  * @author SARTORI David <david.sartori_externe at rte-france.com>
  */
 @Tag("IntegrationTest")
-    class TabularShuntCompensatorModificationsTest extends AbstractNetworkModificationTest {
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class TabularShuntCompensatorModificationsTest extends AbstractNetworkModificationTest {
 
     @Mock
     private Network network;
@@ -49,18 +56,7 @@ import static org.mockito.Mockito.when;
 
     @Override
     protected ModificationInfos buildModification() {
-        List<ModificationInfos> modifications = List.of(
-                ShuntCompensatorModificationInfos.builder().equipmentId("v2shunt").maximumSectionCount(new AttributeModification<>(100, OperationType.SET)).sectionCount(new AttributeModification<>(
-                        10, OperationType.SET)).build(),
-                ShuntCompensatorModificationInfos.builder().equipmentId("v5shunt").maximumSectionCount(new AttributeModification<>(200, OperationType.SET)).sectionCount(new AttributeModification<>(
-                        20, OperationType.SET)).build()
-        );
-        return TabularModificationInfos.builder()
-                .modificationType(ModificationType.SHUNT_COMPENSATOR_MODIFICATION)
-                .modifications(modifications)
-                .properties(List.of(TabularPropertyInfos.builder().name("P1").predefined(true).selected(true).build()))
-                .stashed(false)
-                .build();
+        return TabularModificationInfosFactory.buildTabularShuntCompensatorModifications();
     }
 
     @Override

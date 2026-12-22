@@ -304,10 +304,12 @@ public class NetworkModificationService {
      * containers or modifications refer to, are associated with the given root network tags: the user cannot add the
      * missing ones. The containers themselves are not checked, only their content: a composite passed as a container,
      * unlike a shared one, is left out.
+     * The error reports the missing tags: the ones among {@code rootNetworkTags} the shared modifications lack.
      */
     @Transactional(readOnly = true)
     public void assertRootNetworkTagsAllowed(@NonNull List<UUID> containerUuids, @NonNull List<UUID> modificationUuids,
-                                             @NonNull List<UUID> sharedUuids, @NonNull List<String> rootNetworkTags, @NonNull String userId) {
+                                             @NonNull List<UUID> sharedUuids, @NonNull List<String> rootNetworkTags,
+                                             @NonNull String userId) {
         if (rootNetworkTags.isEmpty()) {
             return;
         }
@@ -317,12 +319,32 @@ public class NetworkModificationService {
             return;
         }
         List<String> allowedTags = networkModificationRepository.getCommonRootNetworkTags(notWritableUuids);
-        List<String> forbiddenTags = rootNetworkTags.stream().filter(tag -> !allowedTags.contains(tag)).distinct().toList();
-        if (!forbiddenTags.isEmpty()) {
+        List<String> missingTags = rootNetworkTags.stream().filter(tag -> !allowedTags.contains(tag)).distinct().sorted().toList();
+        if (!missingTags.isEmpty()) {
             throw new NetworkModificationServerException(ROOT_NETWORK_TAGS_FORBIDDEN_BY_SHARED,
-                    String.format(ROOT_NETWORK_TAGS_FORBIDDEN_BY_SHARED.messageTemplate(), forbiddenTags, notWritableUuids, allowedTags),
-                    Map.of("allowedTags", String.join(", ", allowedTags), "allowedTagsCount", allowedTags.size()));
+                    String.format(ROOT_NETWORK_TAGS_FORBIDDEN_BY_SHARED.messageTemplate(), missingTags, notWritableUuids, allowedTags),
+                    Map.of("missingTags", String.join(", ", missingTags), "missingTagsCount", missingTags.size()));
         }
+    }
+
+    /**
+     * @return the root network tags the user may associate with the content of the given containers: when some of the
+     * shared modifications it refers to cannot be written on by the user, only the tags all of these are already
+     * associated with, but the {@code usedTags}
+     */
+    @Transactional(readOnly = true)
+    public RestrictionsOnTags getRootNetworkTagsNamingRestrictions(@NonNull List<UUID> containerUuids, @NonNull List<String> usedTags,
+                                                            @NonNull String userId) {
+        Set<UUID> notWritableUuids = getNotWritableUuids(
+                networkModificationRepository.getSharedModificationUuids(containerUuids, List.of(), List.of()), userId);
+        if (notWritableUuids.isEmpty()) {
+            return RestrictionsOnTags.UNRESTRICTED;
+        }
+        return new RestrictionsOnTags(true, withoutUsedTags(networkModificationRepository.getCommonRootNetworkTags(notWritableUuids), usedTags));
+    }
+
+    private static List<String> withoutUsedTags(List<String> allowedTags, List<String> usedTags) {
+        return allowedTags.stream().filter(tag -> !usedTags.contains(tag)).toList();
     }
 
     @Transactional
@@ -735,8 +757,8 @@ public class NetworkModificationService {
     }
 
     @Transactional
-    public UUID createCompositeModificationByCopying(@NonNull String name, @NonNull List<UUID> modificationUuids, @NonNull Collection<String> rootNetworkTags) {
-        return networkModificationRepository.createCompositeModificationByCopying(name, modificationUuids, rootNetworkTags);
+    public UUID createCompositeModificationByCopying(@NonNull String name, @NonNull List<UUID> modificationUuids, @NonNull Collection<String> rootNetworkTags, String description) {
+        return networkModificationRepository.createCompositeModificationByCopying(name, modificationUuids, rootNetworkTags, description);
     }
 
     @Transactional
@@ -744,8 +766,12 @@ public class NetworkModificationService {
         return networkModificationRepository.shareCompositeModification(groupUuid, modificationUuid, name, description);
     }
 
-    public Map<UUID, UUID> duplicateCompositeModifications(List<UUID> sourceModificationUuids) {
-        return networkModificationRepository.duplicateCompositeModifications(sourceModificationUuids);
+    /**
+     * @param modificationNamesByOriginalUuid source composite uuids mapped with the name of their duplicate, null to keep the source name
+     * @return the duplicated composite uuids mapped with their source uuid
+     */
+    public Map<UUID, UUID> duplicateCompositeModifications(Map<UUID, String> modificationNamesByOriginalUuid) {
+        return networkModificationRepository.duplicateCompositeModifications(modificationNamesByOriginalUuid);
     }
 
     public void updateModificationNameAndDescription(@NonNull UUID modificationUuid, ModificationMetadata modificationMetadata, String userId) {

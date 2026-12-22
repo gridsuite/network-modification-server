@@ -11,15 +11,15 @@ import com.powsybl.iidm.network.extensions.ConnectablePosition;
 import org.gridsuite.filter.utils.EquipmentType;
 import org.gridsuite.modification.dto.byfilter.assignment.AssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.assignment.DoubleAssignmentInfos;
-import org.gridsuite.modification.dto.byfilter.assignment.IntegerAssignmentInfos;
-import org.gridsuite.modification.dto.byfilter.assignment.StringAssignmentInfos;
 import org.gridsuite.modification.dto.byfilter.equipmentfield.LineField;
+import org.gridsuite.modification.modifications.utils.factories.ByAssignmentModificationInfosFactory;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.gridsuite.modification.modifications.utils.factories.FactoriesConstants.*;
 import static org.gridsuite.modification.server.utils.NetworkUtil.createLine;
 
 /**
@@ -80,79 +80,7 @@ public class LineModificationByAssignmentTest extends AbstractModificationByAssi
 
     @Override
     protected List<AssignmentInfos<?>> getAssignmentInfos() {
-        DoubleAssignmentInfos assignmentInfos1 = DoubleAssignmentInfos.builder()
-            .filters(List.of(filter1))
-            .editedField(LineField.X.name())
-            .value(20.)
-            .build();
-
-        IntegerAssignmentInfos assignmentInfos2 = IntegerAssignmentInfos.builder()
-            .filters(List.of(filter2))
-            .editedField(LineField.R.name())
-            .value(40)
-            .build();
-
-        IntegerAssignmentInfos assignmentInfos3 = IntegerAssignmentInfos.builder()
-            .filters(List.of(filter2))
-            .editedField(LineField.G1.name())
-            .value(35)
-            .build();
-
-        DoubleAssignmentInfos assignmentInfos4 = DoubleAssignmentInfos.builder()
-            .filters(List.of(filter1))
-            .editedField(LineField.G2.name())
-            .value(10.)
-            .build();
-
-        DoubleAssignmentInfos assignmentInfos5 = DoubleAssignmentInfos.builder()
-            .filters(List.of(filter4))
-            .editedField(LineField.B1.name())
-            .value(21.)
-            .build();
-
-        IntegerAssignmentInfos assignmentInfos6 = IntegerAssignmentInfos.builder()
-            .filters(List.of(filter3))
-            .editedField(LineField.B2.name())
-            .value(90)
-            .build();
-
-        StringAssignmentInfos assignmentInfos7 = StringAssignmentInfos.builder()
-            .filters(List.of(filter1))
-            .editedField(LineField.SELECTED_OPERATIONAL_LIMITS_GROUP_ID1.name())
-            .value("group1")
-            .build();
-
-        StringAssignmentInfos assignmentInfos8 = StringAssignmentInfos.builder()
-            .filters(List.of(filter2))
-            .editedField(LineField.SELECTED_OPERATIONAL_LIMITS_GROUP_ID2.name())
-            .value("group2")
-            .build();
-
-        StringAssignmentInfos assignmentInfos9 = StringAssignmentInfos.builder()
-            .filters(List.of(filter3))
-            .editedField(LineField.SELECTED_OPERATIONAL_LIMITS_GROUP_ID1.name())
-            .value(null)
-            .build();
-
-        StringAssignmentInfos assignmentInfos10 = StringAssignmentInfos.builder()
-            .filters(List.of(filter3))
-            .editedField(LineField.SELECTED_OPERATIONAL_LIMITS_GROUP_ID2.name())
-            .value("")
-            .build();
-
-        List<AssignmentInfos<?>> infosList = super.getAssignmentInfos();
-        infosList.addAll(List.of(assignmentInfos1,
-            assignmentInfos2,
-            assignmentInfos3,
-            assignmentInfos4,
-            assignmentInfos5,
-            assignmentInfos6,
-            assignmentInfos7,
-            assignmentInfos8,
-            assignmentInfos9,
-            assignmentInfos10));
-
-        return infosList;
+        return ByAssignmentModificationInfosFactory.buildLineModificationByAssignmentInfos();
     }
 
     @Override
@@ -160,7 +88,7 @@ public class LineModificationByAssignmentTest extends AbstractModificationByAssi
         DoubleAssignmentInfos assignmentInfos1 = DoubleAssignmentInfos.builder()
             .editedField(LineField.B1.name())
             .value(0.1)
-            .filters(List.of(filter1))
+            .filters(List.of(FILTER1))
             .build();
 
         return List.of(assignmentInfos1);

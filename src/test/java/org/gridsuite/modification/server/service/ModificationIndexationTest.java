@@ -32,9 +32,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.util.Pair;
@@ -51,7 +55,11 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @Tag("UnitTest")
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class ModificationIndexationTest {
+
+    private static final String TEST_USER_ID = "userId";
 
     // Need to mock the send reports
     @MockitoBean
@@ -68,6 +76,10 @@ class ModificationIndexationTest {
 
     @MockitoBean
     private NetworkStoreService networkStoreService;
+
+    // when unsharing, there is a call to rabbitmq to send a notification, we need to mock it
+    @MockitoBean
+    private NotificationService notificationService;
 
     @Mock
     private ReportInfos reportInfos;
@@ -301,7 +313,7 @@ class ModificationIndexationTest {
         UUID compositeUuid = networkModificationService.createCompositeModificationByCopying(
             "composite name",
             modifications.stream().map(ModificationInfos::getUuid).toList(),
-            List.of()
+            List.of(), null
         );
 
         // Need to remove the listener created in the last modifications application
@@ -550,5 +562,49 @@ class ModificationIndexationTest {
             assertEquals(Collections.emptyList(), modificationApplicationRepository.findAll());
             assertEquals(Collections.emptyList(), IterableUtils.toList(modificationApplicationInfosRepository.findAll()));
         }
+    }
+
+    @Test
+    void testUnshareModification() {
+        // load modification to be shared
+        LoadCreationInfos loadCreationInfos = createLoadCreationInfos("newLoad");
+
+        UUID groupUuid = UUID.randomUUID();
+        List<ModificationInfos> modifications = modificationRepository.saveModifications(groupUuid, List.of(ModificationEntity.fromDTO(loadCreationInfos)));
+
+        // composite modification to be shared
+        UUID compositeUuid = modificationRepository.createCompositeModificationByAssembling(modifications.stream().map(ModificationInfos::getUuid).toList());
+
+        // shared modification
+        ModificationReferenceData modificationReferenceData = modificationRepository.shareCompositeModification(groupUuid, compositeUuid, "shared", "");
+
+        networkInfos.getNetwork().getVariantManager().setWorkingVariant(variant2);
+        modifications = modificationRepository.getActiveModifications(groupUuid, null);
+        NetworkModificationResult result = TestUtils.applyModificationsBlocking(networkModificationApplicator, TestUtils.groupOnAnyRootNetwork(groupUuid, modifications, reportInfos), networkInfos);
+        assertNotNull(result);
+
+        List<ModificationApplicationEntity> modificationApplicationEntity = modificationApplicationRepository
+                .findAll();
+        List<ModificationApplicationInfos> modificationApplicationInfos = IterableUtils.toList(modificationApplicationInfosRepository.findAll());
+
+        assertEquals(1, modificationApplicationEntity.size());
+        assertEquals(1, modificationApplicationInfos.size());
+        assertEquals(modificationReferenceData.modificationUuid(), modificationApplicationEntity.getFirst().getModification().getId());
+        assertEquals(modificationReferenceData.modificationUuid(), modificationApplicationInfos.getFirst().getModificationUuid());
+
+        networkModificationService.unshareModification(modificationReferenceData.modificationUuid(), TEST_USER_ID);
+
+        modificationApplicationEntity = modificationApplicationRepository
+                .findAll();
+        modificationApplicationInfos = IterableUtils.toList(modificationApplicationInfosRepository.findAll());
+
+        assertEquals(1, modificationApplicationEntity.size());
+        assertEquals(1, modificationApplicationInfos.size());
+        modifications = modificationRepository.getActiveModifications(groupUuid, null);
+        assertEquals(1, modifications.size());
+        assertEquals(modifications.getFirst().getUuid(), modificationApplicationEntity.getFirst().getModification().getId());
+        assertNotEquals(modificationReferenceData.modificationUuid(), modificationApplicationEntity.getFirst().getModification().getId());
+        assertEquals(modifications.getFirst().getUuid(), modificationApplicationInfos.getFirst().getModificationUuid());
+        assertNotEquals(modificationReferenceData.modificationUuid(), modificationApplicationInfos.getFirst().getModificationUuid());
     }
 }

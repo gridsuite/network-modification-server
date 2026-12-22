@@ -32,6 +32,7 @@ import org.gridsuite.modification.server.service.DirectoryService;
 import org.gridsuite.modification.server.service.NetworkModificationService;
 import org.gridsuite.modification.server.service.NotificationService;
 import org.gridsuite.modification.server.service.ReportService;
+import org.gridsuite.modification.server.utils.ApiUtils;
 import org.gridsuite.modification.server.utils.NetworkCreation;
 import org.gridsuite.modification.server.utils.TestUtils;
 import org.gridsuite.modification.server.utils.elasticsearch.DisableElasticsearch;
@@ -41,8 +42,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.cloud.stream.binder.test.OutputDestination;
 import org.springframework.data.util.Pair;
 import org.springframework.http.HttpStatus;
@@ -220,6 +221,21 @@ class CompositeControllerTest {
 
         assertEquals(List.of(Map.of("PH1", false), Map.of("PH1", false)), networkModificationRepository.getModifications(compositeUuid, true)
                 .stream().map(ModificationInfos::getApplicabilityByRootNetworkTag).toList());
+    }
+
+    @Test
+    void testCreateCompositeKeepsDescription() throws Exception {
+        List<UUID> modificationUuids = createSomeSwitchModifications(TEST_GROUP_ID, 1).stream().map(ModificationInfos::getUuid).toList();
+
+        MvcResult mvcResult = mockMvc.perform(post(URI_COMPOSITE_NETWORK_MODIF_BASE).queryParam("rootNetworkTags", "PH1")
+                        .queryParam("name", "composite name").queryParam("description", "composite description")
+                        .content(mapper.writeValueAsString(modificationUuids)).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk()).andReturn();
+        UUID compositeUuid = mapper.readValue(mvcResult.getResponse().getContentAsString(), UUID.class);
+
+        CompositeModificationInfos composite = (CompositeModificationInfos) networkModificationRepository.getModificationInfo(compositeUuid);
+        assertEquals("composite name", composite.getName());
+        assertEquals("composite description", composite.getDescription());
     }
 
     @Test
@@ -658,7 +674,7 @@ class CompositeControllerTest {
         // Duplicate it without group ownership
         mvcResult = mockMvc.perform(
                         post(URI_COMPOSITE_NETWORK_MODIF_BASE + "/duplication")
-                                .content(objectWriter.writeValueAsString(List.of(compositeModificationUuid)))
+                                .content(objectWriter.writeValueAsString(ApiUtils.withoutNewNames(List.of(compositeModificationUuid))))
                                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk()).andReturn();
 
@@ -694,6 +710,44 @@ class CompositeControllerTest {
         // duplicate has been deleted
         assertEquals(ModificationBusinessErrorCode.MODIFICATION_NOT_FOUND, assertThrows(NetworkModificationServerException.class, ()
             -> networkModificationRepository.getModificationInfo(returnedNewId)).getBusinessErrorCode());
+    }
+
+    @Test
+    void testDuplicateCompositeModificationsWithNames() throws Exception {
+        List<UUID> modificationUuidList = createSomeSwitchModifications(TEST_GROUP_ID, 1).stream().map(ModificationInfos::getUuid).toList();
+        UUID firstCompositeUuid = createComposite("composite", modificationUuidList);
+        UUID secondCompositeUuid = createComposite("other composite", modificationUuidList);
+        CompositeModificationInfos firstSource = (CompositeModificationInfos) networkModificationRepository.getModificationInfo(firstCompositeUuid);
+        CompositeModificationInfos secondSource = (CompositeModificationInfos) networkModificationRepository.getModificationInfo(secondCompositeUuid);
+
+        // each composite is duplicated directly with its own new name, or keeps its source name if none is given
+        Map<UUID, String> namesBySourceUuid = new HashMap<>();
+        namesBySourceUuid.put(firstCompositeUuid, "composite (1)");
+        namesBySourceUuid.put(secondCompositeUuid, null);
+        MvcResult mvcResult = mockMvc.perform(post(URI_COMPOSITE_NETWORK_MODIF_BASE + "/duplication")
+                        .content(objectWriter.writeValueAsString(namesBySourceUuid))
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk()).andReturn();
+        Map<UUID, UUID> returnedMap = mapper.readValue(mvcResult.getResponse().getContentAsString(), new TypeReference<>() { });
+        assertEquals(2, returnedMap.size());
+
+        CompositeModificationInfos firstDuplicate = (CompositeModificationInfos) networkModificationRepository.getModificationInfo(returnedMap.get(firstCompositeUuid));
+        assertEquals("composite (1)", firstDuplicate.getName());
+        // apart from the name (and uuid), the duplicate has the same data as the source
+        firstDuplicate.setName(firstSource.getName());
+        assertThat(firstSource).recursivelyEquals(firstDuplicate);
+        assertThat(secondSource).recursivelyEquals(networkModificationRepository.getModificationInfo(returnedMap.get(secondCompositeUuid)));
+
+        // the source composites are unchanged
+        assertThat(firstSource).recursivelyEquals(networkModificationRepository.getModificationInfo(firstCompositeUuid));
+        assertThat(secondSource).recursivelyEquals(networkModificationRepository.getModificationInfo(secondCompositeUuid));
+    }
+
+    private UUID createComposite(String name, List<UUID> modificationUuids) throws Exception {
+        MvcResult mvcResult = mockMvc.perform(post(URI_COMPOSITE_NETWORK_MODIF_BASE).queryParam("rootNetworkTags", "PH1").queryParam("name", name)
+                        .content(mapper.writeValueAsString(modificationUuids)).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk()).andReturn();
+        return mapper.readValue(mvcResult.getResponse().getContentAsString(), UUID.class);
     }
 
     @Test
@@ -1728,15 +1782,19 @@ class CompositeControllerTest {
         mockMvc.perform(areRootNetworkTagsAllowed("containerUuids", TEST_GROUP2_ID, "A", "B")).andExpect(status().isOk());
 
         // C is not, the shared modification being associated with it but not its content: from the container, from the
-        // reference or from the shared modification itself
+        // reference or from the shared modification itself; only the tags the modifications lack are reported missing
         for (var request : List.of(areRootNetworkTagsAllowed("containerUuids", TEST_GROUP2_ID, "A", "C"),
                 areRootNetworkTagsAllowed("modificationUuids", referenceUuid, "C"),
                 areRootNetworkTagsAllowed("sharedUuids", sharedCompositeUuid, "C"))) {
             mockMvc.perform(request).andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.businessErrorCode").value("modification.rootNetworkTagsForbiddenByShared"))
-                    .andExpect(jsonPath("$.businessErrorValues.allowedTags").value("A, B"))
-                    .andExpect(jsonPath("$.businessErrorValues.allowedTagsCount").value(2));
+                    .andExpect(jsonPath("$.businessErrorValues.missingTags").value("C"))
+                    .andExpect(jsonPath("$.businessErrorValues.missingTagsCount").value(1));
         }
+        mockMvc.perform(areRootNetworkTagsAllowed("containerUuids", TEST_GROUP2_ID, "A", "C", "D"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.businessErrorValues.missingTags").value("C, D"))
+                .andExpect(jsonPath("$.businessErrorValues.missingTagsCount").value(2));
 
         // a user who can write on the shared modification may associate it with any tag
         when(directoryService.getElementsPermissions(any(), eq(TEST_USER_ID))).thenReturn(Map.of(sharedCompositeUuid, PermissionType.WRITE));
@@ -1746,6 +1804,39 @@ class CompositeControllerTest {
         clearInvocations(directoryService);
         mockMvc.perform(areRootNetworkTagsAllowed("containerUuids", TEST_GROUP_ID, "C")).andExpect(status().isOk());
         verifyNoInteractions(directoryService);
+    }
+
+    @Test
+    void testGetRootNetworkTagsNamingRestrictions() throws Exception {
+        UUID sharedCompositeUuid = insertSharedCompositeInSecondGroup();
+        UUID childUuid = ((CompositeModificationInfos) networkModificationRepository.getModificationInfo(sharedCompositeUuid))
+                .getModificationsInfos().getFirst().getUuid();
+        networkModificationRepository.updateRootNetworkApplicability(List.of(sharedCompositeUuid, childUuid), "B", true);
+        networkModificationRepository.updateRootNetworkApplicability(List.of(sharedCompositeUuid, childUuid), "A", false);
+        networkModificationRepository.updateRootNetworkApplicability(List.of(sharedCompositeUuid), "C", true);
+
+        // the user cannot write on the shared modification: only the tags it and all its content are associated with
+        when(directoryService.getElementsPermissions(any(), eq(TEST_USER_ID))).thenReturn(Map.of(sharedCompositeUuid, PermissionType.READ));
+        assertEquals(new RestrictionsOnTags(true, List.of("A", "B")), getRootNetworkTagsNamingRestrictions(TEST_GROUP2_ID));
+        // the tags already used are left out, as in the error values when a tag is refused
+        assertEquals(new RestrictionsOnTags(true, List.of("B")), getRootNetworkTagsNamingRestrictions(TEST_GROUP2_ID, "A"));
+
+        // a user who can write on it may use any tag
+        when(directoryService.getElementsPermissions(any(), eq(TEST_USER_ID))).thenReturn(Map.of(sharedCompositeUuid, PermissionType.WRITE));
+        assertEquals(RestrictionsOnTags.UNRESTRICTED, getRootNetworkTagsNamingRestrictions(TEST_GROUP2_ID));
+
+        // a container pointing at no shared modification does not even need the permission to be checked
+        clearInvocations(directoryService);
+        assertEquals(RestrictionsOnTags.UNRESTRICTED, getRootNetworkTagsNamingRestrictions(TEST_GROUP_ID));
+        verifyNoInteractions(directoryService);
+    }
+
+    private RestrictionsOnTags getRootNetworkTagsNamingRestrictions(UUID containerUuid, String... usedTags) throws Exception {
+        return mapper.readValue(mockMvc.perform(post("/v1/containers/root-network-tags/naming-restrictions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(new RootNetworkTagsNamingInfos(List.of(containerUuid), List.of(usedTags))))
+                        .header(HEADER_USER_ID, TEST_USER_ID))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), RestrictionsOnTags.class);
     }
 
     private MockHttpServletRequestBuilder areRootNetworkTagsAllowed(String uuidsField, UUID uuid, String... tags) throws Exception {

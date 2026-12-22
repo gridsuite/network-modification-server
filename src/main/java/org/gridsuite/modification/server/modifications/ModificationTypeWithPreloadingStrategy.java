@@ -32,7 +32,6 @@ public enum ModificationTypeWithPreloadingStrategy {
     LINE_MODIFICATION(ModificationType.LINE_MODIFICATION, PreloadingStrategy.NONE),
     TWO_WINDINGS_TRANSFORMER_CREATION(ModificationType.TWO_WINDINGS_TRANSFORMER_CREATION, PreloadingStrategy.NONE),
     TWO_WINDINGS_TRANSFORMER_MODIFICATION(ModificationType.TWO_WINDINGS_TRANSFORMER_MODIFICATION, PreloadingStrategy.NONE),
-    GROOVY_SCRIPT(ModificationType.GROOVY_SCRIPT, PreloadingStrategy.COLLECTION),
     SUBSTATION_CREATION(ModificationType.SUBSTATION_CREATION, PreloadingStrategy.NONE),
     SUBSTATION_MODIFICATION(ModificationType.SUBSTATION_MODIFICATION, PreloadingStrategy.NONE),
     SHUNT_COMPENSATOR_CREATION(ModificationType.SHUNT_COMPENSATOR_CREATION, PreloadingStrategy.NONE),
