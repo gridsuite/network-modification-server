@@ -72,6 +72,15 @@ Please read [liquibase usage](https://github.com/powsybl/powsybl-parent/#liquiba
 
 ---
 
+## Permission Checks
+
+- The business logic that determines which shared, referenced and parent modifications must be checked is kept in this server, in `ModificationAuthorizationService`.
+- Once the UUIDs of the resources to check are resolved, the endpoints are protected with Spring Security's `@PreAuthorize` and the authorization methods of `powsybl-ws-commons`.
+- As this server is not exposed by the gateway, `@PreAuthorize` is not required on every endpoint, unlike in `explore-server` or `study-server`.
+- For now, the lookups that need the permission held on each element, such as enriching the modification DTOs with permissions or renaming a root network tag (only applied to the shared modifications the user can write on), still call `directory-server` directly from this server: `@PreAuthorize` can only accept or reject the whole request.
+
+---
+
 ## Asynchronous Build Flow
 
 1. The caller sends `POST /v1/networks/{networkUuid}/build` — the server publishes a message on the `build.run` queue.
