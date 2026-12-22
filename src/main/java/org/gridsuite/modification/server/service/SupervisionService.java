@@ -24,8 +24,6 @@ public class SupervisionService {
     private final ElasticsearchOperations elasticsearchOperations;
     private final NetworkModificationService networkModificationService;
 
-    private static final int SHARING_LINKS_GROUPS_BATCH_SIZE = 100;
-
     @Value(ESConfig.MODIFICATIONS_INDEX_NAME)
     @Getter
     private String modificationIndexName;

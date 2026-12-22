@@ -382,8 +382,8 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
     List<UUID> findContainersWithReferenceInSubtrees(@Param("containerIds") Collection<UUID> containerIds);
 
     /**
-     * @return the groups holding at least one modification reference nested in a composite, at any depth. The references
-     * at the root of a group and those of the composites held by no group (shared composites) are ignored.
+     * @return the groups holding at least one modification reference, at their root or nested in a composite at any depth.
+     * The references of the composites held by no group (shared composites) are ignored.
      */
     @NativeQuery("""
             WITH RECURSIVE container_ancestors(id) AS (
