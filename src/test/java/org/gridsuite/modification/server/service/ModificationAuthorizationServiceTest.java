@@ -115,7 +115,6 @@ class ModificationAuthorizationServiceTest {
         assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, exception.getBusinessErrorCode());
     }
 
-
     private UUID saveModification(UUID groupUuid, ModificationInfos modificationInfos) {
         return networkModificationRepository.saveModifications(groupUuid, List.of(ModificationEntity.fromDTO(modificationInfos))).getFirst().getUuid();
     }
