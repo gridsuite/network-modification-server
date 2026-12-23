@@ -22,10 +22,13 @@ import org.gridsuite.modification.server.service.NetworkModificationService;
 import org.springframework.data.util.Pair;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+
+import static org.gridsuite.modification.server.utils.AuthenticationUtils.getUserId;
 
 /**
  * @author Franck Lecuyer <franck.lecuyer at rte-france.com>
@@ -57,13 +60,10 @@ public class NetworkModificationController {
                                                                            @Parameter(description = "Only metadata") @RequestParam(name = "onlyMetadata", required = false,
                                                                                    defaultValue = "false") Boolean onlyMetadata,
                                                                            @Parameter(description = "Stashed modifications") @RequestParam(name = "onlyStashed", required = false,
-                                                                                   defaultValue = "false") Boolean onlyStashed,
-                                                                           @RequestHeader(name = HEADER_USER_ID, required = false) String userId) {
+                                                                                   defaultValue = "false") Boolean onlyStashed) {
         List<ModificationInfos> modifications = networkModificationService.getNetworkModifications(containerUuid, onlyMetadata,
             onlyStashed ? StashedFilter.STASHED : StashedFilter.ALL);
-        if (userId != null) {
-            modificationPermissionService.addPermissions(modifications, userId);
-        }
+        modificationPermissionService.addPermissions(modifications, getUserId());
         return ResponseEntity.ok().body(modifications);
     }
 
@@ -129,24 +129,23 @@ public class NetworkModificationController {
     @Operation(summary = "Notify the creation of sharing links for all the modification references of groups, including in their composites")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The creation of the sharing links of the groups has been notified")})
     public ResponseEntity<Void> createSharingLinks(@RequestBody List<UUID> groupUuids,
-                                                   @RequestParam(value = "recreate", required = false, defaultValue = "false") boolean recreate,
-                                                   @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.createSharingLinks(groupUuids, recreate, userId);
+                                                   @RequestParam(value = "recreate", required = false, defaultValue = "false") boolean recreate) {
+        networkModificationService.createSharingLinks(groupUuids, recreate, getUserId());
         return ResponseEntity.ok().build();
     }
 
     @PutMapping(value = "/groups/{groupUuid}/network-modifications/move", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Move modifications from a single origin group (or its composites) into a single target group (or its composites), in request order")
     @ApiResponse(responseCode = "200", description = "The modifications have been moved.")
+    @PreAuthorize("@modificationAuthorizationService.canMoveModifications(#moveContextInfos.first)")
     public CompletableFuture<ResponseEntity<NetworkModificationsResult>> moveModifications(
             @Parameter(description = "target group UUID") @PathVariable("groupUuid") UUID targetGroupUuid,
             @Parameter(description = "origin group UUID (defaults to the target group)") @RequestParam(value = "originGroupUuid", required = false) UUID originGroupUuid,
             @Parameter(description = "apply modifications entering the target group (default true)")
             @RequestParam(value = "build", required = false, defaultValue = "true") Boolean canApply,
-            @RequestBody Pair<List<ModificationMoveInfos>, List<ModificationApplicationContext>> moveContextInfos,
-            @RequestHeader(HEADER_USER_ID) String userId) {
+            @RequestBody Pair<List<ModificationMoveInfos>, List<ModificationApplicationContext>> moveContextInfos) {
         return networkModificationService.moveModifications(Objects.requireNonNullElse(originGroupUuid, targetGroupUuid), targetGroupUuid,
-                        moveContextInfos.getFirst(), moveContextInfos.getSecond(), canApply, userId)
+                        moveContextInfos.getFirst(), moveContextInfos.getSecond(), canApply, getUserId())
                 .thenApply(ResponseEntity.ok()::body);
     }
 
@@ -164,26 +163,24 @@ public class NetworkModificationController {
     @PutMapping(value = "/network-modifications/unshare")
     @Operation(summary = "Unshare a list of reference modifications and copy the referenced composites in their place")
     @ApiResponse(responseCode = "200", description = "The reference modifications have been replaced with copies of their referenced composite")
-    public void unshareModification(@Parameter(description = "Network modification UUIDs") @RequestBody List<UUID> referenceModificationUuids,
-                                    @RequestHeader(HEADER_USER_ID) String userId) {
+    public void unshareModification(@Parameter(description = "Network modification UUIDs") @RequestBody List<UUID> referenceModificationUuids) {
+        String userId = getUserId();
         referenceModificationUuids.forEach(uuid -> networkModificationService.unshareModification(uuid, userId));
     }
 
     @DeleteMapping(value = "/groups/{groupUuid}")
     @Operation(summary = "Delete the modifications group")
     @ApiResponse(responseCode = "200", description = "Modifications group deleted")
-    public ResponseEntity<Void> deleteModificationGroup(@Parameter(description = "Group UUID") @PathVariable("groupUuid") UUID groupUuid,
-                                                        @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.deleteModificationGroups(List.of(groupUuid), userId);
+    public ResponseEntity<Void> deleteModificationGroup(@Parameter(description = "Group UUID") @PathVariable("groupUuid") UUID groupUuid) {
+        networkModificationService.deleteModificationGroups(List.of(groupUuid), getUserId());
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping(value = "/groups")
     @Operation(summary = "Delete the given modification groups")
     @ApiResponse(responseCode = "200", description = "Modifications groups are deleted")
-    public ResponseEntity<Void> deleteModificationGroups(@Parameter(description = "Group UUIDs") @RequestBody List<UUID> groupUuids,
-                                                         @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.deleteModificationGroups(groupUuids, userId);
+    public ResponseEntity<Void> deleteModificationGroups(@Parameter(description = "Group UUIDs") @RequestBody List<UUID> groupUuids) {
+        networkModificationService.deleteModificationGroups(groupUuids, getUserId());
         return ResponseEntity.ok().build();
     }
 
@@ -228,11 +225,11 @@ public class NetworkModificationController {
     @PutMapping(value = "/network-modifications/{uuid}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Update a network modification")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The network modification was updated")})
+    @PreAuthorize("@modificationAuthorizationService.canWriteModifications(#networkModificationUuid)")
     public ResponseEntity<Void> updateNetworkModification(
             @Parameter(description = "Network modification UUID") @PathVariable("uuid") UUID networkModificationUuid,
-            @RequestBody ModificationInfos modificationInfos,
-            @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.updateNetworkModification(networkModificationUuid, modificationInfos, userId);
+            @RequestBody ModificationInfos modificationInfos) {
+        networkModificationService.updateNetworkModification(networkModificationUuid, modificationInfos, getUserId());
         return ResponseEntity.ok().build();
     }
 
@@ -240,12 +237,9 @@ public class NetworkModificationController {
     @Operation(summary = "Get a network modification")
     @ApiResponse(responseCode = "200", description = "The network modifications were returned")
     public ResponseEntity<ModificationInfos> getNetworkModification(
-            @Parameter(description = "Network modification UUID") @PathVariable("uuid") UUID networkModificationUuid,
-            @RequestHeader(name = HEADER_USER_ID, required = false) String userId) {
+            @Parameter(description = "Network modification UUID") @PathVariable("uuid") UUID networkModificationUuid) {
         ModificationInfos modification = networkModificationService.getNetworkModification(networkModificationUuid);
-        if (userId != null) {
-            modificationPermissionService.addPermissions(modification, userId);
-        }
+        modificationPermissionService.addPermissions(modification, getUserId());
         return ResponseEntity.ok().body(modification);
     }
 
@@ -253,9 +247,8 @@ public class NetworkModificationController {
     @Operation(summary = "Delete network modifications")
     @ApiResponse(responseCode = "200", description = "The network modifications were deleted")
     public ResponseEntity<Void> deleteNetworkModifications(
-            @Parameter(description = "Network modification UUIDs") @RequestParam(name = "uuids") List<UUID> networkModificationUuids,
-            @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.deleteNetworkModifications(networkModificationUuids, userId);
+            @Parameter(description = "Network modification UUIDs") @RequestParam(name = "uuids") List<UUID> networkModificationUuids) {
+        networkModificationService.deleteNetworkModifications(networkModificationUuids, getUserId());
         return ResponseEntity.ok().build();
     }
 
@@ -306,13 +299,13 @@ public class NetworkModificationController {
     @PutMapping(value = "/network-modifications", produces = MediaType.APPLICATION_JSON_VALUE, params = "stashed")
     @Operation(summary = "stash or unstash network modifications")
     @ApiResponse(responseCode = "200", description = "The network modifications were stashed")
+    @PreAuthorize("@modificationAuthorizationService.canWriteParentComposites(#networkModificationUuids)")
     public ResponseEntity<Void> stashNetworkModifications(
-            @RequestHeader(HEADER_USER_ID) String userId,
             @Parameter(description = "Network modification UUIDs") @RequestParam("uuids") List<UUID> networkModificationUuids,
             @Parameter(description = "Group UUID") @RequestParam("groupUuid") UUID groupUuid,
             @Parameter(description = "stash or unstash network modifications") @RequestParam(name = "stashed", defaultValue = "true") Boolean stashed) {
         if (Boolean.TRUE.equals(stashed)) {
-            networkModificationService.stashNetworkModifications(groupUuid, networkModificationUuids, userId);
+            networkModificationService.stashNetworkModifications(groupUuid, networkModificationUuids, getUserId());
             networkModificationService.reorderNetworkModifications(groupUuid, Boolean.FALSE);
         } else {
             networkModificationService.restoreNetworkModifications(groupUuid, networkModificationUuids);
@@ -366,9 +359,8 @@ public class NetworkModificationController {
     @Operation(summary = "Whether the containers (groups or composites) point to shared modifications and, if so, whether the user can write on all, some or none of them")
     @ApiResponse(responseCode = "200", description = "The write access on the shared modifications was returned")
     public ResponseEntity<SharedModificationsWriteAccess> getReferencedModificationsWriteAccess(
-            @Parameter(description = "Container UUIDs") @RequestParam("uuids") List<UUID> containerUuids,
-            @RequestHeader(HEADER_USER_ID) String userId) {
-        return ResponseEntity.ok().body(networkModificationService.getReferencedModificationsWriteAccess(containerUuids, userId));
+            @Parameter(description = "Container UUIDs") @RequestParam("uuids") List<UUID> containerUuids) {
+        return ResponseEntity.ok().body(networkModificationService.getReferencedModificationsWriteAccess(containerUuids, getUserId()));
     }
 
     @PostMapping(value = "/containers/root-network-tags/authorized", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -379,10 +371,9 @@ public class NetworkModificationController {
         @ApiResponse(responseCode = "403", description = "At least one of them is not associated with one of the tags")
     })
     public ResponseEntity<Void> areRootNetworkTagsAllowed(
-            @Parameter(description = "Modifications to check and root network tags") @RequestBody RootNetworkTagsCheckInfos checkInfos,
-            @RequestHeader(HEADER_USER_ID) String userId) {
+            @Parameter(description = "Modifications to check and root network tags") @RequestBody RootNetworkTagsCheckInfos checkInfos) {
         networkModificationService.assertRootNetworkTagsAllowed(checkInfos.containerUuids(), checkInfos.modificationUuids(),
-                checkInfos.sharedUuids(), checkInfos.tags(), userId);
+                checkInfos.sharedUuids(), checkInfos.tags(), getUserId());
         return ResponseEntity.ok().build();
     }
 
@@ -392,61 +383,58 @@ public class NetworkModificationController {
         " when it refers to shared modifications the user cannot write on")
     @ApiResponse(responseCode = "200", description = "The root network tags naming restrictions were returned")
     public ResponseEntity<RestrictionsOnTags> getRootNetworkTagsNamingRestrictions(
-            @Parameter(description = "Container UUIDs and tags already used, left out of the allowed tags") @RequestBody RootNetworkTagsNamingInfos rootNetworkTagsInfos,
-            @RequestHeader(HEADER_USER_ID) String userId) {
+            @Parameter(description = "Container UUIDs and tags already used, left out of the allowed tags") @RequestBody RootNetworkTagsNamingInfos rootNetworkTagsInfos) {
         return ResponseEntity.ok().body(networkModificationService.getRootNetworkTagsNamingRestrictions(rootNetworkTagsInfos.containerUuids(),
-                rootNetworkTagsInfos.usedTags(), userId));
+                rootNetworkTagsInfos.usedTags(), getUserId()));
     }
 
     @PutMapping(value = "/network-modifications/activation", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Updates the activation of network modifications")
     @ApiResponse(responseCode = "200", description = "The activation of the network modifications has been successfully updated")
+    @PreAuthorize("@modificationAuthorizationService.canWriteParentComposites(#networkModificationUuids)")
     public ResponseEntity<Void> updateNetworkModificationActivation(
             @Parameter(description = "Network modifications UUIDs") @RequestBody List<UUID> networkModificationUuids,
-            @RequestParam("active") boolean active,
-            @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.updateNetworkModificationActivation(networkModificationUuids, active, userId);
+            @RequestParam("active") boolean active) {
+        networkModificationService.updateNetworkModificationActivation(networkModificationUuids, active, getUserId());
         return ResponseEntity.ok().build();
     }
 
     @PutMapping(value = "/network-modifications/{uuid}/name-and-description", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Update a modification name and description")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The composite modification has been updated")})
+    @PreAuthorize("@modificationAuthorizationService.canWriteModifications(#modificationUuid)")
     public ResponseEntity<Void> updateModificationNameAndDescription(
             @PathVariable("uuid") UUID modificationUuid,
-            @Parameter(description = "New composite metadata") @RequestBody ModificationMetadata modificationMetadata,
-            @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.updateModificationNameAndDescription(modificationUuid, modificationMetadata, userId);
+            @Parameter(description = "New composite metadata") @RequestBody ModificationMetadata modificationMetadata) {
+        networkModificationService.updateModificationNameAndDescription(modificationUuid, modificationMetadata);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping(value = "/groups/stashed-modifications")
     @Operation(summary = "Delete all the stashed modifications from given groups")
     @ApiResponse(responseCode = "200", description = "All stashed modifications from the given groups are deleted")
-    public ResponseEntity<Void> deleteStashedModificationFromGroups(@Parameter(description = "Group UUIDs") @RequestBody List<UUID> groupUuids,
-                                                                   @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.deleteStashedModificationFromGroups(groupUuids, userId);
+    public ResponseEntity<Void> deleteStashedModificationFromGroups(@Parameter(description = "Group UUIDs") @RequestBody List<UUID> groupUuids) {
+        networkModificationService.deleteStashedModificationFromGroups(groupUuids, getUserId());
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping(value = "/groups/{groupUuid}/references")
     @Operation(summary = "Delete all the modification references of a group")
     @ApiResponse(responseCode = "200", description = "The modification references of the group are deleted")
-    public ResponseEntity<Void> deleteModificationReferences(@Parameter(description = "Group UUID") @PathVariable("groupUuid") UUID groupUuid,
-                                                             @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.deleteModificationReferences(groupUuid, userId);
+    public ResponseEntity<Void> deleteModificationReferences(@Parameter(description = "Group UUID") @PathVariable("groupUuid") UUID groupUuid) {
+        networkModificationService.deleteModificationReferences(groupUuid, getUserId());
         return ResponseEntity.ok().build();
     }
 
     @PutMapping(value = "/network-modifications/root-network-applicability", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Updates the applicability of network modifications for a root network tag")
     @ApiResponse(responseCode = "200", description = "The applicability of the network modifications has been successfully updated")
+    @PreAuthorize("@modificationAuthorizationService.canWriteModifications(#networkModificationUuids)")
     public ResponseEntity<Void> updateRootNetworkApplicability(
             @Parameter(description = "Network modifications UUIDs") @RequestBody List<UUID> networkModificationUuids,
             @Parameter(description = "Root network tag") @RequestParam("rootNetworkTag") String rootNetworkTag,
-            @Parameter(description = "Applicability on this root network tag") @RequestParam("applicable") boolean applicable,
-            @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.updateRootNetworkApplicability(networkModificationUuids, rootNetworkTag, applicable, userId);
+            @Parameter(description = "Applicability on this root network tag") @RequestParam("applicable") boolean applicable) {
+        networkModificationService.updateRootNetworkApplicability(networkModificationUuids, rootNetworkTag, applicable, getUserId());
         return ResponseEntity.ok().build();
     }
 
@@ -466,9 +454,8 @@ public class NetworkModificationController {
     public ResponseEntity<Void> renameRootNetworkTag(
             @Parameter(description = "Modification groups UUIDs") @RequestParam("groupUuids") List<UUID> groupUuids,
             @Parameter(description = "Root network tag to rename") @RequestParam("oldTag") String oldTag,
-            @Parameter(description = "Root network tag to rename it to") @RequestParam("newTag") String newTag,
-            @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.renameRootNetworkTag(groupUuids, oldTag, newTag, userId);
+            @Parameter(description = "Root network tag to rename it to") @RequestParam("newTag") String newTag) {
+        networkModificationService.renameRootNetworkTag(groupUuids, oldTag, newTag, getUserId());
         return ResponseEntity.ok().build();
     }
 

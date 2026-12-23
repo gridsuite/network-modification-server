@@ -42,7 +42,6 @@ import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.util.Pair;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.HttpClientErrorException;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -213,37 +212,14 @@ public class NetworkModificationService {
         return new NetworkInfos(network, networkUuid, isVariantPresent);
     }
 
-    public void checkModificationsPermission(@NonNull List<UUID> modificationUuids, @NonNull String userId) {
-        Set<UUID> uuids = new LinkedHashSet<>(
-                networkModificationRepository.getAllReferencedModificationAncestorsUuids(modificationUuids)
-        );
-        modificationUuids.stream()
-                .filter(networkModificationRepository::isModificationReferenced)
-                .forEach(uuids::add);
-
-        // add also referenced modifications
-        uuids.addAll(modificationRepository.findReferencedModificationIds(modificationUuids));
-
-        if (!uuids.isEmpty()) {
-            try {
-                directoryService.checkPermission(new ArrayList<>(uuids), userId, PermissionType.WRITE);
-            } catch (HttpClientErrorException.Forbidden _) {
-                throw new NetworkModificationServerException(MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED);
-            }
-        }
-    }
-
     @Transactional
     public void updateNetworkModification(@NonNull UUID modificationUuid, @NonNull ModificationInfos modificationInfos, @NonNull String userId) {
-        checkModificationsPermission(List.of(modificationUuid), userId);
         networkModificationRepository.updateModification(modificationUuid, modificationInfos);
         emitReferencedAncestorsUpdated(List.of(modificationUuid), userId);
     }
 
     @Transactional
     public void updateNetworkModificationActivation(@NonNull List<UUID> modificationUuids, boolean active, @NonNull String userId) {
-        List<UUID> parentComposites = getParentCompositeModificationsNonTransactional(modificationUuids).values().stream().toList();
-        checkModificationsPermission(parentComposites, userId);
         networkModificationRepository.updateModificationActivation(modificationUuids, active);
         emitReferencedAncestorsUpdated(modificationUuids, userId);
     }
@@ -261,7 +237,6 @@ public class NetworkModificationService {
     @Transactional
     public void updateRootNetworkApplicability(@NonNull List<UUID> modificationUuids, @NonNull String rootNetworkTag, boolean applicable, String userId) {
         assertRootNetworkTagFits(rootNetworkTag);
-        checkModificationsPermission(modificationUuids, userId);
         networkModificationRepository.updateRootNetworkApplicability(modificationUuids, rootNetworkTag, applicable);
 
         modificationRepository.findReferencedModificationIds(modificationUuids)
@@ -429,26 +404,7 @@ public class NetworkModificationService {
         return SharedModificationsWriteAccess.SOME_WRITABLE;
     }
 
-    public void assertReferencedModificationsAreWritable(@NonNull List<UUID> containerUuids, @NonNull String userId) {
-        Set<UUID> sharedModificationUuids = networkModificationRepository.getReferencedModificationUuids(containerUuids);
-        if (sharedModificationUuids.isEmpty()) {
-            return;
-        }
-        try {
-            directoryService.checkPermission(sharedModificationUuids, userId, PermissionType.WRITE);
-        } catch (HttpClientErrorException.Forbidden _) {
-            throw new NetworkModificationServerException(MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED,
-                    String.format(MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED.messageTemplate(), sharedModificationUuids),
-                    Map.of("sharedModificationUuids", sharedModificationUuids));
-        }
-    }
-
     public void stashNetworkModifications(UUID groupUuid, @NonNull List<UUID> modificationUuids, @NonNull String userId) {
-
-        //Check permission only on parent composites
-        List<UUID> parentComposites = getParentCompositeModificationsNonTransactional(modificationUuids).values().stream().toList();
-        checkModificationsPermission(parentComposites, userId);
-
         // Collect referenced ancestor composites before stashing, since stashed modifications are moved out of their composite
         List<UUID> referencedAncestorUuids = networkModificationRepository.getAllReferencedModificationAncestorsUuids(modificationUuids);
 
@@ -618,17 +574,6 @@ public class NetworkModificationService {
             @NonNull List<ModificationApplicationContext> applicationContexts,
             boolean canApply,
             @NonNull String userId) {
-
-        // check if we have permission to move the modifications on source and target groups
-        List<UUID> parentComposites = getParentCompositeModificationsNonTransactional(moveInfos.stream().map(ModificationMoveInfos::modificationUuid).toList())
-                .values().stream().toList();
-
-        List<UUID> uuids = Stream.concat(
-                parentComposites.stream(),
-                moveInfos.stream().map(ModificationMoveInfos::targetCompositeUuid).filter(Objects::nonNull)
-        ).distinct().toList();
-        checkModificationsPermission(uuids, userId);
-
         // Collect referenced ancestor composites before moving, since moved modifications may leave their referenced composite
         Set<UUID> referencedAncestorUuids = new HashSet<>(networkModificationRepository.getAllReferencedModificationAncestorsUuids(
                 moveInfos.stream().map(ModificationMoveInfos::modificationUuid).toList()));
@@ -740,9 +685,6 @@ public class NetworkModificationService {
 
     @Transactional
     public UUID createCompositeModificationByAssembling(@NonNull List<UUID> assembledModificationsUuids, @NonNull String userId) {
-
-        List<UUID> parentComposites = getParentCompositeModificationsNonTransactional(assembledModificationsUuids).values().stream().toList();
-        checkModificationsPermission(parentComposites, userId);
         UUID newCompositeUuid = networkModificationRepository.createCompositeModificationByAssembling(assembledModificationsUuids);
 
         // the references among the assembled modifications are now located in the new composite
@@ -774,13 +716,11 @@ public class NetworkModificationService {
         return networkModificationRepository.duplicateCompositeModifications(modificationNamesByOriginalUuid);
     }
 
-    public void updateModificationNameAndDescription(@NonNull UUID modificationUuid, ModificationMetadata modificationMetadata, String userId) {
-        checkModificationsPermission(List.of(modificationUuid), userId);
+    public void updateModificationNameAndDescription(@NonNull UUID modificationUuid, ModificationMetadata modificationMetadata) {
         networkModificationRepository.updateModificationNameAndDescription(modificationUuid, modificationMetadata);
     }
 
     public void replaceCompositeModification(@NonNull UUID compositeUuid, String name, String description, List<UUID> modificationUuids, @NonNull String userId) {
-        checkModificationsPermission(List.of(compositeUuid), userId);
         // the deleted references were inside the composite, so in its group
         UUID groupUuid = modificationRepository.findGroupIdByModificationId(compositeUuid);
         List<ModificationReferenceData> deletedReferences = networkModificationRepository.replaceCompositeModification(compositeUuid, name, description, modificationUuids);

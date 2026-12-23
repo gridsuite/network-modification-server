@@ -24,6 +24,7 @@ It provides the following capabilities:
 ## Technical Stack
 
 - Spring Boot (Web, Data JPA, Actuator)
+- Spring Security, through the authorization system of [powsybl-ws-commons](https://github.com/powsybl/powsybl-ws-commons)
 - PostgreSQL + Liquibase
 - RabbitMQ via Spring Cloud Stream
 - Elasticsearch (`spring-data-elasticsearch`)
@@ -63,10 +64,20 @@ Please read [liquibase usage](https://github.com/powsybl/powsybl-parent/#liquiba
 │  network-modification-server   │──► network-store-server  (read/write network variants)
 │                                │──► filter-server          (resolve equipment filters)
 │                                │──► report-server          (post computation logs)
+│                                │──► directory-server       (check permissions, get element names)
 └────────────────────────────────┘
              ▲  ▼
           RabbitMQ (build.run / build.cancel / build.result / build.stopped)
 ```
+
+---
+
+## Permission Checks
+
+- The business logic that determines which shared, referenced and parent modifications must be checked is kept in this server, in `ModificationAuthorizationService`.
+- Once the UUIDs of the resources to check are resolved, the endpoints are protected with Spring Security's `@PreAuthorize` and the authorization methods of `powsybl-ws-commons`.
+- As this server is not exposed by the gateway, `@PreAuthorize` is not required on every endpoint, unlike in `explore-server` or `study-server`.
+- For now, the lookups that need the permission held on each element, such as enriching the modification DTOs with permissions or renaming a root network tag (only applied to the shared modifications the user can write on), still call `directory-server` directly from this server: `@PreAuthorize` can only accept or reject the whole request.
 
 ---
 
