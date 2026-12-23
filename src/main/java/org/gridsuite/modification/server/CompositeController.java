@@ -19,6 +19,7 @@ import org.gridsuite.modification.server.service.NetworkModificationService;
 import org.springframework.data.util.Pair;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,7 +27,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-import static org.gridsuite.modification.server.NetworkModificationController.HEADER_USER_ID;
+import static org.gridsuite.modification.server.utils.AuthenticationUtils.getUserId;
 
 /**
  * @author Mathieu Deharbe <mathieu.deharbe at rte-france.com>
@@ -69,11 +70,11 @@ public class CompositeController {
     @PostMapping(value = "/", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Assemble some network modifications into a new composite modification")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The composite modification has been created")})
+    @PreAuthorize("@modificationAuthorizationService.canWriteParentComposites(#assembledModificationsUuids)")
     public ResponseEntity<UUID> createCompositeModificationByAssembling(
-            @RequestHeader(HEADER_USER_ID) String userId,
             @RequestBody List<UUID> assembledModificationsUuids) {
         return ResponseEntity.ok().body(
-                networkModificationService.createCompositeModificationByAssembling(assembledModificationsUuids, userId)
+                networkModificationService.createCompositeModificationByAssembling(assembledModificationsUuids, getUserId())
         );
     }
 
@@ -133,12 +134,12 @@ public class CompositeController {
     @PutMapping(value = "/{uuid}/replace", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Replaces all the network modifications inside a network composite modification")
     @ApiResponses(value = {@ApiResponse(responseCode = "200", description = "The composite modification has been updated")})
+    @PreAuthorize("@modificationAuthorizationService.canWriteModifications(#compositeModificationUuid)")
     public ResponseEntity<Void> replaceCompositeModification(@PathVariable("uuid") UUID compositeModificationUuid,
                                                             @Parameter(description = "New composite name") @RequestParam(value = "name") String name,
                                                             @Parameter(description = "New composite description") @RequestParam(value = "description", required = false) String description,
-                                                            @RequestBody List<UUID> modificationUuids,
-                                                            @RequestHeader(HEADER_USER_ID) String userId) {
-        networkModificationService.replaceCompositeModification(compositeModificationUuid, name, description, modificationUuids, userId);
+                                                            @RequestBody List<UUID> modificationUuids) {
+        networkModificationService.replaceCompositeModification(compositeModificationUuid, name, description, modificationUuids, getUserId());
         return ResponseEntity.ok().build();
     }
 }
