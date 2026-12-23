@@ -75,6 +75,8 @@ powsybl-ws:
   autoconfigure:
     base-exception-handler:
       enable: false
+    authorization-system:
+      enable: true
 
 # maximum concurrent applications of modifications with preloadingStrategy=ALL_COLLECTIONS_NEEDED_FOR_BUS_VIEW
 # to avoid out of memory issues
