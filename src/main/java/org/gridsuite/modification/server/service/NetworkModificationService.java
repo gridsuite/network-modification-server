@@ -565,10 +565,15 @@ public class NetworkModificationService {
     public CompletableFuture<NetworkModificationsResult> moveModifications(
             @NonNull UUID originGroupUuid,
             @NonNull UUID targetGroupUuid,
-            @NonNull List<ModificationMoveInfos> moveInfos,
+            @NonNull List<ModificationMoveInfos> requestedMoves,
             @NonNull List<ModificationApplicationContext> applicationContexts,
             boolean canApply,
             @NonNull String userId) {
+        List<ModificationMoveInfos> moveInfos = requestedMoves.stream()
+                .distinct()
+                // a cut modification may have been moved to another node before being pasted
+                .filter(move -> isInGroupOrShared(move.modificationUuid(), originGroupUuid))
+                .toList();
         List<UUID> modificationUuids = moveInfos.stream().map(ModificationMoveInfos::modificationUuid).toList();
         // the modifications not nested in a composite sit directly under the origin group
         Map<UUID, UUID> sourceCompositeByModification = getParentCompositeModificationsNonTransactional(modificationUuids);
@@ -593,6 +598,11 @@ public class NetworkModificationService {
 
         return applyModifications(targetGroupUuid, allMoved, applicationContexts)
                 .thenApply(r -> new NetworkModificationsResult(movedUuids, r));
+    }
+
+    private boolean isInGroupOrShared(UUID modificationUuid, UUID groupUuid) {
+        UUID owningGroupUuid = modificationRepository.findGroupIdByModificationId(modificationUuid);
+        return owningGroupUuid == null || owningGroupUuid.equals(groupUuid);
     }
 
     private void updateSharingLinksOfMovedReferences(UUID originGroupUuid, UUID targetGroupUuid, Map<UUID, UUID> sourceCompositeByModification,

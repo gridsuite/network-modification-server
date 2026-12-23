@@ -958,11 +958,25 @@ class CompositeControllerTest {
 
         int rootSizeBefore = networkModificationRepository.getModifications(TEST_GROUP_ID, true).size();
 
-        // Move first sub-modification from composite to root level (no targetCompositeUuid)
         UUID movingUuid = actualSubUuids.getFirst();
+
+        // The content of the composite inserted in the group does not come from the origin group of the request: nothing moves
+        UUID insertedCompositeUuid = networkModificationRepository.getModifications(TEST_GROUP_ID, true).getFirst().getUuid();
+        List<UUID> insertedSubUuids = getContainerModifications(insertedCompositeUuid, true).stream().map(ModificationInfos::getUuid).toList();
+        mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
+                        .queryParam("originGroupUuid", TEST_GROUP2_ID.toString())
+                        .queryParam("build", "false")
+                        .content(getJsonBodyMove(insertedSubUuids, null, null))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header(HEADER_USER_ID, TEST_USER_ID))
+                .andExpect(status().isOk());
+        assertEquals(2, insertedSubUuids.size());
+        assertEquals(insertedSubUuids, getContainerModifications(insertedCompositeUuid, true).stream().map(ModificationInfos::getUuid).toList());
+
+        // Move first sub-modification from composite to root level (no targetCompositeUuid), requested twice but moved once
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
                         .queryParam("build", "false")
-                        .content(getJsonBodyMove(List.of(movingUuid), null, null))
+                        .content(getJsonBodyMove(List.of(movingUuid, movingUuid), null, null))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(HEADER_USER_ID, TEST_USER_ID))
                 .andExpect(status().isOk());
