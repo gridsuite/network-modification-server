@@ -1166,7 +1166,7 @@ class CompositeControllerTest {
                 .andExpect(status().isForbidden());
         // moving out of the shared composite
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
-                        .content(getJsonBodyMove(List.of(childUuid), sharedCompositeUuid, null))
+                        .content(getJsonBodyMove(List.of(childUuid), null, null))
                         .header(HEADER_USER_ID, TEST_USER_ID)
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
