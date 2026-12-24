@@ -1178,15 +1178,16 @@ class CompositeControllerTest {
                 .andExpect(status().isForbidden());
         verify(authorizationService, times(4)).canWrite(List.of(sharedCompositeUuid));
 
-        // the shared composite itself sits in no composite: nothing to check
+        // the activation of the shared composite itself can't be changed, whatever the permissions
         clearInvocations(authorizationService);
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE + "/activation")
                         .param("active", "false")
                         .content(mapper.writeValueAsString(List.of(sharedCompositeUuid)))
                         .header(HEADER_USER_ID, TEST_USER_ID)
                         .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
         verifyNoInteractions(authorizationService);
+        assertEquals(true, networkModificationRepository.getModificationInfo(sharedCompositeUuid).getActivated());
     }
 
     private void forbidWritingSharedModifications() {
