@@ -24,7 +24,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -88,32 +87,6 @@ class NetworkModificationServiceTest {
                 .anyMatch(modificationInfos -> modificationInfos.getUuid().equals(childUuid)));
         // the composite itself is left in place, now empty
         assertEquals(List.of(compositeUuid), modificationRepository.findAllChildrenUuids(compositeUuid));
-    }
-
-    @Test
-    void shouldFindParentCompositeOnlyForModificationsNestedInAComposite() {
-        UUID groupUuid = UUID.randomUUID();
-        CompositeModificationInfos compositeModificationInfos = compositeModification(
-                UUID.randomUUID(),
-                List.of(dummyModification(UUID.randomUUID()))
-        );
-
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                groupUuid, List.of(
-                        ModificationEntity.fromDTO(compositeModificationInfos),
-                        ModificationEntity.fromDTO(dummyModification(UUID.randomUUID()))
-                ));
-        CompositeModificationInfos savedComposite = (CompositeModificationInfos) saved.getFirst();
-        UUID compositeUuid = savedComposite.getUuid();
-        UUID nestedChildUuid = savedComposite.getModificationsInfos().getFirst().getUuid();
-        UUID directGroupChildUuid = saved.get(1).getUuid();
-
-        Map<UUID, UUID> parentComposites = networkModificationService.getParentCompositeModifications(
-                List.of(nestedChildUuid, directGroupChildUuid));
-
-        assertEquals(1, parentComposites.size());
-        assertEquals(compositeUuid, parentComposites.get(nestedChildUuid));
-        assertFalse(parentComposites.containsKey(directGroupChildUuid));
     }
 
     @Test

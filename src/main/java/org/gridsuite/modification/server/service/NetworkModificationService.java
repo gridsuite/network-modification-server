@@ -366,11 +366,6 @@ public class NetworkModificationService {
      * @return the composite holding each of the given modifications, keyed by modification id; a modification
      * sitting directly under a group is absent from the map
      */
-    @Transactional(readOnly = true)
-    public Map<UUID, UUID> getParentCompositeModifications(@NonNull List<UUID> modificationUuids) {
-        return getParentCompositeModificationsNonTransactional(modificationUuids);
-    }
-
     private Map<UUID, UUID> getParentCompositeModificationsNonTransactional(@NonNull List<UUID> modificationUuids) {
         if (modificationUuids.isEmpty()) {
             return Map.of();
@@ -570,22 +565,31 @@ public class NetworkModificationService {
     public CompletableFuture<NetworkModificationsResult> moveModifications(
             @NonNull UUID originGroupUuid,
             @NonNull UUID targetGroupUuid,
-            @NonNull List<ModificationMoveInfos> moveInfos,
+            @NonNull List<ModificationMoveInfos> requestedMoves,
             @NonNull List<ModificationApplicationContext> applicationContexts,
             boolean canApply,
             @NonNull String userId) {
+        List<ModificationMoveInfos> moveInfos = requestedMoves.stream()
+                .distinct()
+                // a cut modification may have been moved to another node before being pasted
+                .filter(move -> isInGroupOrShared(move.modificationUuid(), originGroupUuid))
+                .toList();
+        List<UUID> modificationUuids = moveInfos.stream().map(ModificationMoveInfos::modificationUuid).toList();
+        // the modifications not nested in a composite sit directly under the origin group
+        Map<UUID, UUID> sourceCompositeByModification = getParentCompositeModificationsNonTransactional(modificationUuids);
+
         // Collect referenced ancestor composites before moving, since moved modifications may leave their referenced composite
-        Set<UUID> referencedAncestorUuids = new HashSet<>(networkModificationRepository.getAllReferencedModificationAncestorsUuids(
-                moveInfos.stream().map(ModificationMoveInfos::modificationUuid).toList()));
+        Set<UUID> referencedAncestorUuids = new HashSet<>(networkModificationRepository.getAllReferencedModificationAncestorsUuids(modificationUuids));
         List<ModificationInfos> allMoved = new ArrayList<>();
         // one transaction per move, through the repository proxy
         moveInfos.forEach(m -> allMoved.addAll(networkModificationRepository.moveModifications(
-                toContainerInfos(originGroupUuid, m.sourceCompositeUuid()), toContainerInfos(targetGroupUuid, m.targetCompositeUuid()),
+                toContainerInfos(originGroupUuid, sourceCompositeByModification.get(m.modificationUuid())), toContainerInfos(targetGroupUuid, m.targetCompositeUuid()),
                 List.of(m.modificationUuid()), m.insertBeforeUuid())));
         List<UUID> movedUuids = allMoved.stream().map(ModificationInfos::getUuid).toList();
         // then the referenced ancestor composites the moved modifications entered
         referencedAncestorUuids.addAll(networkModificationRepository.getAllReferencedModificationAncestorsUuids(movedUuids));
         emitReferencedModificationsUpdated(List.copyOf(referencedAncestorUuids), userId);
+        updateSharingLinksOfMovedReferences(originGroupUuid, targetGroupUuid, sourceCompositeByModification, movedUuids, userId);
 
         // only modifications entering the target group need to be applied
         if (!canApply || allMoved.isEmpty() || originGroupUuid.equals(targetGroupUuid)) {
@@ -594,6 +598,28 @@ public class NetworkModificationService {
 
         return applyModifications(targetGroupUuid, allMoved, applicationContexts)
                 .thenApply(r -> new NetworkModificationsResult(movedUuids, r));
+    }
+
+    private boolean isInGroupOrShared(UUID modificationUuid, UUID groupUuid) {
+        UUID owningGroupUuid = modificationRepository.findGroupIdByModificationId(modificationUuid);
+        return owningGroupUuid == null || owningGroupUuid.equals(groupUuid);
+    }
+
+    private void updateSharingLinksOfMovedReferences(UUID originGroupUuid, UUID targetGroupUuid, Map<UUID, UUID> sourceCompositeByModification,
+                                                     List<UUID> movedUuids, String userId) {
+        List<ModificationReferenceData> references;
+        if (originGroupUuid.equals(targetGroupUuid)) {
+            // same node: only the moved references changing of composite are concerned, a reorder changes no link
+            Map<UUID, UUID> targetCompositeByModification = getParentCompositeModificationsNonTransactional(movedUuids);
+            List<UUID> changingContainerUuids = movedUuids.stream()
+                    .filter(uuid -> !Objects.equals(sourceCompositeByModification.get(uuid), targetCompositeByModification.get(uuid)))
+                    .toList();
+            references = getModificationsReferencesNonTransactional(changingContainerUuids, false);
+        } else {
+            // another node: the node of every moved reference changes, the ones nested in a moved composite included
+            references = getModificationsReferencesNonTransactional(movedUuids, true);
+        }
+        notificationService.emitSharingLinksChanged(SharingLinkAction.UPDATE, targetGroupUuid, references, userId);
     }
 
     /** A null composite designates the group itself */
