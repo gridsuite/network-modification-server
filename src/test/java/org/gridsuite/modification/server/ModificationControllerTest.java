@@ -77,6 +77,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.gridsuite.modification.ModificationType.*;
+import static org.gridsuite.modification.dto.ModificationReferenceInfos.Type.COMPOSITE;
 import static org.gridsuite.modification.dto.OperationalLimitsGroupInfos.Applicability.SIDE1;
 import static org.gridsuite.modification.dto.OperationalLimitsGroupInfos.Applicability.SIDE2;
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.BUSBAR_SECTION_NOT_FOUND;
@@ -86,6 +87,8 @@ import static org.gridsuite.modification.server.elasticsearch.EquipmentInfosServ
 import static org.gridsuite.modification.server.error.ModificationBusinessErrorCode.*;
 import static org.gridsuite.modification.server.impacts.TestImpactUtils.*;
 import static org.gridsuite.modification.server.report.NetworkModificationServerReportResourceBundle.ERROR_MESSAGE_KEY;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.composite;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.reference;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
 import static org.gridsuite.modification.server.utils.TestUtils.runRequestAsync;
 import static org.gridsuite.modification.server.utils.assertions.Assertions.assertThat;
@@ -499,10 +502,10 @@ class ModificationControllerTest {
 
         // modification references are not stashed but deleted, those nested in a stashed composite included
         UUID sharedUuid = modificationRepository.saveModifications(TEST_GROUP2_ID,
-                List.of(ModificationEntity.fromDTO(compositeOf(List.of(switchStatusModificationInfos))))).getFirst().getUuid();
+                List.of(ModificationEntity.fromDTO(composite(List.of(switchStatusModificationInfos))))).getFirst().getUuid();
         List<ModificationInfos> saved = modificationRepository.saveModifications(TEST_GROUP_ID, List.of(
-                ModificationEntity.fromDTO(referenceTo(sharedUuid)),
-                ModificationEntity.fromDTO(compositeOf(List.of(referenceTo(sharedUuid), switchStatusModificationInfos)))));
+                ModificationEntity.fromDTO(reference(sharedUuid, COMPOSITE)),
+                ModificationEntity.fromDTO(composite(List.of(reference(sharedUuid, COMPOSITE), switchStatusModificationInfos)))));
         UUID rootReferenceUuid = saved.get(0).getUuid();
         UUID compositeUuid = saved.get(1).getUuid();
         UUID nestedReferenceUuid = ((CompositeModificationInfos) saved.get(1)).getModificationsInfos().getFirst().getUuid();
@@ -525,12 +528,12 @@ class ModificationControllerTest {
     @Test
     void testDeleteModificationReferencesOfAGroup() throws Exception {
         UUID sharedUuid = modificationRepository.saveModifications(TEST_GROUP2_ID,
-                List.of(ModificationEntity.fromDTO(compositeOf(List.of(LoadModificationInfos.builder().equipmentId("v1load").build()))))).getFirst().getUuid();
+                List.of(ModificationEntity.fromDTO(composite(List.of(LoadModificationInfos.builder().equipmentId("v1load").build()))))).getFirst().getUuid();
         // reference ; plain ; composite ── reference
         List<ModificationInfos> saved = modificationRepository.saveModifications(TEST_GROUP_ID, List.of(
-                ModificationEntity.fromDTO(referenceTo(sharedUuid)),
+                ModificationEntity.fromDTO(reference(sharedUuid, COMPOSITE)),
                 ModificationEntity.fromDTO(LoadModificationInfos.builder().equipmentId("v1load").build()),
-                ModificationEntity.fromDTO(compositeOf(List.of(referenceTo(sharedUuid))))));
+                ModificationEntity.fromDTO(composite(List.of(reference(sharedUuid, COMPOSITE))))));
         List<UUID> referenceUuids = List.of(saved.get(0).getUuid(), ((CompositeModificationInfos) saved.get(2)).getModificationsInfos().getFirst().getUuid());
 
         mockMvc.perform(delete("/v1/groups/{groupUuid}/references", TEST_GROUP_ID)
@@ -756,15 +759,15 @@ class ModificationControllerTest {
 
         // a shared composite, and another one holding a reference to it
         UUID sharedUuid = modificationRepository.saveModifications(TEST_GROUP2_ID,
-                List.of(ModificationEntity.fromDTO(compositeOf(List.of(switchStatusModificationInfos))))).getFirst().getUuid();
+                List.of(ModificationEntity.fromDTO(composite(List.of(switchStatusModificationInfos))))).getFirst().getUuid();
         CompositeModificationInfos otherShared = (CompositeModificationInfos) modificationRepository.saveModifications(TEST_GROUP2_ID,
-                List.of(ModificationEntity.fromDTO(compositeOf(List.of(referenceTo(sharedUuid)))))).getFirst();
+                List.of(ModificationEntity.fromDTO(composite(List.of(reference(sharedUuid, COMPOSITE)))))).getFirst();
         UUID referenceInOtherSharedUuid = otherShared.getModificationsInfos().getFirst().getUuid();
         // reference ; composite ── (reference, leaf) ; reference to the other shared composite
         List<ModificationInfos> saved = modificationRepository.saveModifications(TEST_GROUP_ID, List.of(
-                ModificationEntity.fromDTO(referenceTo(sharedUuid)),
-                ModificationEntity.fromDTO(compositeOf(List.of(referenceTo(sharedUuid), switchStatusModificationInfos))),
-                ModificationEntity.fromDTO(referenceTo(otherShared.getUuid()))));
+                ModificationEntity.fromDTO(reference(sharedUuid, COMPOSITE)),
+                ModificationEntity.fromDTO(composite(List.of(reference(sharedUuid, COMPOSITE), switchStatusModificationInfos))),
+                ModificationEntity.fromDTO(reference(otherShared.getUuid(), COMPOSITE))));
         UUID rootReferenceUuid = saved.get(0).getUuid();
         List<ModificationInfos> compositeContent = ((CompositeModificationInfos) saved.get(1)).getModificationsInfos();
         UUID referenceToOtherSharedUuid = saved.get(2).getUuid();
@@ -783,20 +786,6 @@ class ModificationControllerTest {
                 && references.stream().map(ModificationReferenceData::modificationUuid).toList().containsAll(referenceUuids)), eq(TEST_USER_ID));
         // the content of a referenced shared composite is not touched
         assertDoesNotThrow(() -> modificationRepository.getModificationInfo(referenceInOtherSharedUuid));
-    }
-
-    private static ModificationReferenceInfos referenceTo(UUID sharedCompositeUuid) {
-        return ModificationReferenceInfos.builder()
-                .referencedId(sharedCompositeUuid)
-                .referenceType(ModificationReferenceInfos.Type.COMPOSITE)
-                .build();
-    }
-
-    private static CompositeModificationInfos compositeOf(List<ModificationInfos> content) {
-        return CompositeModificationInfos.builder()
-                .uuid(UUID.randomUUID())
-                .modificationsInfos(content)
-                .build();
     }
 
     @Test
