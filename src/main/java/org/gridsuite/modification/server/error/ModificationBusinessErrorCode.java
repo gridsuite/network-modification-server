@@ -28,6 +28,9 @@ public enum ModificationBusinessErrorCode implements BusinessErrorCode {
     MOVE_COMPOSITE_MODIFICATION_CYCLE_ERROR("modification.composite.move.cycle.error"),
     VOLTAGE_LEVEL_ATTACHMENT_LINE_MISSING("modification.voltageLevel.attachmentLine.missing", "Attachment line for voltage level %s is missing"),
     ROOT_NETWORK_TAG_TOO_LONG("rootNetwork.tag.tooLong", "Root network tag can not be longer than %s characters"),
+    MODIFICATION_GROUPS_NOT_FOUND("modification.groups.notFound", "Modification groups %s not found"),
+    MODIFICATION_GROUPS_ALREADY_EXIST("modification.groups.alreadyExist", "Modification groups %s already exist"),
+    MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR("modification.groups.duplication.argument.error", "Groups duplication : %s"),
 
     NETWORK_NOT_FOUND("network.notFound", "Network %s not found"),
     VARIANT_NOT_FOUND("network.variant.notFound", "Variant %s for network %s not found");

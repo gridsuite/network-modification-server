@@ -103,6 +103,24 @@ public class NetworkModificationController {
         return ResponseEntity.ok().build();
     }
 
+    @PostMapping(value = "/groups/duplication", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Duplicate modification groups into new groups, all or nothing",
+        description = "Each source group is copied into its own new target group, in a single transaction: only the unstashed modifications are copied, "
+            + "and a target group is created even when its source group is empty. Nothing is duplicated when one of the groups is invalid.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "The groups and their modifications have been duplicated"),
+        @ApiResponse(responseCode = "400", description = "A target group is missing or is given for several source groups"),
+        @ApiResponse(responseCode = "404", description = "At least one source group does not exist"),
+        @ApiResponse(responseCode = "409", description = "At least one target group already exists")
+    })
+    public ResponseEntity<Void> duplicateGroups(@Parameter(description = "Target group UUID by source group UUID")
+                                                @RequestBody Map<UUID, UUID> targetGroupUuidBySourceGroupUuid,
+                                                @Parameter(description = "Root network tags the copies are associated with, none by default")
+                                                @RequestParam(value = "rootNetworkTags", required = false, defaultValue = "") List<String> rootNetworkTags) {
+        networkModificationService.duplicateGroups(targetGroupUuidBySourceGroupUuid, rootNetworkTags);
+        return ResponseEntity.ok().build();
+    }
+
     /**
      * Fetches all the modification-references of the group, nested ones included, and asks the owner of the group (study-server)
      * to recreate their references in directory-server. To be called once the group is resolvable by its owner (i.e. after a node duplication).

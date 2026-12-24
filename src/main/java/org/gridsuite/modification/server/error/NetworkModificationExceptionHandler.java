@@ -38,17 +38,21 @@ public class NetworkModificationExceptionHandler extends AbstractBusinessExcepti
                  MODIFICATION_CONTAINER_TYPE_NOT_FOUND,
                  MODIFICATION_NOT_FOUND,
                  MODIFICATIONS_NOT_FOUND,
+                 MODIFICATION_GROUPS_NOT_FOUND,
                  NETWORK_NOT_FOUND,
                  VARIANT_NOT_FOUND
                  -> HttpStatus.NOT_FOUND;
             case MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED,
                  ROOT_NETWORK_TAGS_FORBIDDEN_BY_SHARED
                  -> HttpStatus.FORBIDDEN;
+            case MODIFICATION_GROUPS_ALREADY_EXIST
+                 -> HttpStatus.CONFLICT;
             case MODIFICATION_BAD_TYPE,
                  MODIFICATION_CONTAINS_SHARED,
                  MODIFICATION_CONTAINER_BAD_TYPE,
                  MODIFICATION_INFOS_ERROR,
                  MODIFICATION_DUPLICATION_ARGUMENT_ERROR,
+                 MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR,
                  MODIFICATION_DESCRIPTION_MISSING,
                  MOVE_COMPOSITE_MODIFICATION_CYCLE_ERROR,
                  VOLTAGE_LEVEL_ATTACHMENT_LINE_MISSING,

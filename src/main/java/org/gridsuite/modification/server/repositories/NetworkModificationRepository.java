@@ -1620,6 +1620,57 @@ public class NetworkModificationRepository {
             saveModificationInfosNonTransactional(targetGroupUuid, getModificationsInfos(sourceGroup, StashedFilter.UNSTASHED), rootNetworkTags));
     }
 
+    /**
+     * Copies the unstashed modifications of each source group, applicabilities included, into its own new target group,
+     * all or nothing: nothing is copied when a source group does not exist, when a target group (or any other container)
+     * already exists or when a target group is given for several source groups.
+     * A target group is created even when its source group holds no unstashed modification.
+     */
+    @Transactional
+    public void duplicateGroups(@NonNull Map<UUID, UUID> targetGroupUuidBySourceGroupUuid, @NonNull Collection<String> rootNetworkTags) {
+        assertDistinctTargetGroups(targetGroupUuidBySourceGroupUuid.values());
+
+        Map<UUID, ModificationGroupEntity> sourceGroups = modificationGroupRepository.findAllById(targetGroupUuidBySourceGroupUuid.keySet()).stream()
+                .collect(Collectors.toMap(ModificationGroupEntity::getId, Function.identity()));
+        List<String> missingSourceGroups = targetGroupUuidBySourceGroupUuid.keySet().stream()
+                .filter(sourceGroupUuid -> !sourceGroups.containsKey(sourceGroupUuid))
+                .map(UUID::toString).toList();
+        if (!missingSourceGroups.isEmpty()) {
+            throw new NetworkModificationServerException(MODIFICATION_GROUPS_NOT_FOUND,
+                String.format(MODIFICATION_GROUPS_NOT_FOUND.messageTemplate(), missingSourceGroups),
+                Map.of("groupIds", String.join(", ", missingSourceGroups)));
+        }
+
+        List<String> existingTargetGroups = modificationContainerRepository.findAllById(targetGroupUuidBySourceGroupUuid.values()).stream()
+                .map(container -> container.getId().toString()).toList();
+        if (!existingTargetGroups.isEmpty()) {
+            throw new NetworkModificationServerException(MODIFICATION_GROUPS_ALREADY_EXIST,
+                String.format(MODIFICATION_GROUPS_ALREADY_EXIST.messageTemplate(), existingTargetGroups),
+                Map.of("groupIds", String.join(", ", existingTargetGroups)));
+        }
+
+        targetGroupUuidBySourceGroupUuid.forEach((sourceGroupUuid, targetGroupUuid) -> saveModificationInfosNonTransactional(targetGroupUuid,
+            getModificationsInfos(sourceGroups.get(sourceGroupUuid), StashedFilter.UNSTASHED), rootNetworkTags));
+    }
+
+    private static void assertDistinctTargetGroups(Collection<UUID> targetGroupUuids) {
+        if (targetGroupUuids.stream().anyMatch(Objects::isNull)) {
+            throw new NetworkModificationServerException(MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR,
+                String.format(MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR.messageTemplate(), "a target group is missing"));
+        }
+        List<String> sharedTargetGroups = targetGroupUuids.stream()
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
+                .entrySet().stream()
+                .filter(entry -> entry.getValue() > 1)
+                .map(entry -> entry.getKey().toString()).toList();
+        if (!sharedTargetGroups.isEmpty()) {
+            throw new NetworkModificationServerException(MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR,
+                String.format(MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR.messageTemplate(),
+                    "target groups " + sharedTargetGroups + " are given for several source groups"),
+                Map.of("groupIds", String.join(", ", sharedTargetGroups)));
+        }
+    }
+
     @Transactional
     public List<ModificationInfos> extractModificationsFromCompositesAndSave(@NonNull UUID targetGroupUuid, @NonNull List<UUID> compositesUuids,
                                                                              @NonNull Collection<String> rootNetworkTags) {
