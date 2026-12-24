@@ -61,7 +61,7 @@ class ModificationAuthorizationServiceTest {
         assertTrue(modificationAuthorizationService.canWriteParentComposites(List.of(modificationUuid)));
         // activating or stashing a reference leaves the modification it points to untouched
         assertTrue(modificationAuthorizationService.canWriteParentComposites(List.of(referenceUuid)));
-        assertTrue(modificationAuthorizationService.canMoveModifications(List.of(new ModificationMoveInfos(modificationUuid, null, null, null))));
+        assertTrue(modificationAuthorizationService.canMoveModifications(List.of(new ModificationMoveInfos(modificationUuid, null, null))));
         assertTrue(modificationAuthorizationService.canWriteModifications(List.of()));
 
         verifyNoInteractions(authorizationService);
@@ -100,7 +100,7 @@ class ModificationAuthorizationServiceTest {
                 && Set.copyOf(uuids).equals(Set.of(sourceComposite.getUuid(), targetCompositeUuid))))).thenReturn(true);
 
         // the source composite is read from the database, not from the request
-        assertTrue(modificationAuthorizationService.canMoveModifications(List.of(new ModificationMoveInfos(modificationUuid, null, targetCompositeUuid, null))));
+        assertTrue(modificationAuthorizationService.canMoveModifications(List.of(new ModificationMoveInfos(modificationUuid, targetCompositeUuid, null))));
     }
 
     @Test

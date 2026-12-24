@@ -265,7 +265,7 @@ class ModificationControllerTest {
 
     /** One move per modification, all from the origin group root list to the target group root list. */
     private static List<ModificationMoveInfos> moves(List<UUID> modificationUuids, UUID insertBeforeUuid) {
-        return modificationUuids.stream().map(uuid -> new ModificationMoveInfos(uuid, null, null, insertBeforeUuid)).toList();
+        return modificationUuids.stream().map(uuid -> new ModificationMoveInfos(uuid, null, insertBeforeUuid)).toList();
     }
 
     private String getJsonBodyMove(List<ModificationMoveInfos> moveInfos, String variantId) throws JsonProcessingException {
@@ -2490,9 +2490,9 @@ class ModificationControllerTest {
         UUID e3 = l.eSubs().get(2);
 
         List<ModificationMoveInfos> moveInfos = List.of(
-                new ModificationMoveInfos(l.d(), null, null, null),
-                new ModificationMoveInfos(e1, l.e(), null, null),
-                new ModificationMoveInfos(l.c(), null, null, null));
+                new ModificationMoveInfos(l.d(), null, null),
+                new ModificationMoveInfos(e1, null, null),
+                new ModificationMoveInfos(l.c(), null, null));
 
         MvcResult res = runRequestAsync(mockMvc,
                 put(moveUri(TEST_GROUP_ID))
@@ -2525,9 +2525,9 @@ class ModificationControllerTest {
         UUID e3 = l.eSubs().get(2);
 
         List<ModificationMoveInfos> moveInfos = List.of(
-                new ModificationMoveInfos(l.d(), null, null, null),
-                new ModificationMoveInfos(e1, l.e(), null, null),
-                new ModificationMoveInfos(l.c(), null, null, null));
+                new ModificationMoveInfos(l.d(), null, null),
+                new ModificationMoveInfos(e1, null, null),
+                new ModificationMoveInfos(l.c(), null, null));
 
         runRequestAsync(mockMvc,
                 put(moveUri(TEST_GROUP_ID) + "?originGroupUuid=" + TEST_GROUP2_ID)

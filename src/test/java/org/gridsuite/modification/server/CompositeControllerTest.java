@@ -64,6 +64,7 @@ import static org.gridsuite.modification.ModificationType.COMPOSITE_MODIFICATION
 import static org.gridsuite.modification.server.NetworkModificationController.HEADER_USER_ID;
 import static org.gridsuite.modification.server.modifications.AbstractNetworkModificationTest.URI_NETWORK_MODIF_GET_PUT;
 import static org.gridsuite.modification.server.utils.NetworkCreation.VARIANT_ID;
+import static org.gridsuite.modification.server.utils.TestUtils.TIMEOUT;
 import static org.gridsuite.modification.server.utils.TestUtils.runRequestAsync;
 import static org.gridsuite.modification.server.utils.assertions.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
@@ -150,9 +151,9 @@ class CompositeControllerTest {
     }
 
     /** Body of the move endpoint: one move per modification (a null composite designates the group), with no application context. */
-    private String getJsonBodyMove(List<UUID> modificationUuids, UUID sourceCompositeUuid, UUID targetCompositeUuid, UUID insertBeforeUuid) throws JsonProcessingException {
+    private String getJsonBodyMove(List<UUID> modificationUuids, UUID targetCompositeUuid, UUID insertBeforeUuid) throws JsonProcessingException {
         List<ModificationMoveInfos> moves = modificationUuids.stream()
-                .map(uuid -> new ModificationMoveInfos(uuid, sourceCompositeUuid, targetCompositeUuid, insertBeforeUuid))
+                .map(uuid -> new ModificationMoveInfos(uuid, targetCompositeUuid, insertBeforeUuid))
                 .toList();
         return mapper.writeValueAsString(Pair.of(moves, List.of()));
     }
@@ -908,7 +909,7 @@ class CompositeControllerTest {
         // Move the first sub-modification to the end (no insertBeforeUuid = append)
         // was [0,1,2] → [1,2,0]
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
-                        .content(getJsonBodyMove(List.of(subUuids.getFirst()), compositeUuid, compositeUuid, null))
+                        .content(getJsonBodyMove(List.of(subUuids.getFirst()), compositeUuid, null))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(HEADER_USER_ID, TEST_USER_ID))
                 .andExpect(status().isOk());
@@ -922,7 +923,7 @@ class CompositeControllerTest {
         // Move the last sub-modification before the first using insertBeforeUuid
         // current [1,2,0] → move 0 before 1 → [0,1,2]
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
-                        .content(getJsonBodyMove(List.of(orderAfterFirst.get(2)), compositeUuid, compositeUuid, orderAfterFirst.get(0)))
+                        .content(getJsonBodyMove(List.of(orderAfterFirst.get(2)), compositeUuid, orderAfterFirst.get(0)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(HEADER_USER_ID, TEST_USER_ID))
                 .andExpect(status().isOk());
@@ -957,11 +958,25 @@ class CompositeControllerTest {
 
         int rootSizeBefore = networkModificationRepository.getModifications(TEST_GROUP_ID, true).size();
 
-        // Move first sub-modification from composite to root level (no targetCompositeUuid)
         UUID movingUuid = actualSubUuids.getFirst();
+
+        // The content of the composite inserted in the group does not come from the origin group of the request: nothing moves
+        UUID insertedCompositeUuid = networkModificationRepository.getModifications(TEST_GROUP_ID, true).getFirst().getUuid();
+        List<UUID> insertedSubUuids = getContainerModifications(insertedCompositeUuid, true).stream().map(ModificationInfos::getUuid).toList();
+        mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
+                        .queryParam("originGroupUuid", TEST_GROUP2_ID.toString())
+                        .queryParam("build", "false")
+                        .content(getJsonBodyMove(insertedSubUuids, null, null))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header(HEADER_USER_ID, TEST_USER_ID))
+                .andExpect(status().isOk());
+        assertEquals(2, insertedSubUuids.size());
+        assertEquals(insertedSubUuids, getContainerModifications(insertedCompositeUuid, true).stream().map(ModificationInfos::getUuid).toList());
+
+        // Move first sub-modification from composite to root level (no targetCompositeUuid), requested twice but moved once
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
                         .queryParam("build", "false")
-                        .content(getJsonBodyMove(List.of(movingUuid), compositeUuid, null, null))
+                        .content(getJsonBodyMove(List.of(movingUuid, movingUuid), null, null))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(HEADER_USER_ID, TEST_USER_ID))
                 .andExpect(status().isOk());
@@ -1151,13 +1166,13 @@ class CompositeControllerTest {
                 .andExpect(status().isForbidden());
         // moving out of the shared composite
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
-                        .content(getJsonBodyMove(List.of(childUuid), sharedCompositeUuid, null, null))
+                        .content(getJsonBodyMove(List.of(childUuid), null, null))
                         .header(HEADER_USER_ID, TEST_USER_ID)
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
         // moving into the shared composite
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
-                        .content(getJsonBodyMove(List.of(groupModificationUuid), null, sharedCompositeUuid, null))
+                        .content(getJsonBodyMove(List.of(groupModificationUuid), sharedCompositeUuid, null))
                         .header(HEADER_USER_ID, TEST_USER_ID)
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
@@ -1197,7 +1212,7 @@ class CompositeControllerTest {
                         .param("groupUuid", duplicatedGroupUuid.toString())
                         .param("rootNetworkTags", "PH1"))
                 .andExpect(status().isOk());
-        assertNull(output.receive(1000, compositeReferenceDestination));
+        assertNull(output.receive(TIMEOUT, compositeReferenceDestination));
         mockMvc.perform(post("/v1/groups/sharing-links")
                 .header(HEADER_USER_ID, "user1")
                 .content(mapper.writeValueAsString(List.of(duplicatedGroupUuid)))
@@ -1217,24 +1232,41 @@ class CompositeControllerTest {
         assertReferenceNotification(SharingLinkAction.UPDATE, TEST_GROUP_ID, "user3",
                 List.of(new ModificationReferenceData(referenceUuid, sharedModificationUuid, compositeUuid)));
 
+        // reordering the reference in its composite changes none of its links
+        moveModification(TEST_GROUP_ID, TEST_GROUP_ID, referenceUuid, compositeUuid);
+        assertNull(output.receive(TIMEOUT, compositeReferenceDestination));
+
+        // moving the reference out of its composite then back into it updates its links each time
+        moveModification(TEST_GROUP_ID, TEST_GROUP_ID, referenceUuid, null);
+        assertReferenceNotification(SharingLinkAction.UPDATE, TEST_GROUP_ID, "user3",
+                List.of(new ModificationReferenceData(referenceUuid, sharedModificationUuid, null)));
+        moveModification(TEST_GROUP_ID, TEST_GROUP_ID, referenceUuid, compositeUuid);
+        assertReferenceNotification(SharingLinkAction.UPDATE, TEST_GROUP_ID, "user3",
+                List.of(new ModificationReferenceData(referenceUuid, sharedModificationUuid, compositeUuid)));
+
+        // moving the composite to another group updates the links of the reference it holds
+        moveModification(TEST_GROUP_ID, TEST_GROUP2_ID, compositeUuid, null);
+        assertReferenceNotification(SharingLinkAction.UPDATE, TEST_GROUP2_ID, "user3",
+                List.of(new ModificationReferenceData(referenceUuid, sharedModificationUuid, compositeUuid)));
+
         // stashing the composite deletes the reference it holds
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE)
                         .header(HEADER_USER_ID, "user2")
-                        .queryParam("groupUuid", TEST_GROUP_ID.toString())
+                        .queryParam("groupUuid", TEST_GROUP2_ID.toString())
                         .queryParam("uuids", compositeUuid.toString())
                         .queryParam("stashed", "true"))
                 .andExpect(status().isOk());
-        assertReferenceNotification(SharingLinkAction.DELETE, TEST_GROUP_ID, "user2",
+        assertReferenceNotification(SharingLinkAction.DELETE, TEST_GROUP2_ID, "user2",
                 List.of(new ModificationReferenceData(referenceUuid, sharedModificationUuid, null)));
 
         // restoring the composite doesn't bring the deleted reference back
         mockMvc.perform(put(URI_NETWORK_MODIF_BASE)
                         .header(HEADER_USER_ID, "user2")
-                        .queryParam("groupUuid", TEST_GROUP_ID.toString())
+                        .queryParam("groupUuid", TEST_GROUP2_ID.toString())
                         .queryParam("uuids", compositeUuid.toString())
                         .queryParam("stashed", "false"))
                 .andExpect(status().isOk());
-        assertNull(output.receive(1000, compositeReferenceDestination));
+        assertNull(output.receive(TIMEOUT, compositeReferenceDestination));
 
         // deleting a group deletes all its references
         mockMvc.perform(delete("/v1/groups/{uuid}", duplicatedGroupUuid)
@@ -1244,8 +1276,18 @@ class CompositeControllerTest {
                 List.of(new ModificationReferenceData(duplicatedReferenceUuid, sharedModificationUuid, null)));
     }
 
+    private void moveModification(UUID originGroupUuid, UUID targetGroupUuid, UUID modificationUuid, UUID targetCompositeUuid) throws Exception {
+        mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, targetGroupUuid)
+                        .queryParam("originGroupUuid", originGroupUuid.toString())
+                        .queryParam("build", "false")
+                        .content(getJsonBodyMove(List.of(modificationUuid), targetCompositeUuid, null))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header(HEADER_USER_ID, "user3"))
+                .andExpect(status().isOk());
+    }
+
     private void assertReferenceNotification(SharingLinkAction action, UUID groupUuid, String userId, List<ModificationReferenceData> expectedReferences) throws Exception {
-        Message<byte[]> message = output.receive(1000, compositeReferenceDestination);
+        Message<byte[]> message = output.receive(TIMEOUT, compositeReferenceDestination);
         assertNotNull(message);
         assertEquals(action.name(), String.valueOf(message.getHeaders().get(NotificationService.HEADER_ACTION)));
         assertEquals(groupUuid.toString(), String.valueOf(message.getHeaders().get(NotificationService.HEADER_GROUP_UUID)));
@@ -1313,7 +1355,7 @@ class CompositeControllerTest {
         // Moving a leaf out of the shared composite, to the group root, must notify directory-server
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
                         .queryParam("build", "false")
-                        .content(getJsonBodyMove(List.of(leafUuid), sharedCompositeUuid, null, null))
+                        .content(getJsonBodyMove(List.of(leafUuid), null, null))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(HEADER_USER_ID, TEST_USER_ID))
                 .andExpect(status().isOk());
@@ -1326,12 +1368,23 @@ class CompositeControllerTest {
     void testNotificationWhenModificationMovedThroughReference() throws Exception {
         List<ModificationInfos> modificationList = createSomeSwitchModifications(TEST_GROUP_ID, 2);
         UUID leafUuid = modificationList.getFirst().getUuid();
+        UUID sharedModificationUuid = createSomeSwitchModifications(TEST_GROUP2_ID, 1).getFirst().getUuid();
+        UUID nestedReferenceUuid = networkModificationRepository.saveModifications(TEST_GROUP_ID, List.of(ModificationEntity.fromDTO(
+                ModificationReferenceInfos.builder()
+                        .referenceType(ModificationReferenceInfos.Type.ELEMENTARY)
+                        .referencedId(sharedModificationUuid)
+                        .stashed(false)
+                        .build())))
+            .getFirst().getUuid();
+        List<UUID> assembledUuids = Stream.concat(modificationList.stream().map(ModificationInfos::getUuid), Stream.of(nestedReferenceUuid)).toList();
         UUID sharedCompositeUuid = mapper.readValue(mockMvc.perform(post(URI_COMPOSITE_NETWORK_MODIF_BASE + "/")
-                        .content(mapper.writeValueAsString(modificationList.stream().map(ModificationInfos::getUuid).toList()))
+                        .content(mapper.writeValueAsString(assembledUuids))
                         .header(HEADER_USER_ID, "user1")
                         .param("nodeContainerUuid", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), new TypeReference<>() { });
+        assertReferenceNotification(SharingLinkAction.UPDATE, TEST_GROUP_ID, "user1",
+                List.of(new ModificationReferenceData(nestedReferenceUuid, sharedModificationUuid, sharedCompositeUuid)));
 
         // Create a modification reference to the composite, making it shared
         ModificationInfos modificationReferenceInfo = ModificationReferenceInfos.builder()
@@ -1345,21 +1398,31 @@ class CompositeControllerTest {
         // Reordering inside the shared composite, designated by the reference, must notify directory-server
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
                         .queryParam("build", "false")
-                        .content(getJsonBodyMove(List.of(leafUuid), referenceUuid, referenceUuid, null))
+                        .content(getJsonBodyMove(List.of(leafUuid), referenceUuid, null))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(HEADER_USER_ID, TEST_USER_ID))
                 .andExpect(status().isOk());
         verify(notificationService).emitElementUpdated(sharedCompositeUuid, TEST_USER_ID);
 
-        // Moving a leaf out of the shared composite, designated by the reference, must notify directory-server
+        // Reordering a reference inside the shared composite, designated by the reference, changes none of its links
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
                         .queryParam("build", "false")
-                        .content(getJsonBodyMove(List.of(leafUuid), referenceUuid, null, null))
+                        .content(getJsonBodyMove(List.of(nestedReferenceUuid), referenceUuid, null))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header(HEADER_USER_ID, TEST_USER_ID))
+                .andExpect(status().isOk());
+        assertNull(output.receive(TIMEOUT, compositeReferenceDestination));
+        verify(notificationService, times(2)).emitElementUpdated(sharedCompositeUuid, TEST_USER_ID);
+
+        // Moving a leaf out of the shared composite must notify directory-server
+        mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
+                        .queryParam("build", "false")
+                        .content(getJsonBodyMove(List.of(leafUuid), null, null))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(HEADER_USER_ID, TEST_USER_ID))
                 .andExpect(status().isOk());
         assertNull(modificationRepository.findCompositeContainerIdByModificationId(leafUuid));
-        verify(notificationService, times(2)).emitElementUpdated(sharedCompositeUuid, TEST_USER_ID);
+        verify(notificationService, times(3)).emitElementUpdated(sharedCompositeUuid, TEST_USER_ID);
     }
 
     @Test
@@ -1585,7 +1648,7 @@ class CompositeControllerTest {
 
         // Move root-level modification into the composite (origin = root group), append at end
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
-                        .content(getJsonBodyMove(List.of(rootModUuid), null, compositeUuid, null))
+                        .content(getJsonBodyMove(List.of(rootModUuid), compositeUuid, null))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(HEADER_USER_ID, TEST_USER_ID))
                 .andExpect(status().isOk());
@@ -1647,21 +1710,21 @@ class CompositeControllerTest {
 
         // Case 1: direct child — move composite1 into composite2 (direct child of composite1)
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
-                        .content(getJsonBodyMove(List.of(actualComposite1Uuid), composite0Uuid, actualComposite2Uuid, null))
+                        .content(getJsonBodyMove(List.of(actualComposite1Uuid), actualComposite2Uuid, null))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(HEADER_USER_ID, TEST_USER_ID))
                 .andExpect(status().isBadRequest());
 
         // Case 2: recursive — move composite1 into composite3 (grandchild of composite1)
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
-                        .content(getJsonBodyMove(List.of(actualComposite1Uuid), composite0Uuid, actualComposite3Uuid, null))
+                        .content(getJsonBodyMove(List.of(actualComposite1Uuid), actualComposite3Uuid, null))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(HEADER_USER_ID, TEST_USER_ID))
                 .andExpect(status().isBadRequest());
 
         // Case 3: self — move composite1 into itself
         mockMvc.perform(put(URI_NETWORK_MODIF_MOVE, TEST_GROUP_ID)
-                        .content(getJsonBodyMove(List.of(actualComposite1Uuid), composite0Uuid, actualComposite1Uuid, null))
+                        .content(getJsonBodyMove(List.of(actualComposite1Uuid), actualComposite1Uuid, null))
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(HEADER_USER_ID, TEST_USER_ID))
                 .andExpect(status().isBadRequest());
