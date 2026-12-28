@@ -64,6 +64,8 @@
         <network-modification.version>2.14.0</network-modification.version>
         <!-- FIXME remove this in the next gridsuite-dependencies update -->
         <filter.version>2.0.0</filter.version>
+        <graalvm.version>25.3.4.1</graalvm.version>
+        <mathjs.version>12.4.2</mathjs.version>
     </properties>
 
     <build>
@@ -219,6 +221,24 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
+        <!-- Math.js formula evaluation (JavaScript runtime + library) -->
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>polyglot</artifactId>
+            <version>${graalvm.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>js</artifactId>
+            <version>${graalvm.version}</version>
+            <type>pom</type>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>mathjs</artifactId>
+            <version>${mathjs.version}</version>
         </dependency>
 
         <!-- elasticsearch -->
