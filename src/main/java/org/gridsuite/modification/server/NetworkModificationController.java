@@ -373,7 +373,7 @@ public class NetworkModificationController {
     @PutMapping(value = "/network-modifications/activation", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Updates the activation of network modifications")
     @ApiResponse(responseCode = "200", description = "The activation of the network modifications has been successfully updated")
-    @PreAuthorize("@modificationAuthorizationService.canWriteParentComposites(#networkModificationUuids)")
+    @PreAuthorize("@modificationAuthorizationService.canUpdateActivation(#networkModificationUuids)")
     public ResponseEntity<Void> updateNetworkModificationActivation(
             @Parameter(description = "Network modifications UUIDs") @RequestBody List<UUID> networkModificationUuids,
             @RequestParam("active") boolean active) {

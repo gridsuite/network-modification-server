@@ -20,6 +20,7 @@ import java.util.*;
 import java.util.stream.Stream;
 
 import static org.gridsuite.modification.server.error.ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED;
+import static org.gridsuite.modification.server.error.ModificationBusinessErrorCode.SHARED_MODIFICATION_ACTIVATION_FORBIDDEN;
 
 /**
  * Authorization checks used in the {@code @PreAuthorize} of the endpoints.
@@ -77,6 +78,19 @@ public class ModificationAuthorizationService {
      */
     public boolean canWriteParentComposites(@NonNull Collection<UUID> modificationUuids) {
         return canWriteModifications(getParentCompositeUuids(modificationUuids).toList());
+    }
+
+    /**
+     * Whether the user can change the activation of the given modifications, see {@link #canWriteParentComposites(Collection)}.
+     * The activation is held by the references: the one of a shared modification can't be changed, whatever the permissions.
+     */
+    public boolean canUpdateActivation(@NonNull Collection<UUID> modificationUuids) {
+        List<UUID> sharedUuids = modificationRepository.findReferencedIdsIn(modificationUuids);
+        if (!sharedUuids.isEmpty()) {
+            throw new NetworkModificationServerException(SHARED_MODIFICATION_ACTIVATION_FORBIDDEN,
+                    String.format(SHARED_MODIFICATION_ACTIVATION_FORBIDDEN.messageTemplate(), sharedUuids));
+        }
+        return canWriteParentComposites(modificationUuids);
     }
 
     /**
