@@ -61,6 +61,7 @@ class ModificationAuthorizationServiceTest {
         assertTrue(modificationAuthorizationService.canWriteParentComposites(List.of(modificationUuid)));
         // activating or stashing a reference leaves the modification it points to untouched
         assertTrue(modificationAuthorizationService.canWriteParentComposites(List.of(referenceUuid)));
+        assertTrue(modificationAuthorizationService.canUpdateActivation(List.of(modificationUuid, referenceUuid)));
         assertTrue(modificationAuthorizationService.canMoveModifications(List.of(new ModificationMoveInfos(modificationUuid, null, null))));
         assertTrue(modificationAuthorizationService.canWriteModifications(List.of()));
 
@@ -78,6 +79,13 @@ class ModificationAuthorizationServiceTest {
         assertTrue(modificationAuthorizationService.canWriteModifications(referenceUuid));
 
         verify(authorizationService, times(2)).canWrite(List.of(sharedUuid));
+
+        // the activation of a shared modification can't be changed, even with the write permission on it
+        List<UUID> activationUuids = List.of(referenceUuid, sharedUuid);
+        NetworkModificationServerException exception = assertThrows(NetworkModificationServerException.class,
+                () -> modificationAuthorizationService.canUpdateActivation(activationUuids));
+        assertEquals(ModificationBusinessErrorCode.SHARED_MODIFICATION_ACTIVATION_FORBIDDEN, exception.getBusinessErrorCode());
+        assertTrue(exception.getMessage().contains(sharedUuid.toString()));
     }
 
     @Test
@@ -88,6 +96,7 @@ class ModificationAuthorizationServiceTest {
     @Test
     void shouldCheckSharedParentCompositeOfNestedModification() {
         assertTrue(modificationAuthorizationService.canWriteParentComposites(List.of(saveChildOfWritableSharedComposite())));
+        assertTrue(modificationAuthorizationService.canUpdateActivation(List.of(saveChildOfWritableSharedComposite())));
     }
 
     @Test
