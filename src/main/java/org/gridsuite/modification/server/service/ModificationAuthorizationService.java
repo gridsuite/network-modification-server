@@ -46,6 +46,14 @@ public class ModificationAuthorizationService {
         this.modificationRepository = modificationRepository;
     }
 
+    /**
+     * Whether the user can read the shared modifications the given modification belongs or refers to.
+     */
+    public boolean canReadModifications(@NonNull UUID modificationUuid) {
+        Set<UUID> sharedUuids = findSharedUuids(List.of(modificationUuid));
+        return sharedUuids.isEmpty() || authorizationService.canRead(List.copyOf(sharedUuids));
+    }
+
     public boolean canWriteModifications(@NonNull UUID modificationUuid) {
         return canWriteModifications(List.of(modificationUuid));
     }
@@ -58,9 +66,7 @@ public class ModificationAuthorizationService {
         if (modificationUuids.isEmpty()) {
             return true;
         }
-        Set<UUID> sharedUuids = new LinkedHashSet<>(modificationRepository.findAllReferencedModificationAncestorsUuids(modificationUuids));
-        sharedUuids.addAll(modificationRepository.findReferencedIdsIn(modificationUuids));
-        sharedUuids.addAll(modificationRepository.findReferencedModificationIds(modificationUuids));
+        Set<UUID> sharedUuids = findSharedUuids(modificationUuids);
         if (sharedUuids.isEmpty()) {
             return true;
         }
@@ -87,6 +93,15 @@ public class ModificationAuthorizationService {
         Stream<UUID> sourceComposites = getParentCompositeUuids(moveInfos.stream().map(ModificationMoveInfos::modificationUuid).toList());
         Stream<UUID> targetComposites = moveInfos.stream().map(ModificationMoveInfos::targetCompositeUuid).filter(Objects::nonNull);
         return canWriteModifications(Stream.concat(sourceComposites, targetComposites).distinct().toList());
+    }
+
+    private Set<UUID> findSharedUuids(Collection<UUID> modificationUuids) {
+        Set<UUID> sharedUuids = new LinkedHashSet<>(modificationRepository.findAllReferencedModificationAncestorsUuids(modificationUuids));
+        sharedUuids.addAll(modificationRepository.findReferencedIdsIn(modificationUuids));
+        sharedUuids.addAll(modificationRepository.findReferencedModificationIds(modificationUuids));
+        // the shared modifications that no node references yet
+        sharedUuids.addAll(modificationRepository.findRootModificationIdsWithoutContainer(modificationUuids));
+        return sharedUuids;
     }
 
     private Stream<UUID> getParentCompositeUuids(Collection<UUID> modificationUuids) {

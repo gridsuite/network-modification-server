@@ -115,6 +115,36 @@ class ModificationAuthorizationServiceTest {
         assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, exception.getBusinessErrorCode());
     }
 
+    @Test
+    void shouldReadNodeModificationWithoutCallingDirectoryServer() {
+        assertTrue(modificationAuthorizationService.canReadModifications(saveModification(UUID.randomUUID(), dummyModification())));
+
+        verifyNoInteractions(authorizationService);
+    }
+
+    @Test
+    void shouldCheckReadOnSharedCompositeOfNestedModification() {
+        CompositeModificationInfos sharedComposite = saveSharedComposite(List.of(dummyModification()));
+        UUID childUuid = sharedComposite.getModificationsInfos().getFirst().getUuid();
+
+        // the read is refused, then accepted: only the shared composite is known by directory-server, not its child
+        assertFalse(modificationAuthorizationService.canReadModifications(childUuid));
+        when(authorizationService.canRead(List.of(sharedComposite.getUuid()))).thenReturn(true);
+        assertTrue(modificationAuthorizationService.canReadModifications(childUuid));
+    }
+
+    @Test
+    void shouldCheckSharedCompositeWithoutReference() {
+        UUID modificationUuid = saveModification(UUID.randomUUID(), dummyModification());
+        UUID compositeUuid = networkModificationRepository.createCompositeModificationByCopying("composite", List.of(modificationUuid), List.of(), null);
+        UUID childUuid = networkModificationRepository.getCompositeModificationsInfos(List.of(compositeUuid)).getFirst().getUuid();
+
+        assertFalse(modificationAuthorizationService.canReadModifications(childUuid));
+        assertFalse(modificationAuthorizationService.canWriteModifications(childUuid));
+        verify(authorizationService).canRead(List.of(compositeUuid));
+        verify(authorizationService).canWrite(List.of(compositeUuid));
+    }
+
     private UUID saveModification(UUID groupUuid, ModificationInfos modificationInfos) {
         return networkModificationRepository.saveModifications(groupUuid, List.of(ModificationEntity.fromDTO(modificationInfos))).getFirst().getUuid();
     }

@@ -83,7 +83,7 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
         mockMvc.perform(get("/v1/network-modifications/{uuid}", modificationUuid)).andExpectAll(
                 status().isOk(), content().contentType(MediaType.APPLICATION_JSON))
             .andReturn();
-        assertSelectCount(8);
+        assertSelectCount(10);
 
         SQLStatementCountValidator.reset();
         mockMvc.perform(get("/v1/containers/{containerUuid}/network-modifications", getGroupId()))

@@ -248,6 +248,26 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
     List<UUID> findAllReferencedModificationAncestorsUuids(@Param("modificationUuids") Collection<UUID> modificationUuids);
 
     /**
+     * @return the modifications held by no container among {@code modificationUuids} and the composites they are nested
+     * in: they belong to no group, so they are elements of the directory, referenced or not
+     */
+    @NativeQuery("""
+        WITH RECURSIVE ancestors(id, container_id) AS (
+            SELECT m.id, m.container_id
+              FROM modification m
+             WHERE m.id IN (:modificationUuids)
+            UNION ALL
+            SELECT comp.id, comp.container_id
+              FROM ancestors a
+              JOIN modification comp ON comp.id = a.container_id
+        )
+        SELECT DISTINCT CAST(a.id AS VARCHAR)
+          FROM ancestors a
+         WHERE a.container_id IS NULL
+        """)
+    List<UUID> findRootModificationIdsWithoutContainer(@Param("modificationUuids") Collection<UUID> modificationUuids);
+
+    /**
      * @return uuid of the group holding {@code modificationUuid}, directly or through any number of composites;
      * null if the modification doesn't belong to a group (e.g. it is inside a shared composite)
      */
