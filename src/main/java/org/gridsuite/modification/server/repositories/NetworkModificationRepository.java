@@ -31,8 +31,10 @@ import org.gridsuite.modification.server.entities.tabular.TabularPropertyEntity;
 import org.gridsuite.modification.server.error.NetworkModificationServerException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 import java.util.function.Function;
@@ -1636,17 +1638,13 @@ public class NetworkModificationRepository {
                 .filter(sourceGroupUuid -> !sourceGroups.containsKey(sourceGroupUuid))
                 .map(UUID::toString).toList();
         if (!missingSourceGroups.isEmpty()) {
-            throw new NetworkModificationServerException(MODIFICATION_GROUPS_NOT_FOUND,
-                String.format(MODIFICATION_GROUPS_NOT_FOUND.messageTemplate(), missingSourceGroups),
-                Map.of("groupIds", String.join(", ", missingSourceGroups)));
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Modification groups " + missingSourceGroups + " not found");
         }
 
         List<String> existingTargetGroups = modificationContainerRepository.findAllById(targetGroupUuidBySourceGroupUuid.values()).stream()
                 .map(container -> container.getId().toString()).toList();
         if (!existingTargetGroups.isEmpty()) {
-            throw new NetworkModificationServerException(MODIFICATION_GROUPS_ALREADY_EXIST,
-                String.format(MODIFICATION_GROUPS_ALREADY_EXIST.messageTemplate(), existingTargetGroups),
-                Map.of("groupIds", String.join(", ", existingTargetGroups)));
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Modification groups " + existingTargetGroups + " already exist");
         }
 
         targetGroupUuidBySourceGroupUuid.forEach((sourceGroupUuid, targetGroupUuid) -> saveModificationInfosNonTransactional(targetGroupUuid,
@@ -1655,8 +1653,7 @@ public class NetworkModificationRepository {
 
     private static void assertDistinctTargetGroups(Collection<UUID> targetGroupUuids) {
         if (targetGroupUuids.stream().anyMatch(Objects::isNull)) {
-            throw new NetworkModificationServerException(MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR,
-                String.format(MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR.messageTemplate(), "a target group is missing"));
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Groups duplication: a target group is missing");
         }
         List<String> sharedTargetGroups = targetGroupUuids.stream()
                 .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
@@ -1664,10 +1661,8 @@ public class NetworkModificationRepository {
                 .filter(entry -> entry.getValue() > 1)
                 .map(entry -> entry.getKey().toString()).toList();
         if (!sharedTargetGroups.isEmpty()) {
-            throw new NetworkModificationServerException(MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR,
-                String.format(MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR.messageTemplate(),
-                    "target groups " + sharedTargetGroups + " are given for several source groups"),
-                Map.of("groupIds", String.join(", ", sharedTargetGroups)));
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Groups duplication: target groups " + sharedTargetGroups + " are given for several source groups");
         }
     }
 

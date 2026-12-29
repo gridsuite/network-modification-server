@@ -1489,8 +1489,6 @@ class ModificationControllerTest {
 
         postGroupsDuplication(Map.of(TEST_GROUP_ID, target1, unknownGroup, target2))
                 .andExpect(status().isNotFound())
-                .andExpect(result -> assertEquals(MODIFICATION_GROUPS_NOT_FOUND,
-                        ((NetworkModificationServerException) result.getResolvedException()).getBusinessErrorCode()))
                 .andExpect(result -> assertTrue(result.getResolvedException().getMessage().contains(unknownGroup.toString())));
 
         // nothing is duplicated
@@ -1506,9 +1504,7 @@ class ModificationControllerTest {
         UUID target1 = UUID.randomUUID();
 
         postGroupsDuplication(Map.of(TEST_GROUP_ID, target1, TEST_GROUP2_ID, TEST_GROUP_ID))
-                .andExpect(status().isConflict())
-                .andExpect(result -> assertEquals(MODIFICATION_GROUPS_ALREADY_EXIST,
-                        ((NetworkModificationServerException) result.getResolvedException()).getBusinessErrorCode()));
+                .andExpect(status().isConflict());
 
         // nothing is duplicated, neither in the new target group nor in the existing one
         assertFalse(networkModificationService.getModificationGroups().contains(target1));
@@ -1527,9 +1523,7 @@ class ModificationControllerTest {
         UUID target = UUID.randomUUID();
 
         postGroupsDuplication(Map.of(TEST_GROUP_ID, target, TEST_GROUP2_ID, target))
-                .andExpect(status().isBadRequest())
-                .andExpect(result -> assertEquals(MODIFICATION_GROUPS_DUPLICATION_ARGUMENT_ERROR,
-                        ((NetworkModificationServerException) result.getResolvedException()).getBusinessErrorCode()));
+                .andExpect(status().isBadRequest());
         assertFalse(networkModificationService.getModificationGroups().contains(target));
 
         // a missing target group
