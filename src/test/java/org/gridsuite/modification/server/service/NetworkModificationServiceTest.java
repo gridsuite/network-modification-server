@@ -28,6 +28,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import static org.gridsuite.modification.dto.ModificationReferenceInfos.Type.COMPOSITE;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.composite;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.dummyModification;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.reference;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -59,12 +63,9 @@ class NetworkModificationServiceTest {
 
     @Test
     void shouldMoveModificationOutOfCompositeContainerWhenStashed() {
-        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID())));
+        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification()));
         UUID groupUuid = UUID.randomUUID();
-        CompositeModificationInfos compositeModificationInfos = compositeModification(
-                UUID.randomUUID(),
-                List.of(dummyModification(UUID.randomUUID()), referenceTo(sharedUuid))
-        );
+        CompositeModificationInfos compositeModificationInfos = composite(List.of(dummyModification(), reference(sharedUuid, COMPOSITE)));
 
         List<ModificationInfos> saved = networkModificationRepository.saveModifications(
                 groupUuid, List.of(ModificationEntity.fromDTO(compositeModificationInfos)));
@@ -91,13 +92,13 @@ class NetworkModificationServiceTest {
 
     @Test
     void shouldFindReferencesNestedInComposites() {
-        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID())));
+        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification()));
         UUID groupWithoutReferenceUuid = UUID.randomUUID();
-        saveComposite(groupWithoutReferenceUuid, List.of(dummyModification(UUID.randomUUID())));
+        saveComposite(groupWithoutReferenceUuid, List.of(dummyModification()));
         // outer ── inner ── reference to the shared composite
         UUID groupWithReferenceUuid = UUID.randomUUID();
         UUID outerUuid = saveComposite(groupWithReferenceUuid,
-                List.of(compositeModification(UUID.randomUUID(), List.of(referenceTo(sharedUuid)))));
+                List.of(composite(List.of(reference(sharedUuid, COMPOSITE)))));
 
         assertFalse(networkModificationService.hasModificationReferences(List.of()), "no container, nothing to look into");
         assertFalse(networkModificationService.hasModificationReferences(List.of(groupWithoutReferenceUuid)));
@@ -109,19 +110,19 @@ class NetworkModificationServiceTest {
 
     @Test
     void shouldGetContainersWithReferencesNestedInComposites() {
-        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID())));
+        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification()));
         UUID groupWithoutReferenceUuid = UUID.randomUUID();
-        saveComposite(groupWithoutReferenceUuid, List.of(dummyModification(UUID.randomUUID())));
+        saveComposite(groupWithoutReferenceUuid, List.of(dummyModification()));
         // outer ── inner ── reference to the shared composite
         UUID groupWithReferenceUuid = UUID.randomUUID();
         UUID outerUuid = saveComposite(groupWithReferenceUuid,
-                List.of(compositeModification(UUID.randomUUID(), List.of(referenceTo(sharedUuid)))));
+                List.of(composite(List.of(reference(sharedUuid, COMPOSITE)))));
         // the only reference of this group is in the bin
         UUID groupWithStashedReferenceUuid = UUID.randomUUID();
         networkModificationRepository.saveModifications(groupWithStashedReferenceUuid, List.of(ModificationEntity.fromDTO(
                 CompositeModificationInfos.builder()
                         .uuid(UUID.randomUUID())
-                        .modificationsInfos(List.of(referenceTo(sharedUuid)))
+                        .modificationsInfos(List.of(reference(sharedUuid, COMPOSITE)))
                         .stashed(true)
                         .build())));
 
@@ -135,7 +136,7 @@ class NetworkModificationServiceTest {
 
     @Test
     void shouldRemoveOnlyStashedReferencesWhenDeletingStashedModifications() {
-        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID())));
+        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification()));
         UUID groupUuid = UUID.randomUUID();
         // an active reference, a stashed reference, and a reference nested in a stashed composite
         UUID activeReferenceUuid = saveReference(groupUuid, sharedUuid, false);
@@ -143,7 +144,7 @@ class NetworkModificationServiceTest {
         UUID stashedCompositeUuid = networkModificationRepository.saveModifications(groupUuid, List.of(ModificationEntity.fromDTO(
                 CompositeModificationInfos.builder()
                         .uuid(UUID.randomUUID())
-                        .modificationsInfos(List.of(referenceTo(sharedUuid)))
+                        .modificationsInfos(List.of(reference(sharedUuid, COMPOSITE)))
                         .stashed(true)
                         .build()))).getFirst().getUuid();
         UUID nestedReferenceUuid = networkModificationRepository.getModifications(stashedCompositeUuid, true).getFirst().getUuid();
@@ -163,7 +164,7 @@ class NetworkModificationServiceTest {
 
     @Test
     void shouldRemoveNoReferenceWhenDeletingStashedModificationsOfGroupsWithoutStashedReference() {
-        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID())));
+        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification()));
         // a group whose references are all active, and a group whose only stashed modification is not a reference
         UUID groupWithActiveReferenceUuid = UUID.randomUUID();
         UUID activeReferenceUuid = saveReference(groupWithActiveReferenceUuid, sharedUuid, false);
@@ -207,36 +208,7 @@ class NetworkModificationServiceTest {
      */
     private UUID saveComposite(UUID groupUuid, List<ModificationInfos> children) {
         return networkModificationRepository.saveModifications(groupUuid,
-                List.of(ModificationEntity.fromDTO(compositeModification(UUID.randomUUID(), children)))).getFirst().getUuid();
-    }
-
-    private static ModificationReferenceInfos referenceTo(UUID sharedCompositeUuid) {
-        return ModificationReferenceInfos.builder()
-                .referencedId(sharedCompositeUuid)
-                .referenceType(ModificationReferenceInfos.Type.COMPOSITE)
-                .referencedInfos(CompositeModificationInfos.builder().uuid(sharedCompositeUuid).build())
-                .build();
-    }
-
-    private static LoadModificationInfos dummyModification(UUID uuid) {
-        return LoadModificationInfos.builder()
-                .equipmentId("dummyEquipmentId")
-                .uuid(uuid)
-                .build();
-    }
-
-    private static LoadModificationInfos dummyModification(UUID uuid, String equipmentId) {
-        return LoadModificationInfos.builder()
-                .equipmentId(equipmentId)
-                .uuid(uuid)
-                .build();
-    }
-
-    private static CompositeModificationInfos compositeModification(UUID uuid, List<ModificationInfos> children) {
-        return CompositeModificationInfos.builder()
-                .uuid(uuid)
-                .modificationsInfos(children)
-                .build();
+                List.of(ModificationEntity.fromDTO(composite(children)))).getFirst().getUuid();
     }
 
     @Test
@@ -244,7 +216,7 @@ class NetworkModificationServiceTest {
         UUID networkUuid = UUID.randomUUID();
         UUID targetGroupUuid = UUID.randomUUID();
         List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                UUID.randomUUID(), List.of(ModificationEntity.fromDTO(dummyModification(UUID.randomUUID()))));
+                UUID.randomUUID(), List.of(ModificationEntity.fromDTO(dummyModification())));
 
         when(networkStoreService.networkExists(any(UUID.class))).thenReturn(false);
 
@@ -264,7 +236,7 @@ class NetworkModificationServiceTest {
     void shouldUnshareReferenceModificationAndReplaceByCopy() {
         // 1. Create a shared composite modification
         UUID sharedCompositeUuid = saveComposite(UUID.randomUUID(),
-                List.of(dummyModification(UUID.randomUUID())));
+                List.of(dummyModification()));
 
         // 2. Create a group with a reference to the shared composite
         UUID groupUuid = UUID.randomUUID();
@@ -300,12 +272,11 @@ class NetworkModificationServiceTest {
     void shouldUnshareReferenceModificationInsideComposite() {
         // 1. Create a shared composite modification
         UUID sharedCompositeUuid = saveComposite(UUID.randomUUID(),
-                List.of(dummyModification(UUID.randomUUID())));
+                List.of(dummyModification()));
 
         // 2. Create a container composite that holds a reference to the shared composite
         UUID groupUuid = UUID.randomUUID();
-        CompositeModificationInfos containerComposite = compositeModification(UUID.randomUUID(),
-                List.of(referenceTo(sharedCompositeUuid)));
+        CompositeModificationInfos containerComposite = composite(List.of(reference(sharedCompositeUuid, COMPOSITE)));
         List<ModificationInfos> containerSaved = networkModificationRepository.saveModifications(groupUuid,
                 List.of(ModificationEntity.fromDTO(containerComposite)));
         UUID containerCompositeUuid = containerSaved.getFirst().getUuid();
@@ -331,7 +302,7 @@ class NetworkModificationServiceTest {
     void shouldThrowExceptionWhenUnshareNonReferenceModification() {
         // 1. Create a regular modification (not a reference)
         UUID groupUuid = UUID.randomUUID();
-        LoadModificationInfos regularMod = dummyModification(UUID.randomUUID());
+        LoadModificationInfos regularMod = dummyModification();
         List<ModificationInfos> saved = networkModificationRepository.saveModificationInfos(groupUuid, List.of(regularMod), List.of());
         UUID regularModUuid = saved.getFirst().getUuid();
 
@@ -352,7 +323,7 @@ class NetworkModificationServiceTest {
     void shouldPreserveCopiedCompositePropertiesWhenUnsharing() {
         // 1. Create a composite modification to be shared
         UUID sharedCompositeUuid = saveComposite(UUID.randomUUID(),
-                List.of(dummyModification(UUID.randomUUID())));
+                List.of(dummyModification()));
         CompositeModificationInfos sharedComposite = (CompositeModificationInfos)
                 networkModificationRepository.getModificationInfo(sharedCompositeUuid);
 
@@ -383,9 +354,9 @@ class NetworkModificationServiceTest {
     void shouldPreserveModificationsOrderWhenUnsharing() {
         // 1. Create a shared composite with multiple modifications
         List<ModificationInfos> compositeChildren = List.of(
-                dummyModification(UUID.randomUUID(), "equipment id 1"),
-                dummyModification(UUID.randomUUID(), "equipment id 2"),
-                dummyModification(UUID.randomUUID(), "equipment id 3")
+                dummyModification("equipment id 1"),
+                dummyModification("equipment id 2"),
+                dummyModification("equipment id 3")
         );
         UUID sharedCompositeUuid = saveComposite(UUID.randomUUID(), compositeChildren);
         CompositeModificationInfos sharedComposite = (CompositeModificationInfos)
