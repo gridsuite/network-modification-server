@@ -402,7 +402,7 @@ public interface ModificationRepository extends JpaRepository<ModificationEntity
                   FROM container_ancestors a
                   JOIN modification comp ON comp.id = a.id
             )
-            SELECT CAST(a.id AS VARCHAR)
+            SELECT DISTINCT CAST(a.id AS VARCHAR)
               FROM container_ancestors a
               JOIN modification_container c ON c.id = a.id AND c.type = 'GROUP'
             """)
