@@ -68,6 +68,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpServerErrorException;
 
 import java.time.Instant;
@@ -77,6 +78,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.gridsuite.modification.ModificationType.*;
+import static org.gridsuite.modification.dto.ModificationReferenceInfos.Type.COMPOSITE;
 import static org.gridsuite.modification.dto.OperationalLimitsGroupInfos.Applicability.SIDE1;
 import static org.gridsuite.modification.dto.OperationalLimitsGroupInfos.Applicability.SIDE2;
 import static org.gridsuite.modification.error.NetworkModificationExceptionType.BUSBAR_SECTION_NOT_FOUND;
@@ -86,6 +88,8 @@ import static org.gridsuite.modification.server.elasticsearch.EquipmentInfosServ
 import static org.gridsuite.modification.server.error.ModificationBusinessErrorCode.*;
 import static org.gridsuite.modification.server.impacts.TestImpactUtils.*;
 import static org.gridsuite.modification.server.report.NetworkModificationServerReportResourceBundle.ERROR_MESSAGE_KEY;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.composite;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.reference;
 import static org.gridsuite.modification.server.utils.TestUtils.assertLogMessage;
 import static org.gridsuite.modification.server.utils.TestUtils.runRequestAsync;
 import static org.gridsuite.modification.server.utils.assertions.Assertions.assertThat;
@@ -264,7 +268,7 @@ class ModificationControllerTest {
 
     /** One move per modification, all from the origin group root list to the target group root list. */
     private static List<ModificationMoveInfos> moves(List<UUID> modificationUuids, UUID insertBeforeUuid) {
-        return modificationUuids.stream().map(uuid -> new ModificationMoveInfos(uuid, null, null, insertBeforeUuid)).toList();
+        return modificationUuids.stream().map(uuid -> new ModificationMoveInfos(uuid, null, insertBeforeUuid)).toList();
     }
 
     private String getJsonBodyMove(List<ModificationMoveInfos> moveInfos, String variantId) throws JsonProcessingException {
@@ -499,10 +503,10 @@ class ModificationControllerTest {
 
         // modification references are not stashed but deleted, those nested in a stashed composite included
         UUID sharedUuid = modificationRepository.saveModifications(TEST_GROUP2_ID,
-                List.of(ModificationEntity.fromDTO(compositeOf(List.of(switchStatusModificationInfos))))).getFirst().getUuid();
+                List.of(ModificationEntity.fromDTO(composite(List.of(switchStatusModificationInfos))))).getFirst().getUuid();
         List<ModificationInfos> saved = modificationRepository.saveModifications(TEST_GROUP_ID, List.of(
-                ModificationEntity.fromDTO(referenceTo(sharedUuid)),
-                ModificationEntity.fromDTO(compositeOf(List.of(referenceTo(sharedUuid), switchStatusModificationInfos)))));
+                ModificationEntity.fromDTO(reference(sharedUuid, COMPOSITE)),
+                ModificationEntity.fromDTO(composite(List.of(reference(sharedUuid, COMPOSITE), switchStatusModificationInfos)))));
         UUID rootReferenceUuid = saved.get(0).getUuid();
         UUID compositeUuid = saved.get(1).getUuid();
         UUID nestedReferenceUuid = ((CompositeModificationInfos) saved.get(1)).getModificationsInfos().getFirst().getUuid();
@@ -525,12 +529,12 @@ class ModificationControllerTest {
     @Test
     void testDeleteModificationReferencesOfAGroup() throws Exception {
         UUID sharedUuid = modificationRepository.saveModifications(TEST_GROUP2_ID,
-                List.of(ModificationEntity.fromDTO(compositeOf(List.of(LoadModificationInfos.builder().equipmentId("v1load").build()))))).getFirst().getUuid();
+                List.of(ModificationEntity.fromDTO(composite(List.of(LoadModificationInfos.builder().equipmentId("v1load").build()))))).getFirst().getUuid();
         // reference ; plain ; composite ── reference
         List<ModificationInfos> saved = modificationRepository.saveModifications(TEST_GROUP_ID, List.of(
-                ModificationEntity.fromDTO(referenceTo(sharedUuid)),
+                ModificationEntity.fromDTO(reference(sharedUuid, COMPOSITE)),
                 ModificationEntity.fromDTO(LoadModificationInfos.builder().equipmentId("v1load").build()),
-                ModificationEntity.fromDTO(compositeOf(List.of(referenceTo(sharedUuid))))));
+                ModificationEntity.fromDTO(composite(List.of(reference(sharedUuid, COMPOSITE))))));
         List<UUID> referenceUuids = List.of(saved.get(0).getUuid(), ((CompositeModificationInfos) saved.get(2)).getModificationsInfos().getFirst().getUuid());
 
         mockMvc.perform(delete("/v1/groups/{groupUuid}/references", TEST_GROUP_ID)
@@ -756,15 +760,15 @@ class ModificationControllerTest {
 
         // a shared composite, and another one holding a reference to it
         UUID sharedUuid = modificationRepository.saveModifications(TEST_GROUP2_ID,
-                List.of(ModificationEntity.fromDTO(compositeOf(List.of(switchStatusModificationInfos))))).getFirst().getUuid();
+                List.of(ModificationEntity.fromDTO(composite(List.of(switchStatusModificationInfos))))).getFirst().getUuid();
         CompositeModificationInfos otherShared = (CompositeModificationInfos) modificationRepository.saveModifications(TEST_GROUP2_ID,
-                List.of(ModificationEntity.fromDTO(compositeOf(List.of(referenceTo(sharedUuid)))))).getFirst();
+                List.of(ModificationEntity.fromDTO(composite(List.of(reference(sharedUuid, COMPOSITE)))))).getFirst();
         UUID referenceInOtherSharedUuid = otherShared.getModificationsInfos().getFirst().getUuid();
         // reference ; composite ── (reference, leaf) ; reference to the other shared composite
         List<ModificationInfos> saved = modificationRepository.saveModifications(TEST_GROUP_ID, List.of(
-                ModificationEntity.fromDTO(referenceTo(sharedUuid)),
-                ModificationEntity.fromDTO(compositeOf(List.of(referenceTo(sharedUuid), switchStatusModificationInfos))),
-                ModificationEntity.fromDTO(referenceTo(otherShared.getUuid()))));
+                ModificationEntity.fromDTO(reference(sharedUuid, COMPOSITE)),
+                ModificationEntity.fromDTO(composite(List.of(reference(sharedUuid, COMPOSITE), switchStatusModificationInfos))),
+                ModificationEntity.fromDTO(reference(otherShared.getUuid(), COMPOSITE))));
         UUID rootReferenceUuid = saved.get(0).getUuid();
         List<ModificationInfos> compositeContent = ((CompositeModificationInfos) saved.get(1)).getModificationsInfos();
         UUID referenceToOtherSharedUuid = saved.get(2).getUuid();
@@ -783,20 +787,6 @@ class ModificationControllerTest {
                 && references.stream().map(ModificationReferenceData::modificationUuid).toList().containsAll(referenceUuids)), eq(TEST_USER_ID));
         // the content of a referenced shared composite is not touched
         assertDoesNotThrow(() -> modificationRepository.getModificationInfo(referenceInOtherSharedUuid));
-    }
-
-    private static ModificationReferenceInfos referenceTo(UUID sharedCompositeUuid) {
-        return ModificationReferenceInfos.builder()
-                .referencedId(sharedCompositeUuid)
-                .referenceType(ModificationReferenceInfos.Type.COMPOSITE)
-                .build();
-    }
-
-    private static CompositeModificationInfos compositeOf(List<ModificationInfos> content) {
-        return CompositeModificationInfos.builder()
-                .uuid(UUID.randomUUID())
-                .modificationsInfos(content)
-                .build();
     }
 
     @Test
@@ -1426,6 +1416,124 @@ class ModificationControllerTest {
             .andExpect(result -> assertEquals(MODIFICATION_CONTAINER_NOT_FOUND,
                 ((NetworkModificationServerException) result.getResolvedException()).getBusinessErrorCode()));
         assertFalse(networkModificationService.getModificationGroups().contains(targetOfUnexistingGroupUuid));
+    }
+
+    private static LoadCreationInfos buildLoadCreation(String equipmentId) {
+        return LoadCreationInfos.builder()
+                .equipmentId(equipmentId)
+                .equipmentName("name" + equipmentId)
+                .voltageLevelId("v2")
+                .busOrBusbarSectionId("1B")
+                .loadType(LoadType.AUXILIARY)
+                .p0(100.0)
+                .q0(60.0)
+                .connectionDirection(ConnectablePosition.Direction.BOTTOM)
+                .connectionName("bottom")
+                .build();
+    }
+
+    private ResultActions postGroupsDuplication(Map<UUID, UUID> targetGroupUuidBySourceGroupUuid) throws Exception {
+        return mockMvc.perform(post("/v1/groups/duplication")
+                .content(mapper.writeValueAsString(targetGroupUuidBySourceGroupUuid))
+                .contentType(MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void testGroupsDuplication() throws Exception {
+        List<ModificationInfos> group1Modifications = modificationRepository.saveModificationInfos(TEST_GROUP_ID,
+                List.of(buildLoadCreation("load1"), buildLoadCreation("load2")), List.of(ROOT_NETWORK_TAG));
+        modificationRepository.saveModificationInfos(TEST_GROUP2_ID, List.of(buildLoadCreation("load3")), List.of(ROOT_NETWORK_TAG));
+        // an empty group
+        modificationRepository.saveModificationInfos(TEST_GROUP3_ID, List.of(), List.of(ROOT_NETWORK_TAG));
+        // the stashed modifications are not copied
+        mockMvc.perform(put(URI_NETWORK_MODIF_BASE)
+                        .queryParam("groupUuid", TEST_GROUP_ID.toString())
+                        .queryParam("uuids", group1Modifications.getFirst().getUuid().toString())
+                        .queryParam("stashed", "true")
+                        .header(HEADER_USER_ID, TEST_USER_ID))
+                .andExpect(status().isOk());
+
+        UUID target1 = UUID.randomUUID();
+        UUID target2 = UUID.randomUUID();
+        UUID target3 = UUID.randomUUID();
+        postGroupsDuplication(Map.of(TEST_GROUP_ID, target1, TEST_GROUP2_ID, target2, TEST_GROUP3_ID, target3))
+                .andExpect(status().isOk());
+
+        // deep copies: new modifications with the same content
+        List<ModificationInfos> copies1 = modificationRepository.getModifications(target1, false, StashedFilter.ALL);
+        assertEquals(1, copies1.size());
+        assertEquals("load2", ((LoadCreationInfos) copies1.getFirst()).getEquipmentId());
+        assertNotEquals(group1Modifications.get(1).getUuid(), copies1.getFirst().getUuid());
+        List<ModificationInfos> copies2 = modificationRepository.getModifications(target2, false, StashedFilter.ALL);
+        assertEquals(1, copies2.size());
+        assertEquals("load3", ((LoadCreationInfos) copies2.getFirst()).getEquipmentId());
+        // the target of an empty group is created, empty
+        assertTrue(networkModificationService.getModificationGroups().contains(target3));
+        testNetworkModificationsCount(target3, 0);
+        // the source groups are left untouched
+        assertEquals(2, modificationRepository.getModifications(TEST_GROUP_ID, true, StashedFilter.ALL).size());
+        testNetworkModificationsCount(TEST_GROUP2_ID, 1);
+
+        // the copies are independent from their source
+        mockMvc.perform(delete("/v1/groups/{groupUuid}", TEST_GROUP2_ID).header(HEADER_USER_ID, TEST_USER_ID))
+                .andExpect(status().isOk());
+        assertEquals("load3", ((LoadCreationInfos) modificationRepository.getModifications(target2, false, StashedFilter.ALL).getFirst()).getEquipmentId());
+    }
+
+    @Test
+    void testGroupsDuplicationWithUnknownSourceGroup() throws Exception {
+        modificationRepository.saveModificationInfos(TEST_GROUP_ID, List.of(buildLoadCreation("load1")), List.of(ROOT_NETWORK_TAG));
+        UUID unknownGroup = UUID.randomUUID();
+        UUID target1 = UUID.randomUUID();
+        UUID target2 = UUID.randomUUID();
+
+        postGroupsDuplication(Map.of(TEST_GROUP_ID, target1, unknownGroup, target2))
+                .andExpect(status().isNotFound())
+                .andExpect(result -> assertTrue(result.getResolvedException().getMessage().contains(unknownGroup.toString())));
+
+        // nothing is duplicated
+        List<UUID> groups = networkModificationService.getModificationGroups();
+        assertFalse(groups.contains(target1));
+        assertFalse(groups.contains(target2));
+    }
+
+    @Test
+    void testGroupsDuplicationWithExistingTargetGroup() throws Exception {
+        modificationRepository.saveModificationInfos(TEST_GROUP_ID, List.of(buildLoadCreation("load1")), List.of(ROOT_NETWORK_TAG));
+        modificationRepository.saveModificationInfos(TEST_GROUP2_ID, List.of(buildLoadCreation("load2")), List.of(ROOT_NETWORK_TAG));
+        UUID target1 = UUID.randomUUID();
+
+        postGroupsDuplication(Map.of(TEST_GROUP_ID, target1, TEST_GROUP2_ID, TEST_GROUP_ID))
+                .andExpect(status().isConflict());
+
+        // nothing is duplicated, neither in the new target group nor in the existing one
+        assertFalse(networkModificationService.getModificationGroups().contains(target1));
+        testNetworkModificationsCount(TEST_GROUP_ID, 1);
+
+        // a group can not be duplicated into itself
+        postGroupsDuplication(Map.of(TEST_GROUP_ID, TEST_GROUP_ID))
+                .andExpect(status().isConflict());
+        testNetworkModificationsCount(TEST_GROUP_ID, 1);
+    }
+
+    @Test
+    void testGroupsDuplicationWithSharedTargetGroup() throws Exception {
+        modificationRepository.saveModificationInfos(TEST_GROUP_ID, List.of(buildLoadCreation("load1")), List.of(ROOT_NETWORK_TAG));
+        modificationRepository.saveModificationInfos(TEST_GROUP2_ID, List.of(buildLoadCreation("load2")), List.of(ROOT_NETWORK_TAG));
+        UUID target = UUID.randomUUID();
+
+        postGroupsDuplication(Map.of(TEST_GROUP_ID, target, TEST_GROUP2_ID, target))
+                .andExpect(status().isBadRequest());
+        assertFalse(networkModificationService.getModificationGroups().contains(target));
+
+        // a missing target group
+        Map<UUID, UUID> withMissingTarget = new HashMap<>();
+        withMissingTarget.put(TEST_GROUP_ID, null);
+        postGroupsDuplication(withMissingTarget)
+                .andExpect(status().isBadRequest());
+
+        // nothing to duplicate
+        postGroupsDuplication(Map.of()).andExpect(status().isOk());
     }
 
     @Test
@@ -2368,9 +2476,9 @@ class ModificationControllerTest {
         UUID e3 = l.eSubs().get(2);
 
         List<ModificationMoveInfos> moveInfos = List.of(
-                new ModificationMoveInfos(l.d(), null, null, null),
-                new ModificationMoveInfos(e1, l.e(), null, null),
-                new ModificationMoveInfos(l.c(), null, null, null));
+                new ModificationMoveInfos(l.d(), null, null),
+                new ModificationMoveInfos(e1, null, null),
+                new ModificationMoveInfos(l.c(), null, null));
 
         MvcResult res = runRequestAsync(mockMvc,
                 put(moveUri(TEST_GROUP_ID))
@@ -2403,9 +2511,9 @@ class ModificationControllerTest {
         UUID e3 = l.eSubs().get(2);
 
         List<ModificationMoveInfos> moveInfos = List.of(
-                new ModificationMoveInfos(l.d(), null, null, null),
-                new ModificationMoveInfos(e1, l.e(), null, null),
-                new ModificationMoveInfos(l.c(), null, null, null));
+                new ModificationMoveInfos(l.d(), null, null),
+                new ModificationMoveInfos(e1, null, null),
+                new ModificationMoveInfos(l.c(), null, null));
 
         runRequestAsync(mockMvc,
                 put(moveUri(TEST_GROUP_ID) + "?originGroupUuid=" + TEST_GROUP2_ID)

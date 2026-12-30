@@ -2691,4 +2691,69 @@ class ModificationRepositoryTest {
         runnable.run();
         return net.ttddyy.dsproxy.QueryCountHolder.getGrandTotal().getSelect();
     }
+
+    @Test
+    void testFindGroupIdsWithReferences() {
+        // group 1 ── composite1
+        UUID composite1Uuid = saveComposite(TEST_GROUP_ID, switchInfos("v1b1"));
+        // group 2 ── parent2 ── composite2
+        UUID parent2Uuid = saveComposite(TEST_GROUP_ID_2, compositeInfos(switchInfos("v1b2")));
+        UUID composite2Uuid = modificationUuidsInside(parent2Uuid).getFirst();
+        // group 3 ── grandParent3 ── parent3 ── composite3
+        UUID grandParent3Uuid = saveComposite(TEST_GROUP_ID_3, compositeInfos(compositeInfos(switchInfos("v1b3"))));
+        UUID parent3Uuid = modificationUuidsInside(grandParent3Uuid).getFirst();
+        UUID composite3Uuid = modificationUuidsInside(parent3Uuid).getFirst();
+
+        // no reference yet
+        assertGroupIdsWithReferences();
+
+        // depth 1: group 1 ── reference1 ⇢ composite1
+        UUID reference1Uuid = shareComposite(TEST_GROUP_ID, composite1Uuid);
+        assertGroupIdsWithReferences(TEST_GROUP_ID);
+
+        // depth 2: group 2 ── parent2 ── reference2 ⇢ composite2
+        shareComposite(TEST_GROUP_ID_2, composite2Uuid);
+        assertGroupIdsWithReferences(TEST_GROUP_ID, TEST_GROUP_ID_2);
+
+        // depth 3: group 3 ── grandParent3 ── parent3 ── reference3 ⇢ composite3
+        shareComposite(TEST_GROUP_ID_3, composite3Uuid);
+        assertGroupIdsWithReferences(TEST_GROUP_ID, TEST_GROUP_ID_2, TEST_GROUP_ID_3);
+
+        // a second reference in group 3, at another depth: the group is still returned once
+        shareComposite(TEST_GROUP_ID_3, saveComposite(TEST_GROUP_ID_3, switchInfos("v1b4")));
+        assertGroupIdsWithReferences(TEST_GROUP_ID, TEST_GROUP_ID_2, TEST_GROUP_ID_3);
+
+        // composite1 now holds a reference, but once reference1 is deleted it belongs to no group: ignored
+        UUID innerReferenceUuid = shareComposite(TEST_GROUP_ID, saveComposite(TEST_GROUP_ID, switchInfos("v1b5")));
+        moveFromGroupInto(TEST_GROUP_ID, reference1Uuid, innerReferenceUuid);
+        networkModificationRepository.deleteModifications(List.of(reference1Uuid));
+        assertTrue(modificationRepository.existsById(innerReferenceUuid));
+        assertGroupIdsWithReferences(TEST_GROUP_ID_2, TEST_GROUP_ID_3);
+
+        // stashing parent2 deletes the reference it holds
+        networkModificationRepository.stashNetworkModifications(TEST_GROUP_ID_2, List.of(parent2Uuid));
+        assertGroupIdsWithReferences(TEST_GROUP_ID_3);
+    }
+
+    /** The groups are returned in no particular order, but without duplicates */
+    private void assertGroupIdsWithReferences(UUID... expectedGroupUuids) {
+        assertEquals(Stream.of(expectedGroupUuids).sorted().toList(),
+                modificationRepository.findGroupIdsWithReferences().stream().sorted().toList());
+    }
+
+    private static ModificationInfos compositeInfos(ModificationInfos... content) {
+        return CompositeModificationInfos.builder().name("composite").modificationsInfos(List.of(content)).build();
+    }
+
+    private UUID saveComposite(UUID groupUuid, ModificationInfos... content) {
+        return networkModificationRepository.saveModificationInfos(groupUuid, List.of(compositeInfos(content)), List.of()).getFirst().getUuid();
+    }
+
+    /**
+     * Shares a composite of the group, at its root or nested in another composite
+     * @return the reference left in its place
+     */
+    private UUID shareComposite(UUID groupUuid, UUID compositeUuid) {
+        return networkModificationRepository.shareCompositeModification(groupUuid, compositeUuid, "shared", "").modificationUuid();
+    }
 }

@@ -12,8 +12,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.test.web.client.ResponseActions;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -45,29 +43,6 @@ class DirectoryServiceTest {
     @AfterEach
     void tearDown() {
         directoryServer.verify();
-    }
-
-    @Test
-    void testCheckPermission() {
-        UUID firstElementUuid = UUID.randomUUID();
-        UUID secondElementUuid = UUID.randomUUID();
-        String userId = "userId";
-
-        expectPermissionCheck(firstElementUuid, secondElementUuid, userId).andRespond(withSuccess());
-
-        directoryService.checkPermission(List.of(firstElementUuid, secondElementUuid), userId, PermissionType.WRITE);
-    }
-
-    @Test
-    void testCheckPermissionThrowsWhenTheUserIsNotAllowed() {
-        UUID firstElementUuid = UUID.randomUUID();
-        UUID secondElementUuid = UUID.randomUUID();
-        String userId = "userId";
-
-        expectPermissionCheck(firstElementUuid, secondElementUuid, userId).andRespond(withForbiddenRequest());
-
-        assertThrows(HttpClientErrorException.Forbidden.class,
-                () -> directoryService.checkPermission(List.of(firstElementUuid, secondElementUuid), userId, PermissionType.WRITE));
     }
 
     @Test
@@ -103,14 +78,6 @@ class DirectoryServiceTest {
                 .andRespond(withServerError());
 
         assertThrows(RestClientException.class, () -> directoryService.getElementsPermissions(List.of(elementUuid), userId));
-    }
-
-    private ResponseActions expectPermissionCheck(UUID firstElementUuid, UUID secondElementUuid, String userId) {
-        String expectedUrl = DIRECTORY_SERVER_BASE_URI + "/v1/elements/authorized"
-                + "?ids=" + firstElementUuid + "&ids=" + secondElementUuid + "&accessType=WRITE";
-        return directoryServer.expect(requestTo(expectedUrl))
-                .andExpect(method(GET))
-                .andExpect(header(HEADER_USER_ID, userId));
     }
 
     @Test

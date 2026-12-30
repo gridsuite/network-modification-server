@@ -14,8 +14,6 @@ import org.gridsuite.modification.dto.ModificationReferenceInfos;
 import org.gridsuite.modification.server.ContextConfigurationWithTestChannel;
 import org.gridsuite.modification.server.dto.*;
 import org.gridsuite.modification.server.entities.ModificationEntity;
-import org.gridsuite.modification.server.error.ModificationBusinessErrorCode;
-import org.gridsuite.modification.server.error.NetworkModificationServerException;
 import org.gridsuite.modification.server.repositories.ModificationRepository;
 import org.gridsuite.modification.server.repositories.NetworkModificationRepository;
 import org.gridsuite.modification.server.utils.elasticsearch.DisableElasticsearch;
@@ -23,17 +21,17 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.web.client.HttpClientErrorException;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import static org.gridsuite.modification.dto.ModificationReferenceInfos.Type.COMPOSITE;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.composite;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.dummyModification;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.reference;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -51,9 +49,6 @@ class NetworkModificationServiceTest {
     @Autowired
     private NetworkModificationService networkModificationService;
 
-    @MockitoBean
-    private DirectoryService directoryService;
-
     @Autowired
     private NetworkModificationRepository networkModificationRepository;
 
@@ -68,12 +63,9 @@ class NetworkModificationServiceTest {
 
     @Test
     void shouldMoveModificationOutOfCompositeContainerWhenStashed() {
-        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID())));
+        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification()));
         UUID groupUuid = UUID.randomUUID();
-        CompositeModificationInfos compositeModificationInfos = compositeModification(
-                UUID.randomUUID(),
-                List.of(dummyModification(UUID.randomUUID()), referenceTo(sharedUuid))
-        );
+        CompositeModificationInfos compositeModificationInfos = composite(List.of(dummyModification(), reference(sharedUuid, COMPOSITE)));
 
         List<ModificationInfos> saved = networkModificationRepository.saveModifications(
                 groupUuid, List.of(ModificationEntity.fromDTO(compositeModificationInfos)));
@@ -99,40 +91,14 @@ class NetworkModificationServiceTest {
     }
 
     @Test
-    void shouldFindParentCompositeOnlyForModificationsNestedInAComposite() {
-        UUID groupUuid = UUID.randomUUID();
-        CompositeModificationInfos compositeModificationInfos = compositeModification(
-                UUID.randomUUID(),
-                List.of(dummyModification(UUID.randomUUID()))
-        );
-
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                groupUuid, List.of(
-                        ModificationEntity.fromDTO(compositeModificationInfos),
-                        ModificationEntity.fromDTO(dummyModification(UUID.randomUUID()))
-                ));
-        CompositeModificationInfos savedComposite = (CompositeModificationInfos) saved.getFirst();
-        UUID compositeUuid = savedComposite.getUuid();
-        UUID nestedChildUuid = savedComposite.getModificationsInfos().getFirst().getUuid();
-        UUID directGroupChildUuid = saved.get(1).getUuid();
-
-        Map<UUID, UUID> parentComposites = networkModificationService.getParentCompositeModifications(
-                List.of(nestedChildUuid, directGroupChildUuid));
-
-        assertEquals(1, parentComposites.size());
-        assertEquals(compositeUuid, parentComposites.get(nestedChildUuid));
-        assertFalse(parentComposites.containsKey(directGroupChildUuid));
-    }
-
-    @Test
     void shouldFindReferencesNestedInComposites() {
-        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID())));
+        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification()));
         UUID groupWithoutReferenceUuid = UUID.randomUUID();
-        saveComposite(groupWithoutReferenceUuid, List.of(dummyModification(UUID.randomUUID())));
+        saveComposite(groupWithoutReferenceUuid, List.of(dummyModification()));
         // outer ── inner ── reference to the shared composite
         UUID groupWithReferenceUuid = UUID.randomUUID();
         UUID outerUuid = saveComposite(groupWithReferenceUuid,
-                List.of(compositeModification(UUID.randomUUID(), List.of(referenceTo(sharedUuid)))));
+                List.of(composite(List.of(reference(sharedUuid, COMPOSITE)))));
 
         assertFalse(networkModificationService.hasModificationReferences(List.of()), "no container, nothing to look into");
         assertFalse(networkModificationService.hasModificationReferences(List.of(groupWithoutReferenceUuid)));
@@ -144,19 +110,19 @@ class NetworkModificationServiceTest {
 
     @Test
     void shouldGetContainersWithReferencesNestedInComposites() {
-        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID())));
+        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification()));
         UUID groupWithoutReferenceUuid = UUID.randomUUID();
-        saveComposite(groupWithoutReferenceUuid, List.of(dummyModification(UUID.randomUUID())));
+        saveComposite(groupWithoutReferenceUuid, List.of(dummyModification()));
         // outer ── inner ── reference to the shared composite
         UUID groupWithReferenceUuid = UUID.randomUUID();
         UUID outerUuid = saveComposite(groupWithReferenceUuid,
-                List.of(compositeModification(UUID.randomUUID(), List.of(referenceTo(sharedUuid)))));
+                List.of(composite(List.of(reference(sharedUuid, COMPOSITE)))));
         // the only reference of this group is in the bin
         UUID groupWithStashedReferenceUuid = UUID.randomUUID();
         networkModificationRepository.saveModifications(groupWithStashedReferenceUuid, List.of(ModificationEntity.fromDTO(
                 CompositeModificationInfos.builder()
                         .uuid(UUID.randomUUID())
-                        .modificationsInfos(List.of(referenceTo(sharedUuid)))
+                        .modificationsInfos(List.of(reference(sharedUuid, COMPOSITE)))
                         .stashed(true)
                         .build())));
 
@@ -170,7 +136,7 @@ class NetworkModificationServiceTest {
 
     @Test
     void shouldRemoveOnlyStashedReferencesWhenDeletingStashedModifications() {
-        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID())));
+        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification()));
         UUID groupUuid = UUID.randomUUID();
         // an active reference, a stashed reference, and a reference nested in a stashed composite
         UUID activeReferenceUuid = saveReference(groupUuid, sharedUuid, false);
@@ -178,7 +144,7 @@ class NetworkModificationServiceTest {
         UUID stashedCompositeUuid = networkModificationRepository.saveModifications(groupUuid, List.of(ModificationEntity.fromDTO(
                 CompositeModificationInfos.builder()
                         .uuid(UUID.randomUUID())
-                        .modificationsInfos(List.of(referenceTo(sharedUuid)))
+                        .modificationsInfos(List.of(reference(sharedUuid, COMPOSITE)))
                         .stashed(true)
                         .build()))).getFirst().getUuid();
         UUID nestedReferenceUuid = networkModificationRepository.getModifications(stashedCompositeUuid, true).getFirst().getUuid();
@@ -198,7 +164,7 @@ class NetworkModificationServiceTest {
 
     @Test
     void shouldRemoveNoReferenceWhenDeletingStashedModificationsOfGroupsWithoutStashedReference() {
-        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID())));
+        UUID sharedUuid = saveComposite(UUID.randomUUID(), List.of(dummyModification()));
         // a group whose references are all active, and a group whose only stashed modification is not a reference
         UUID groupWithActiveReferenceUuid = UUID.randomUUID();
         UUID activeReferenceUuid = saveReference(groupWithActiveReferenceUuid, sharedUuid, false);
@@ -242,36 +208,7 @@ class NetworkModificationServiceTest {
      */
     private UUID saveComposite(UUID groupUuid, List<ModificationInfos> children) {
         return networkModificationRepository.saveModifications(groupUuid,
-                List.of(ModificationEntity.fromDTO(compositeModification(UUID.randomUUID(), children)))).getFirst().getUuid();
-    }
-
-    private static ModificationReferenceInfos referenceTo(UUID sharedCompositeUuid) {
-        return ModificationReferenceInfos.builder()
-                .referencedId(sharedCompositeUuid)
-                .referenceType(ModificationReferenceInfos.Type.COMPOSITE)
-                .referencedInfos(CompositeModificationInfos.builder().uuid(sharedCompositeUuid).build())
-                .build();
-    }
-
-    private static LoadModificationInfos dummyModification(UUID uuid) {
-        return LoadModificationInfos.builder()
-                .equipmentId("dummyEquipmentId")
-                .uuid(uuid)
-                .build();
-    }
-
-    private static LoadModificationInfos dummyModification(UUID uuid, String equipmentId) {
-        return LoadModificationInfos.builder()
-                .equipmentId(equipmentId)
-                .uuid(uuid)
-                .build();
-    }
-
-    private static CompositeModificationInfos compositeModification(UUID uuid, List<ModificationInfos> children) {
-        return CompositeModificationInfos.builder()
-                .uuid(uuid)
-                .modificationsInfos(children)
-                .build();
+                List.of(ModificationEntity.fromDTO(composite(children)))).getFirst().getUuid();
     }
 
     @Test
@@ -279,7 +216,7 @@ class NetworkModificationServiceTest {
         UUID networkUuid = UUID.randomUUID();
         UUID targetGroupUuid = UUID.randomUUID();
         List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                UUID.randomUUID(), List.of(ModificationEntity.fromDTO(dummyModification(UUID.randomUUID()))));
+                UUID.randomUUID(), List.of(ModificationEntity.fromDTO(dummyModification())));
 
         when(networkStoreService.networkExists(any(UUID.class))).thenReturn(false);
 
@@ -296,378 +233,10 @@ class NetworkModificationServiceTest {
     }
 
     @Test
-    void shouldNotCheckPermissionWhenModificationsNotReferenced() {
-        UUID modUuid = UUID.randomUUID();
-        networkModificationRepository.saveModifications(
-                UUID.randomUUID(), List.of(ModificationEntity.fromDTO(dummyModification(modUuid))));
-
-        networkModificationService.checkModificationsPermission(List.of(modUuid), "userId");
-
-        verifyNoInteractions(directoryService);
-    }
-
-    @Test
-    void shouldCheckPermissionWhenModificationIsDirectlyReferenced() {
-        UUID groupUuid = UUID.randomUUID();
-        UUID modUuid = UUID.randomUUID();
-        networkModificationRepository.saveModifications(
-                groupUuid, List.of(ModificationEntity.fromDTO(dummyModification(modUuid))));
-
-        // Create reference pointing to modUuid
-        ModificationReferenceInfos ref = ModificationReferenceInfos.builder()
-                .referencedId(modUuid)
-                .referenceType(ModificationReferenceInfos.Type.ELEMENTARY)
-                .referencedInfos(dummyModification(modUuid))
-                .build();
-        networkModificationRepository.saveModifications(UUID.randomUUID(), List.of(ModificationEntity.fromDTO(ref)));
-
-        networkModificationService.checkModificationsPermission(List.of(modUuid), "userId");
-
-        List<UUID> elementUuids = List.of(modUuid);
-        verify(directoryService).checkPermission(elementUuids, "userId", PermissionType.WRITE);
-    }
-
-    @Test
-    void shouldCheckPermissionOnAncestorsWhenNestedModificationChecked() {
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                UUID.randomUUID(),
-                List.of(ModificationEntity.fromDTO(compositeModification(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID()))))));
-        CompositeModificationInfos savedComposite = (CompositeModificationInfos) saved.getFirst();
-        UUID sharedCompositeUuid = savedComposite.getUuid();
-        UUID childModUuid = savedComposite.getModificationsInfos().getFirst().getUuid();
-
-        // Create reference to the composite
-        networkModificationRepository.saveModifications(
-                UUID.randomUUID(),
-                List.of(ModificationEntity.fromDTO(referenceTo(sharedCompositeUuid))));
-
-        List<UUID> elementUuids = List.of(childModUuid);
-        networkModificationService.checkModificationsPermission(elementUuids, "userId");
-
-        List<UUID> elementsUuids = List.of(sharedCompositeUuid);
-        verify(directoryService).checkPermission(elementsUuids, "userId", PermissionType.WRITE);
-    }
-
-    @Test
-    void shouldThrowWhenPermissionDeniedOnReferencedModification() {
-        UUID modUuid = UUID.randomUUID();
-        networkModificationRepository.saveModifications(
-                UUID.randomUUID(), List.of(ModificationEntity.fromDTO(dummyModification(modUuid))));
-
-        ModificationReferenceInfos ref = ModificationReferenceInfos.builder()
-                .referencedId(modUuid)
-                .referenceType(ModificationReferenceInfos.Type.ELEMENTARY)
-                .referencedInfos(dummyModification(modUuid))
-                .build();
-        networkModificationRepository.saveModifications(UUID.randomUUID(), List.of(ModificationEntity.fromDTO(ref)));
-
-        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, new byte[0], null))
-                .when(directoryService).checkPermission(any(), eq("userId"), eq(PermissionType.WRITE));
-
-        List<UUID> modUuids = List.of(modUuid);
-        NetworkModificationServerException ex = assertThrows(
-                NetworkModificationServerException.class,
-                () -> networkModificationService.checkModificationsPermission(modUuids, "userId")
-        );
-        assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, ex.getBusinessErrorCode());
-    }
-
-    @Test
-    void shouldCheckPermissionWhenReplacingComposite() {
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                UUID.randomUUID(),
-                List.of(ModificationEntity.fromDTO(compositeModification(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID()))))));
-        UUID sharedCompositeUuid = saved.getFirst().getUuid();
-        networkModificationRepository.saveModifications(
-                UUID.randomUUID(),
-                List.of(ModificationEntity.fromDTO(referenceTo(sharedCompositeUuid))));
-
-        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, new byte[0], null))
-                .when(directoryService).checkPermission(any(), eq("userId"), eq(PermissionType.WRITE));
-
-        NetworkModificationServerException ex = assertThrows(
-                NetworkModificationServerException.class,
-                () -> networkModificationService.replaceCompositeModification(sharedCompositeUuid, "newName", null, List.of(), "userId")
-        );
-        assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, ex.getBusinessErrorCode());
-    }
-
-    @Test
-    void shouldCheckPermissionOnTargetCompositeWhenMovingModifications() {
-        UUID groupUuid = UUID.randomUUID();
-        UUID modUuid = UUID.randomUUID();
-        networkModificationRepository.saveModifications(
-                groupUuid, List.of(ModificationEntity.fromDTO(dummyModification(modUuid))));
-
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                groupUuid,
-                List.of(ModificationEntity.fromDTO(compositeModification(UUID.randomUUID(), List.of()))));
-        UUID targetCompositeUuid = saved.getFirst().getUuid();
-
-        // Create reference pointing to targetCompositeUuid
-        networkModificationRepository.saveModifications(
-                UUID.randomUUID(),
-                List.of(ModificationEntity.fromDTO(referenceTo(targetCompositeUuid))));
-
-        ModificationMoveInfos moveInfo = new ModificationMoveInfos(modUuid, null, targetCompositeUuid, null);
-
-        networkModificationService.moveModifications(groupUuid, groupUuid, List.of(moveInfo), List.of(), false, "userId");
-
-        List<UUID> elementUuids = List.of(targetCompositeUuid);
-        verify(directoryService).checkPermission(elementUuids, "userId", PermissionType.WRITE);
-    }
-
-    @Test
-    void shouldThrowWhenPermissionDeniedOnTargetCompositeWhenMovingModifications() {
-        UUID groupUuid = UUID.randomUUID();
-        UUID modUuid = UUID.randomUUID();
-        networkModificationRepository.saveModifications(
-                groupUuid, List.of(ModificationEntity.fromDTO(dummyModification(modUuid))));
-
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                groupUuid,
-                List.of(ModificationEntity.fromDTO(compositeModification(UUID.randomUUID(), List.of()))));
-        UUID targetCompositeUuid = saved.getFirst().getUuid();
-
-        networkModificationRepository.saveModifications(
-                UUID.randomUUID(),
-                List.of(ModificationEntity.fromDTO(referenceTo(targetCompositeUuid))));
-
-        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, new byte[0], null))
-                .when(directoryService).checkPermission(any(), eq("userId"), eq(PermissionType.WRITE));
-
-        ModificationMoveInfos moveInfo = new ModificationMoveInfos(modUuid, null, targetCompositeUuid, null);
-
-        List<ModificationMoveInfos> moveInfos = List.of(moveInfo);
-        List<ModificationApplicationContext> applicationContexts = List.of();
-        NetworkModificationServerException ex = assertThrows(
-                NetworkModificationServerException.class,
-                () -> networkModificationService.moveModifications(groupUuid, groupUuid, moveInfos, applicationContexts, false, "userId")
-        );
-        assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, ex.getBusinessErrorCode());
-    }
-
-    @Test
-    void shouldCheckPermissionWhenUpdatingRootNetworkApplicability() {
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                UUID.randomUUID(), List.of(ModificationEntity.fromDTO(dummyModification(UUID.randomUUID()))));
-        UUID modUuid = saved.getFirst().getUuid();
-
-        ModificationReferenceInfos ref = ModificationReferenceInfos.builder()
-                .referencedId(modUuid)
-                .referenceType(ModificationReferenceInfos.Type.ELEMENTARY)
-                .referencedInfos(dummyModification(modUuid))
-                .build();
-        networkModificationRepository.saveModifications(UUID.randomUUID(), List.of(ModificationEntity.fromDTO(ref)));
-
-        networkModificationService.updateRootNetworkApplicability(List.of(modUuid), "tag", true, "userId");
-
-        List<UUID> elementUuids = List.of(modUuid);
-        verify(directoryService).checkPermission(elementUuids, "userId", PermissionType.WRITE);
-    }
-
-    @Test
-    void shouldThrowWhenPermissionDeniedWhenUpdatingRootNetworkApplicability() {
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                UUID.randomUUID(), List.of(ModificationEntity.fromDTO(dummyModification(UUID.randomUUID()))));
-        UUID modUuid = saved.getFirst().getUuid();
-
-        ModificationReferenceInfos ref = ModificationReferenceInfos.builder()
-                .referencedId(modUuid)
-                .referenceType(ModificationReferenceInfos.Type.ELEMENTARY)
-                .referencedInfos(dummyModification(modUuid))
-                .build();
-        networkModificationRepository.saveModifications(UUID.randomUUID(), List.of(ModificationEntity.fromDTO(ref)));
-
-        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, new byte[0], null))
-                .when(directoryService).checkPermission(any(), eq("userId"), eq(PermissionType.WRITE));
-
-        List<UUID> modUuids = List.of(modUuid);
-        NetworkModificationServerException ex = assertThrows(
-                NetworkModificationServerException.class,
-                () -> networkModificationService.updateRootNetworkApplicability(modUuids, "tag", true, "userId")
-        );
-        assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, ex.getBusinessErrorCode());
-    }
-
-    @Test
-    void shouldCheckPermissionOnParentCompositeWhenStashingModifications() {
-        UUID groupUuid = UUID.randomUUID();
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                groupUuid,
-                List.of(ModificationEntity.fromDTO(compositeModification(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID()))))));
-        CompositeModificationInfos savedComposite = (CompositeModificationInfos) saved.getFirst();
-        UUID sharedCompositeUuid = savedComposite.getUuid();
-        UUID childModUuid = savedComposite.getModificationsInfos().getFirst().getUuid();
-
-        networkModificationRepository.saveModifications(
-                UUID.randomUUID(),
-                List.of(ModificationEntity.fromDTO(referenceTo(sharedCompositeUuid))));
-
-        networkModificationService.stashNetworkModifications(groupUuid, List.of(childModUuid), "userId");
-
-        List<UUID> elementUuids = List.of(sharedCompositeUuid);
-        verify(directoryService).checkPermission(elementUuids, "userId", PermissionType.WRITE);
-    }
-
-    @Test
-    void shouldThrowWhenPermissionDeniedOnParentCompositeWhenStashingModifications() {
-        UUID groupUuid = UUID.randomUUID();
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                groupUuid,
-                List.of(ModificationEntity.fromDTO(compositeModification(UUID.randomUUID(), List.of(dummyModification(UUID.randomUUID()))))));
-        CompositeModificationInfos savedComposite = (CompositeModificationInfos) saved.getFirst();
-        UUID sharedCompositeUuid = savedComposite.getUuid();
-        UUID childModUuid = savedComposite.getModificationsInfos().getFirst().getUuid();
-
-        networkModificationRepository.saveModifications(
-                UUID.randomUUID(),
-                List.of(ModificationEntity.fromDTO(referenceTo(sharedCompositeUuid))));
-
-        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, new byte[0], null))
-                .when(directoryService).checkPermission(any(), eq("userId"), eq(PermissionType.WRITE));
-
-        List<UUID> childUuids = List.of(childModUuid);
-        NetworkModificationServerException ex = assertThrows(
-                NetworkModificationServerException.class,
-                () -> networkModificationService.stashNetworkModifications(groupUuid, childUuids, "userId")
-        );
-        assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, ex.getBusinessErrorCode());
-    }
-
-    @Test
-    void shouldCheckPermissionOnParentCompositeWhenAssemblingModifications() {
-        UUID groupUuid = UUID.randomUUID();
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                groupUuid,
-                List.of(ModificationEntity.fromDTO(compositeModification(UUID.randomUUID(), List.of(
-                        dummyModification(UUID.randomUUID()),
-                        dummyModification(UUID.randomUUID())
-                )))));
-        CompositeModificationInfos savedComposite = (CompositeModificationInfos) saved.getFirst();
-        UUID sharedCompositeUuid = savedComposite.getUuid();
-        List<UUID> childModUuids = savedComposite.getModificationsInfos().stream().map(ModificationInfos::getUuid).toList();
-
-        networkModificationRepository.saveModifications(
-                UUID.randomUUID(),
-                List.of(ModificationEntity.fromDTO(referenceTo(sharedCompositeUuid))));
-
-        networkModificationService.createCompositeModificationByAssembling(childModUuids, "userId");
-
-        List<UUID> elementUuids = List.of(sharedCompositeUuid);
-        verify(directoryService).checkPermission(elementUuids, "userId", PermissionType.WRITE);
-    }
-
-    @Test
-    void shouldThrowWhenPermissionDeniedOnParentCompositeWhenAssemblingModifications() {
-        UUID groupUuid = UUID.randomUUID();
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                groupUuid,
-                List.of(ModificationEntity.fromDTO(compositeModification(UUID.randomUUID(), List.of(
-                        dummyModification(UUID.randomUUID()),
-                        dummyModification(UUID.randomUUID())
-                )))));
-        CompositeModificationInfos savedComposite = (CompositeModificationInfos) saved.getFirst();
-        UUID sharedCompositeUuid = savedComposite.getUuid();
-        List<UUID> childModUuids = savedComposite.getModificationsInfos().stream().map(ModificationInfos::getUuid).toList();
-
-        networkModificationRepository.saveModifications(
-                UUID.randomUUID(),
-                List.of(ModificationEntity.fromDTO(referenceTo(sharedCompositeUuid))));
-
-        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, new byte[0], null))
-                .when(directoryService).checkPermission(any(), eq("userId"), eq(PermissionType.WRITE));
-
-        NetworkModificationServerException ex = assertThrows(
-                NetworkModificationServerException.class,
-                () -> networkModificationService.createCompositeModificationByAssembling(childModUuids, "userId")
-        );
-        assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, ex.getBusinessErrorCode());
-    }
-
-    @Test
-    void shouldCheckPermissionWhenUpdatingNetworkModification() {
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                UUID.randomUUID(), List.of(ModificationEntity.fromDTO(dummyModification(UUID.randomUUID()))));
-        UUID modUuid = saved.getFirst().getUuid();
-
-        ModificationReferenceInfos ref = ModificationReferenceInfos.builder()
-                .referencedId(modUuid)
-                .referenceType(ModificationReferenceInfos.Type.ELEMENTARY)
-                .referencedInfos(dummyModification(modUuid))
-                .build();
-        networkModificationRepository.saveModifications(UUID.randomUUID(), List.of(ModificationEntity.fromDTO(ref)));
-
-        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, new byte[0], null))
-                .when(directoryService).checkPermission(any(), eq("userId"), eq(PermissionType.WRITE));
-
-        LoadModificationInfos updatedMod = dummyModification(modUuid);
-        NetworkModificationServerException ex = assertThrows(
-                NetworkModificationServerException.class,
-                () -> networkModificationService.updateNetworkModification(modUuid, updatedMod, "userId")
-        );
-        assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, ex.getBusinessErrorCode());
-    }
-
-    @Test
-    void shouldCheckPermissionWhenUpdatingNetworkModificationActivation() {
-        UUID groupUuid = UUID.randomUUID();
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                groupUuid,
-                List.of(ModificationEntity.fromDTO(compositeModification(UUID.randomUUID(), List.of(
-                        dummyModification(UUID.randomUUID()),
-                        dummyModification(UUID.randomUUID())
-                )))));
-        CompositeModificationInfos savedComposite = (CompositeModificationInfos) saved.getFirst();
-        UUID modUuid = saved.getFirst().getUuid();
-
-        ModificationReferenceInfos ref = ModificationReferenceInfos.builder()
-                .referencedId(modUuid)
-                .referenceType(ModificationReferenceInfos.Type.ELEMENTARY)
-                .referencedInfos(dummyModification(modUuid))
-                .build();
-        networkModificationRepository.saveModifications(UUID.randomUUID(), List.of(ModificationEntity.fromDTO(ref)));
-
-        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, new byte[0], null))
-                .when(directoryService).checkPermission(any(), eq("userId"), eq(PermissionType.WRITE));
-
-        List<UUID> childModUuids = savedComposite.getModificationsInfos().stream().map(ModificationInfos::getUuid).toList();
-        NetworkModificationServerException ex = assertThrows(
-                NetworkModificationServerException.class,
-                () -> networkModificationService.updateNetworkModificationActivation(childModUuids, false, "userId")
-        );
-        assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, ex.getBusinessErrorCode());
-    }
-
-    @Test
-    void shouldCheckPermissionWhenUpdatingModificationNameAndDescription() {
-        List<ModificationInfos> saved = networkModificationRepository.saveModifications(
-                UUID.randomUUID(), List.of(ModificationEntity.fromDTO(dummyModification(UUID.randomUUID()))));
-        UUID modUuid = saved.getFirst().getUuid();
-
-        ModificationReferenceInfos ref = ModificationReferenceInfos.builder()
-                .referencedId(modUuid)
-                .referenceType(ModificationReferenceInfos.Type.ELEMENTARY)
-                .referencedInfos(dummyModification(modUuid))
-                .build();
-        networkModificationRepository.saveModifications(UUID.randomUUID(), List.of(ModificationEntity.fromDTO(ref)));
-
-        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, new byte[0], null))
-                .when(directoryService).checkPermission(any(), eq("userId"), eq(PermissionType.WRITE));
-
-        ModificationMetadata metadata = ModificationMetadata.builder().name("New Name").build();
-        NetworkModificationServerException ex = assertThrows(
-                NetworkModificationServerException.class,
-                () -> networkModificationService.updateModificationNameAndDescription(modUuid, metadata, "userId")
-        );
-        assertEquals(ModificationBusinessErrorCode.MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED, ex.getBusinessErrorCode());
-    }
-
-    @Test
     void shouldUnshareReferenceModificationAndReplaceByCopy() {
         // 1. Create a shared composite modification
         UUID sharedCompositeUuid = saveComposite(UUID.randomUUID(),
-                List.of(dummyModification(UUID.randomUUID())));
+                List.of(dummyModification()));
 
         // 2. Create a group with a reference to the shared composite
         UUID groupUuid = UUID.randomUUID();
@@ -703,12 +272,11 @@ class NetworkModificationServiceTest {
     void shouldUnshareReferenceModificationInsideComposite() {
         // 1. Create a shared composite modification
         UUID sharedCompositeUuid = saveComposite(UUID.randomUUID(),
-                List.of(dummyModification(UUID.randomUUID())));
+                List.of(dummyModification()));
 
         // 2. Create a container composite that holds a reference to the shared composite
         UUID groupUuid = UUID.randomUUID();
-        CompositeModificationInfos containerComposite = compositeModification(UUID.randomUUID(),
-                List.of(referenceTo(sharedCompositeUuid)));
+        CompositeModificationInfos containerComposite = composite(List.of(reference(sharedCompositeUuid, COMPOSITE)));
         List<ModificationInfos> containerSaved = networkModificationRepository.saveModifications(groupUuid,
                 List.of(ModificationEntity.fromDTO(containerComposite)));
         UUID containerCompositeUuid = containerSaved.getFirst().getUuid();
@@ -734,7 +302,7 @@ class NetworkModificationServiceTest {
     void shouldThrowExceptionWhenUnshareNonReferenceModification() {
         // 1. Create a regular modification (not a reference)
         UUID groupUuid = UUID.randomUUID();
-        LoadModificationInfos regularMod = dummyModification(UUID.randomUUID());
+        LoadModificationInfos regularMod = dummyModification();
         List<ModificationInfos> saved = networkModificationRepository.saveModificationInfos(groupUuid, List.of(regularMod), List.of());
         UUID regularModUuid = saved.getFirst().getUuid();
 
@@ -755,7 +323,7 @@ class NetworkModificationServiceTest {
     void shouldPreserveCopiedCompositePropertiesWhenUnsharing() {
         // 1. Create a composite modification to be shared
         UUID sharedCompositeUuid = saveComposite(UUID.randomUUID(),
-                List.of(dummyModification(UUID.randomUUID())));
+                List.of(dummyModification()));
         CompositeModificationInfos sharedComposite = (CompositeModificationInfos)
                 networkModificationRepository.getModificationInfo(sharedCompositeUuid);
 
@@ -786,9 +354,9 @@ class NetworkModificationServiceTest {
     void shouldPreserveModificationsOrderWhenUnsharing() {
         // 1. Create a shared composite with multiple modifications
         List<ModificationInfos> compositeChildren = List.of(
-                dummyModification(UUID.randomUUID(), "equipment id 1"),
-                dummyModification(UUID.randomUUID(), "equipment id 2"),
-                dummyModification(UUID.randomUUID(), "equipment id 3")
+                dummyModification("equipment id 1"),
+                dummyModification("equipment id 2"),
+                dummyModification("equipment id 3")
         );
         UUID sharedCompositeUuid = saveComposite(UUID.randomUUID(), compositeChildren);
         CompositeModificationInfos sharedComposite = (CompositeModificationInfos)
