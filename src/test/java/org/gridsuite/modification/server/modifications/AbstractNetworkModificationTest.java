@@ -129,6 +129,7 @@ public abstract class AbstractNetworkModificationTest {
 
         doAnswer(invocation -> Map.copyOf(directoryFilterNames)).when(directoryService).getElementNames(any());
         when(authorizationService.canWrite(anyList())).thenReturn(true);
+        when(authorizationService.canRead(anyList())).thenReturn(true);
     }
 
     @AfterEach

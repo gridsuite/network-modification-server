@@ -141,6 +141,7 @@ class CompositeControllerTest {
         when(networkStoreService.getNetwork(eq(TEST_NETWORK_ID), nullable(PreloadingStrategy.class))).then((Answer<Network>) invocation -> network);
         when(networkStoreService.networkExists(any(UUID.class))).thenReturn(true);
         when(authorizationService.canWrite(anyList())).thenReturn(true);
+        when(authorizationService.canRead(anyList())).thenReturn(true);
         networkModificationRepository.deleteAll();
     }
 
