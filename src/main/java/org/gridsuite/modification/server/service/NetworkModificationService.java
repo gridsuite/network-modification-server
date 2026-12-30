@@ -634,6 +634,14 @@ public class NetworkModificationService {
         networkModificationRepository.duplicateUnstashedModifications(sourceGroupUuid, targetGroupUuid, rootNetworkTags);
     }
 
+    /**
+     * Duplicates each source group into its own new target group, all or nothing: an unknown source group, an already
+     * existing target group or a target group given for several source groups fails the whole duplication.
+     */
+    public void duplicateGroups(@NonNull Map<UUID, UUID> targetGroupUuidBySourceGroupUuid, @NonNull List<String> rootNetworkTags) {
+        networkModificationRepository.duplicateGroups(targetGroupUuidBySourceGroupUuid, rootNetworkTags);
+    }
+
     private CompletableFuture<Optional<NetworkModificationResult>> applyModifications(UUID networkUuid, String variantId, ModificationApplicationGroup modificationGroupInfos) {
         if (!networkStoreService.networkExists(networkUuid)) {
             // The network is not loaded
