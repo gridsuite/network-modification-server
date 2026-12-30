@@ -42,6 +42,7 @@ public class NetworkModificationExceptionHandler extends AbstractBusinessExcepti
                  VARIANT_NOT_FOUND
                  -> HttpStatus.NOT_FOUND;
             case MODIFICATIONS_CONTAINS_WRITE_FORBIDDEN_SHARED,
+                 SHARED_MODIFICATION_ACTIVATION_FORBIDDEN,
                  ROOT_NETWORK_TAGS_FORBIDDEN_BY_SHARED
                  -> HttpStatus.FORBIDDEN;
             case MODIFICATION_BAD_TYPE,

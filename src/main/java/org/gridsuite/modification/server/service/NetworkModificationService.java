@@ -383,6 +383,14 @@ public class NetworkModificationService {
         return containerUuids.isEmpty() ? List.of() : modificationRepository.findContainersWithReferenceInSubtrees(containerUuids);
     }
 
+    /**
+     * @return the groups holding at least one modification-reference, at any depth
+     */
+    @Transactional(readOnly = true)
+    public List<UUID> getGroupIdsWithReferences() {
+        return modificationRepository.findGroupIdsWithReferences();
+    }
+
     @Transactional(readOnly = true)
     public SharedModificationsWriteAccess getReferencedModificationsWriteAccess(@NonNull List<UUID> containerUuids, @NonNull String userId) {
         Set<UUID> sharedUuids = networkModificationRepository.getReferencedModificationUuids(containerUuids);
@@ -632,6 +640,14 @@ public class NetworkModificationService {
     public void duplicateGroup(@NonNull UUID sourceGroupUuid, @NonNull UUID targetGroupUuid, @NonNull List<String> rootNetworkTags) {
         // the copies may come from another study, using other root network tags
         networkModificationRepository.duplicateUnstashedModifications(sourceGroupUuid, targetGroupUuid, rootNetworkTags);
+    }
+
+    /**
+     * Duplicates each source group into its own new target group, all or nothing: an unknown source group, an already
+     * existing target group or a target group given for several source groups fails the whole duplication.
+     */
+    public void duplicateGroups(@NonNull Map<UUID, UUID> targetGroupUuidBySourceGroupUuid, @NonNull List<String> rootNetworkTags) {
+        networkModificationRepository.duplicateGroups(targetGroupUuidBySourceGroupUuid, rootNetworkTags);
     }
 
     private CompletableFuture<Optional<NetworkModificationResult>> applyModifications(UUID networkUuid, String variantId, ModificationApplicationGroup modificationGroupInfos) {

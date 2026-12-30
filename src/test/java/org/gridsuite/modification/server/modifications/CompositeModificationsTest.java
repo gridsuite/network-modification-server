@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static com.vladmihalcea.sql.SQLStatementCountValidator.assertSelectCount;
+import static org.gridsuite.modification.server.utils.ModificationInfosTestUtils.reference;
 import static org.gridsuite.modification.server.utils.TestUtils.assertRequestsCount;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -173,9 +174,9 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
             UUID innerSharedUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("inner shared" + i)
                 .modificationsInfos(List.of(createSubstationModification("innerGenerator" + i))).build())).getId();
             UUID outerSharedUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("outer shared" + i)
-                .modificationsInfos(List.of(referenceTo(innerSharedUuid, ModificationReferenceInfos.Type.COMPOSITE))).build())).getId();
+                .modificationsInfos(List.of(reference(innerSharedUuid, ModificationReferenceInfos.Type.COMPOSITE))).build())).getId();
             modifications.add(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("composite" + i)
-                .modificationsInfos(List.of(referenceTo(outerSharedUuid, ModificationReferenceInfos.Type.COMPOSITE))).stashed(false).build()));
+                .modificationsInfos(List.of(reference(outerSharedUuid, ModificationReferenceInfos.Type.COMPOSITE))).stashed(false).build()));
             innerSharedUuids.add(innerSharedUuid);
         }
         networkModificationRepository.saveModifications(groupUuid, modifications);
@@ -216,10 +217,10 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
                 .stashed(false).build()));
             UUID sharedCompositeUuid = modificationRepository.save(ModificationEntity.fromDTO(CompositeModificationInfos.builder().name("shared" + i)
                 .modificationsInfos(List.of(createSubstationModification("sharedSubstation" + i, false))).stashed(false).build())).getId();
-            modifications.add(ModificationEntity.fromDTO(referenceTo(sharedCompositeUuid, ModificationReferenceInfos.Type.COMPOSITE)));
+            modifications.add(ModificationEntity.fromDTO(reference(sharedCompositeUuid, ModificationReferenceInfos.Type.COMPOSITE)));
             UUID sharedModificationUuid = modificationRepository.save(ModificationEntity.fromDTO(
                 createSubstationModification("sharedAloneSubstation" + i, false))).getId();
-            modifications.add(ModificationEntity.fromDTO(referenceTo(sharedModificationUuid, ModificationReferenceInfos.Type.ELEMENTARY)));
+            modifications.add(ModificationEntity.fromDTO(reference(sharedModificationUuid, ModificationReferenceInfos.Type.ELEMENTARY)));
             sharedCompositeUuids.add(sharedCompositeUuid);
             sharedModificationUuids.add(sharedModificationUuid);
         }
@@ -273,10 +274,6 @@ class CompositeModificationsTest extends AbstractNetworkModificationTest {
             assertEquals(Map.of(rootNetworkTag, false), modificationReference.getApplicabilityByRootNetworkTag());
             assertEquals(Map.of(rootNetworkTag, false), modificationReference.getReferencedInfos().getApplicabilityByRootNetworkTag());
         }
-    }
-
-    private static ModificationReferenceInfos referenceTo(UUID sharedUuid, ModificationReferenceInfos.Type type) {
-        return ModificationReferenceInfos.builder().referenceType(type).referencedId(sharedUuid).stashed(false).build();
     }
 
     private SubstationCreationInfos createSubstationModification(String equipmentId) {
